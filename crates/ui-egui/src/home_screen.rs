@@ -10,7 +10,7 @@ use craft_ui::shell::{RecentFile, RecentSort, RecentView, StartAction, StartLayo
 use craft_ui::style::TypeRole;
 use egui::Ui;
 
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::i18n::tr;
 use crate::template_card::TemplateCard;
 
@@ -21,7 +21,7 @@ const LINKS: [(&str, &[(&str, &str)]); 2] = [
 ];
 
 /// Home as a tool window over the start screen: it leaves the app usable behind it, and closes on every action it runs
-pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui) {
+pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let templates = app.thumbs.templates(ui.ctx());
     let source = crate::thumbs::TemplateSource;
     let cards: Vec<craft_ui::shell::Template> = crate::template_card::cards().iter().map(crate::template_card::template).collect();
@@ -37,7 +37,7 @@ pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui) {
     let recent: Vec<RecentFile> = app.ui.recent.iter().map(|path| RecentFile::new(path, file_name(path))).collect();
     #[cfg(target_arch = "wasm32")]
     let recent: Vec<RecentFile> = Vec::new();
-    let version = format!("{} {}", tr("Version"), materialcraft_engine::VERSION);
+    let version = format!("{} {}", tr("Version"), snipematerial_engine::VERSION);
     let show_home = &mut app.ui.prefs.show_home;
 
     let mut open = app.ui.windows.home;
@@ -52,7 +52,7 @@ pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui) {
             // Production shows the list newest first and saves neither choice.
             let (mut view, mut sort) = (RecentView::List, RecentSort::Opened);
             StartScreen::new(Bind::bound(&mut view), Bind::bound(&mut sort), &recent)
-                .home_layout(tr("Welcome to MaterialCraft"), &footer_links)
+                .home_layout(tr("Welcome to SnipeMaterial"), &footer_links)
                 .layout(StartLayout::Greeting)
                 .new_label(tr("New graph..."))
                 .open_label(tr("Open package..."))
@@ -89,12 +89,12 @@ pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui) {
 
 /// Run what the user did on the start screen. A recent package or a template waits while a file dialog is open, and
 /// Home stays open then; the start screen reads no command state, so its cards look enabled.
-fn run_action(app: &mut MaterialCraftApp, ctx: &egui::Context, action: StartAction) {
+fn run_action(app: &mut SnipeMaterialApp, ctx: &egui::Context, action: StartAction) {
     let waits = crate::native_dialogs::pending(app);
     match action {
         StartAction::New => {
             app.ui.windows.home = false;
-            crate::new_graph_dialog::open(app, materialcraft_engine::core::GraphKind::Material);
+            crate::new_graph_dialog::open(app, snipematerial_engine::core::GraphKind::Material);
         }
         StartAction::Open => {
             app.ui.windows.home = false;
@@ -116,7 +116,7 @@ fn run_action(app: &mut MaterialCraftApp, ctx: &egui::Context, action: StartActi
 }
 
 /// A card opens the New graph dialog with its template chosen
-fn begin_with(app: &mut MaterialCraftApp, card: &TemplateCard) {
+fn begin_with(app: &mut SnipeMaterialApp, card: &TemplateCard) {
     app.ui.windows.home = false;
     crate::new_graph_dialog::open(app, card.kind);
     app.ui.new_graph_template = card.id.to_string();
@@ -133,14 +133,14 @@ mod tests {
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable;
 
-    use crate::{MaterialCraftApp, UiState};
+    use crate::{SnipeMaterialApp, UiState};
 
-    fn home(recent: &[&str]) -> Harness<'static, MaterialCraftApp> {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::sample_session(), UiState::default());
+    fn home(recent: &[&str]) -> Harness<'static, SnipeMaterialApp> {
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), UiState::default());
         app.ui.recent = recent.iter().map(|path| (*path).to_owned()).collect();
         app.ui.windows.home = true;
         let mut harness = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).build_eframe(|cc| {
-            MaterialCraftApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
+            SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
             app
         });
         harness.run_steps(6);

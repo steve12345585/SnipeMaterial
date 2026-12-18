@@ -1,4 +1,4 @@
-use materialcraft_core::Package;
+use snipematerial_core::Package;
 
 #[derive(Debug)]
 pub struct SbsRead {

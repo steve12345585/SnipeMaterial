@@ -7,7 +7,7 @@ properties panel shows a visual editor above the usual sliders. This is a clean-
 implementation.
 
 <p align="center">
-  <img src="images/materialcraft-levels-editor.png" alt="The stone tiles material with a Levels node selected: in the properties panel, a histogram of the node's input with the levels curve over it, three input handles under it and two output handles under a black-to-white bar" width="100%">
+  <img src="images/snipematerial-levels-editor.png" alt="The stone tiles material with a Levels node selected: in the properties panel, a histogram of the node's input with the levels curve over it, three input handles under it and two output handles under a black-to-white bar" width="100%">
   <br><sub>The Levels editor: the input histogram, the transfer curve and the handles</sub>
 </p>
 

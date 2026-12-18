@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=SnipeMaterial
+GenericName=Procedural Material Designer
+Comment=Design procedural PBR materials with node graphs
+Exec=snipematerial %F
+TryExec=snipematerial
+Icon=com.snipebrowser.snipematerial
+Terminal=false
+StartupNotify=true
+StartupWMClass=snipematerial
+Categories=Graphics;3DGraphics;
+Keywords=material;procedural;node;graph;pbr;texture;noise;3d;
+MimeType=application/x-snipematerial;

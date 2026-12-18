@@ -1,5 +1,5 @@
 use super::{Program, function_call::PatternAccess, instruction::Instruction, vector::PatternComponent};
-use materialcraft_core::Value;
+use snipematerial_core::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 

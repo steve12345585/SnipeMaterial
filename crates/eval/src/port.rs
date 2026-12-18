@@ -1,5 +1,5 @@
-use materialcraft_core::ValueType;
-use materialcraft_nodes::PortKind;
+use snipematerial_core::ValueType;
+use snipematerial_nodes::PortKind;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Port {

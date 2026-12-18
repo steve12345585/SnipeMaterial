@@ -1,5 +1,5 @@
-use materialcraft_core::{BaseParameter, FunctionGraph, Graph, OutputFormat, Package, ParameterInheritance, Value, ValueType};
-use materialcraft_eval::{Cache, Options, cook};
+use snipematerial_core::{BaseParameter, FunctionGraph, Graph, OutputFormat, Package, ParameterInheritance, Value, ValueType};
+use snipematerial_eval::{Cache, Options, cook};
 use std::sync::Mutex;
 
 #[test]

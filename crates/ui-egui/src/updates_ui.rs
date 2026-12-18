@@ -6,7 +6,7 @@ use craft_update::stack_dialogs::{CheckChoice, UpdateCheckDialog};
 use craft_update::updater::{Action, CheckSource, Status, Updater};
 use std::sync::Arc;
 
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 
 pub(crate) struct Runtime {
     /// `None` in a Nightly build, whose updates belong to ArtCraft Launcher.
@@ -22,7 +22,7 @@ pub(crate) struct Runtime {
 impl Default for Runtime {
     fn default() -> Self {
         let updater = crate::os_window::stable_services_for(crate::os_window::identity())
-            .then(|| Updater::new(&crate::UPDATE_APP, materialcraft_engine::VERSION).with_translator(translate));
+            .then(|| Updater::new(&crate::UPDATE_APP, snipematerial_engine::VERSION).with_translator(translate));
         Self { updater, startup_check: false, check_requested: false, repaint: None, held_check: None }
     }
 }
@@ -32,7 +32,7 @@ pub fn translate(text: &str, args: &[(&str, &str)]) -> String {
     craft_update::translate::fill(crate::i18n::tr(text), args)
 }
 
-impl MaterialCraftApp {
+impl SnipeMaterialApp {
     /// Whether the app asks for a newer release when it starts (off until the desktop app turns it on)
     pub fn set_startup_update_check(&mut self, on: bool) {
         self.updates_rt.startup_check = on;
@@ -45,7 +45,7 @@ impl MaterialCraftApp {
 }
 
 /// Help > Check for updates: the next frame starts a check whose outcome the result dialog shows
-pub(crate) fn check(app: &mut MaterialCraftApp) {
+pub(crate) fn check(app: &mut SnipeMaterialApp) {
     if app.updates_rt.updater.is_none() {
         app.toast(crate::i18n::tr("Updates are managed by ArtCraft Launcher"), false);
         return;
@@ -56,7 +56,7 @@ pub(crate) fn check(app: &mut MaterialCraftApp) {
     }
 }
 
-pub(crate) fn tick(app: &mut MaterialCraftApp, ctx: &egui::Context) {
+pub(crate) fn tick(app: &mut SnipeMaterialApp, ctx: &egui::Context) {
     let rt = &mut app.updates_rt;
     rt.repaint = Some(ctx.clone());
     let Some(updater) = rt.updater.as_mut() else { return };
@@ -76,7 +76,7 @@ fn result_window_shows(status: &Status, prompt_open: bool) -> bool {
 }
 
 /// The software-update prompt, dispatched by `windows::show`.
-pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut egui::Ui) {
+pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     let host = craft_ui::shell::WindowDialogs::of(&ctx, &craft_ui::runtime::env::WindowKey::main());
     let clean = !crate::unsaved::needs_confirmation(&app.session);
@@ -97,7 +97,7 @@ pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut egui::Ui) {
         if result_window_shows(updater.status(), pending_prompt) {
             let mut opened = false;
             if host.get::<UpdateCheckDialog>().is_none() {
-                host.open(UpdateCheckDialog::new(materialcraft_engine::VERSION));
+                host.open(UpdateCheckDialog::new(snipematerial_engine::VERSION));
                 opened = true;
             }
             if let Some(dialog) = host.get_mut::<UpdateCheckDialog>() {
@@ -136,7 +136,7 @@ pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut egui::Ui) {
 
 /// Installs a fresh updater with a scripted check source and requests a check (`ui.set {updateStatus}`); `available`
 /// offers a release, and the browser build answers an error.
-pub(crate) fn scripted_status(app: &mut MaterialCraftApp, status: &str, version: Option<&str>, message: Option<&str>) -> Result<(), String> {
+pub(crate) fn scripted_status(app: &mut SnipeMaterialApp, status: &str, version: Option<&str>, message: Option<&str>) -> Result<(), String> {
     #[cfg(target_arch = "wasm32")]
     {
         let _ = (app, status, version, message);
@@ -150,8 +150,8 @@ pub(crate) fn scripted_status(app: &mut MaterialCraftApp, status: &str, version:
         let release = craft_update::Release {
             tag: format!("v{version}"),
             version: craft_update::parse_version(version),
-            name: format!("MaterialCraft {version}"),
-            html_url: format!("https://github.com/storytold/materialcraft/releases/tag/v{version}"),
+            name: format!("SnipeMaterial {version}"),
+            html_url: format!("https://github.com/steve12345585/SnipeMaterial/releases/tag/v{version}"),
             ..Default::default()
         };
         let source: CheckSource = match status {
@@ -177,9 +177,9 @@ pub(crate) fn scripted_status(app: &mut MaterialCraftApp, status: &str, version:
             }
             other => return Err(format!("unknown update status `{other}` (idle, checking, upToDate, available, failed)")),
         };
-        let mut updater = Updater::new(&crate::UPDATE_APP, materialcraft_engine::VERSION)
+        let mut updater = Updater::new(&crate::UPDATE_APP, snipematerial_engine::VERSION)
             .with_translator(translate)
-            .with_pins_path(std::env::temp_dir().join("materialcraft-control-no-pins").join("pins.json"))
+            .with_pins_path(std::env::temp_dir().join("snipematerial-control-no-pins").join("pins.json"))
             .with_source(source);
         if status == "available" {
             updater.offer(release);
@@ -194,13 +194,13 @@ pub(crate) fn scripted_status(app: &mut MaterialCraftApp, status: &str, version:
 }
 
 /// Whether the update prompt shows; it is the updates source of `Modality::capture`.
-pub(crate) fn prompt_open(app: &MaterialCraftApp) -> bool {
+pub(crate) fn prompt_open(app: &SnipeMaterialApp) -> bool {
     app.updates_rt.updater.as_ref().is_some_and(Updater::prompt_open)
 }
 
 /// Opens the update prompt for a test in another module
 #[cfg(test)]
-pub(crate) fn open_prompt_for_test(app: &mut MaterialCraftApp) {
+pub(crate) fn open_prompt_for_test(app: &mut SnipeMaterialApp) {
     tests::open_prompt(app);
 }
 

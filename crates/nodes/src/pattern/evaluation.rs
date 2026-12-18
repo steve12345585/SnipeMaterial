@@ -1,4 +1,4 @@
-use materialcraft_core::{PatternNode, PatternNodeKind, Value, ValueType};
+use snipematerial_core::{PatternNode, PatternNodeKind, Value, ValueType};
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::conditional_tint::{ConditionalStamps, ConditionalTint, DrawingExpressions};

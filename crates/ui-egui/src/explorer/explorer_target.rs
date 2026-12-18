@@ -1,4 +1,4 @@
-use materialcraft_engine::core::{NodeId, Package};
+use snipematerial_engine::core::{NodeId, Package};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 

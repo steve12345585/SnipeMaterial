@@ -1,4 +1,4 @@
-use materialcraft_core::Value;
+use snipematerial_core::Value;
 
 pub(super) struct InputBridge {
     pub identifier: String,

@@ -2,7 +2,7 @@
 //! `edit_commit::send`, so one gesture is one undo step.
 
 use super::caption::{caption, line, marked};
-use crate::{MaterialCraftApp, i18n::tr};
+use crate::{SnipeMaterialApp, i18n::tr};
 use craft_behavior::IconId;
 use craft_behavior::value::{EditEvent, EditEvents, GestureId};
 use craft_color_ui::ui::gradient::{ColorStop, GradientEditor, GradientStops, StopRows, StopRules};
@@ -18,9 +18,9 @@ use craft_ui::form::{FieldDecimals, SliderField, SliderFieldLayout};
 use craft_ui::pickers::Select;
 use craft_ui::text::TextField;
 use egui::Ui;
-use materialcraft_engine::core::{Curve, CurvePoint, Gradient, GradientKey, NodeId, Value};
-use materialcraft_engine::image::{linear_to_srgb, srgb_to_linear};
-use materialcraft_engine::nodes::ParameterDefinition;
+use snipematerial_engine::core::{Curve, CurvePoint, Gradient, GradientKey, NodeId, Value};
+use snipematerial_engine::image::{linear_to_srgb, srgb_to_linear};
+use snipematerial_engine::nodes::ParameterDefinition;
 use serde_json::{Value as JsonValue, json};
 
 /// The top level of a curve's input and output in the editor: the engine's `0..1` scaled to whole levels.
@@ -32,10 +32,10 @@ const CURVE_MAX_POINTS: usize = 4096;
 const COARSE_SPAN: f64 = 20.0;
 
 /// Where a parameter row's edits go: the events, each carrying the parameter's value as `graph.node.param` takes it.
-pub(crate) type Sender<'s> = &'s mut dyn FnMut(&mut MaterialCraftApp, &EditEvents<JsonValue>);
+pub(crate) type Sender<'s> = &'s mut dyn FnMut(&mut SnipeMaterialApp, &EditEvents<JsonValue>);
 
 /// Hands `events` to `out`, `value` turning an event's value into the JSON a parameter takes.
-fn send<T: Clone>(app: &mut MaterialCraftApp, out: Sender<'_>, events: &EditEvents<T>, value: impl Fn(&T) -> JsonValue) {
+fn send<T: Clone>(app: &mut SnipeMaterialApp, out: Sender<'_>, events: &EditEvents<T>, value: impl Fn(&T) -> JsonValue) {
     if !events.is_empty() {
         out(app, &events.clone().map(|shown| value(&shown)));
     }
@@ -135,7 +135,7 @@ pub(super) fn slider_row(ui: &mut Ui, caption: &str, value: f64, range: std::ops
 /// The literal editor of a parameter as the parameter's row shows it: its caption above its control, italic with a
 /// trailing " *" while `unsaved`, and `actions` at the caption line's end.
 pub(super) fn param_row(
-    app: &mut MaterialCraftApp,
+    app: &mut SnipeMaterialApp,
     ui: &mut Ui,
     node: NodeId,
     parameter: &ParameterDefinition,
@@ -143,7 +143,7 @@ pub(super) fn param_row(
     unsaved: bool,
     actions: Actions<'_>,
 ) {
-    let mut out = |app: &mut MaterialCraftApp, events: &EditEvents<JsonValue>| {
+    let mut out = |app: &mut SnipeMaterialApp, events: &EditEvents<JsonValue>| {
         let _ = crate::edit_commit::send(app, events, "graph.node.param", |shown| json!({"id": node.0, "param": parameter.id, "value": shown}));
     };
     param_row_with(app, ui, node, parameter, current, unsaved, &mut out, actions);
@@ -151,7 +151,7 @@ pub(super) fn param_row(
 
 /// `param_row` with the edits handed to `out`: the FX-Map's node parameters share the material node's rows.
 pub(crate) fn param_row_with(
-    app: &mut MaterialCraftApp,
+    app: &mut SnipeMaterialApp,
     ui: &mut Ui,
     node: NodeId,
     parameter: &ParameterDefinition,

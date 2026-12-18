@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use materialcraft_engine::{CameraPrefs, HistoryPrefs, LibraryCachePrefs};
+use snipematerial_engine::{CameraPrefs, HistoryPrefs, LibraryCachePrefs};
 
 /// Preferences (Edit ▸ Preferences)
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -27,7 +27,7 @@ pub struct Prefs {
     /// 3D view camera: pan limit and speed
     pub camera: CameraPrefs,
     /// The 3D view a reset and a new document start from (3D view ▸ Scene ▸ Save Current State As Default)
-    pub default_view3d: Option<materialcraft_engine::View3d>,
+    pub default_view3d: Option<snipematerial_engine::View3d>,
     /// How many packages File ▸ Recent packages lists
     pub recent_limit: usize,
     /// Scrolling up zooms out in the graph, the 2D view and the 3D view
@@ -67,7 +67,7 @@ impl Default for Prefs {
             library_cache: LibraryCachePrefs::default(),
             thumbnails: true,
             snap_to_grid: true,
-            grid_size: materialcraft_engine::graph_grid::GRID_SPACING,
+            grid_size: snipematerial_engine::graph_grid::GRID_SPACING,
             library_list: false,
             show_home: true,
             camera: CameraPrefs::default(),
@@ -130,7 +130,7 @@ mod tests {
     fn the_default_3d_view_persists() {
         assert_eq!(Prefs::default().default_view3d, None);
 
-        let view = materialcraft_engine::View3d { scene: "sphere".into(), focal_length: 50.0, show_grid: true, ..Default::default() };
+        let view = snipematerial_engine::View3d { scene: "sphere".into(), focal_length: 50.0, show_grid: true, ..Default::default() };
         let saved = serde_json::to_value(Prefs { default_view3d: Some(view.clone()), ..Prefs::default() }).unwrap();
         assert_eq!(saved["defaultView3d"]["focalLength"], 50.0);
         assert_eq!(serde_json::from_value::<Prefs>(saved).unwrap().default_view3d, Some(view));

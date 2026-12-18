@@ -21,15 +21,15 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119
 ## Changing code
 
 8. A PR SHOULD cover one issue and change nothing the fix does not need, except refactors; open an issue for other bugs you find. Moving code and changing behaviour SHOULD be separate PRs, so a move reviews as a move.
-9. Reusable parsers, codecs, protocols and widgets SHOULD live in storytold/craft-libs: extend it instead of adding an app copy. A move is its own PR that keeps behaviour, limits, attribution and tests; app-specific policy stays in the app. An app SHOULD NOT depend on another app's crates.
-10. Git dependencies SHOULD come only from storytold, with all storytold/craft-libs crates at one `rev` that is merged on storytold/craft-libs `main`; a `rev` move is its own PR.
+9. Reusable parsers, codecs, protocols and widgets SHOULD live in steve12345585/snipe-libs: extend it instead of adding an app copy. A move is its own PR that keeps behaviour, limits, attribution and tests; app-specific policy stays in the app. An app SHOULD NOT depend on another app's crates.
+10. Git dependencies SHOULD come only from storytold, with all steve12345585/snipe-libs crates at one `rev` that is merged on steve12345585/snipe-libs `main`; a `rev` move is its own PR.
 11. Apps SHOULD be Rust only: no handwritten JavaScript or TypeScript, Tauri, Electron or webview.
 12. Calendar dates SHOULD use `chrono`; code SHOULD NOT hand-roll calendar or UTC math.
 13. Fix the code a lint reports; you SHOULD NOT silence it with an `allow` attribute or a lint-config edit. Non-test code SHOULD NOT panic; `unsafe`, with its `allow(unsafe_code)`, belongs only in modules `## This repository` names, each block with a `// SAFETY:` comment.
 14. Panels SHOULD change engine state only through registered commands, so the automation interface can do everything a panel does. Colours, sizes and fonts SHOULD come from theme tokens, so every theme applies. Every feature SHOULD also work without the GUI, through the automation interface.
 15. You SHOULD NOT present unsupported, partial or placeholder behaviour as success: tell the user, in the GUI and in CLI and automation results.
-16. User-facing text SHOULD go through the translation system with English as the key. Feature PRs SHOULD add English only; translations are added in storytold/craft-i18n. A missing translation shows in English and SHOULD NOT block a PR or release.
-17. Workflows SHOULD call storytold/craft-common-actions. A feature or fix PR SHOULD NOT change `.github/workflows/`; a CI change goes in its own PR, for its own review.
+16. User-facing text SHOULD go through the translation system with English as the key. Feature PRs SHOULD add English only; translations are added in steve12345585/Snipe-i18n. A missing translation shows in English and SHOULD NOT block a PR or release.
+17. Workflows SHOULD call steve12345585/snipe-common-actions. A feature or fix PR SHOULD NOT change `.github/workflows/`; a CI change goes in its own PR, for its own review.
 18. Agent entry points (`<app>-cli mcp`) MUST refuse to start without `--automation-read-root` and `--automation-write-root` and refuse file access outside them.
 19. An append-only progress log SHOULD get a new fragment file per change, at the path `## This repository` names, instead of editing the log, so parallel PRs don't conflict.
 20. You MUST keep secrets and personal details, except credits a person consented to, out of code, logs, fixtures and requests. You MUST report a vulnerability through the repository's private security advisory, never in public.
@@ -40,7 +40,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119
 
 23. You MUST NOT copy another product's code, assets or wording, and MUST NOT read GPL, LGPL or AGPL source. An agent that operates a proprietary app MUST only write a behaviour specification; an agent that writes code MUST NOT operate that app or read its install. Before learning from another product or adding an asset or fixture: read standards/clean-room.md.
 24. Every asset and fixture MUST be our own work or allowed by the clean-room standard, with its provenance recorded in the same change.
-25. Font files SHOULD go in storytold/craft-fonts, not other repositories. Before adding or embedding a font, read standards/licences.md.
+25. Font files SHOULD go in steve12345585/snipe-fonts, not other repositories. Before adding or embedding a font, read standards/licences.md.
 26. A new dependency's licence MUST be on standards/licences.md; one not on it has to be added there first, so leave the dependency out until then.
 
 ## Tests
@@ -63,12 +63,12 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as in RFC 2119
 ## This repository
 <!-- craft-agents:end -->
 
-MaterialCraft is an open-source, native node-based procedural material designer in Rust: a native egui/eframe app on wgpu, a headless CLI and MCP server, and the same app in the browser (trunk, wasm-bindgen). The project format is `.sbs`; `.mcmat` portable materials are exchanged with TextureCraft through the shared `craft-mcmat` format crate (craft-libs); each app keeps its own models and policy. Crates are `materialcraft-*`; the product name is written MaterialCraft. TextureCraft is the sibling its xtask, automation, packaging, docking and theme were copied from. Start with `docs/architecture.md`, `docs/control-protocol.md`, `ROADMAP.md`, `docs/target-app-parity.md` and `docs/gaps.md`.
+SnipeMaterial is an open-source, native node-based procedural material designer in Rust: a native egui/eframe app on wgpu, a headless CLI and MCP server, and the same app in the browser (trunk, wasm-bindgen). The project format is `.sbs`; `.mcmat` portable materials are exchanged with TextureCraft through the shared `craft-mcmat` format crate (craft-libs); each app keeps its own models and policy. Crates are `snipematerial-*`; the product name is written SnipeMaterial. TextureCraft is the sibling its xtask, automation, packaging, docking and theme were copied from. Start with `docs/architecture.md`, `docs/control-protocol.md`, `ROADMAP.md`, `docs/target-app-parity.md` and `docs/gaps.md`.
 
 ### Layout
 ```text
 crates/ core geom (L0) | nodes (L1) | eval formats (L2) | engine render (L3) | automation (L4) | ui-egui (L5)
-apps/   materialcraft (desktop, --control <port>) | materialcraft-cli | materialcraft-web
+apps/   snipematerial (desktop, --control <port>) | snipematerial-cli | snipematerial-web
 xtask/  layers | wasm | ci | version | ico | icns
 ```
 
@@ -77,10 +77,10 @@ xtask/  layers | wasm | ci | version | ico | icns
 - Commands live in `crates/engine/src/*_cmds.rs`, registered in `commands.rs`; menu items come from the catalog in `crates/ui-egui/src/menus.rs`. A programmatic call runs a command with defaults; only `ui.menu.invoke` behaves like a menu click.
 - The engine is a CPU oracle (rayon); undo is snapshots (`Session::edit`).
 - `unsafe`: none; the workspace forbids it (`unsafe_code = "forbid"`). Every production crate root carries the `#![deny(clippy::unwrap_used, ...)]` attribute.
-- Attribution file: `ATTRIBUTION.md`. Brand files in `docs/brand/` are under `docs/brand/LICENSE-brand.txt`. Fonts come from storytold/craft-fonts.
+- Attribution file: `ATTRIBUTION.md`. Brand files in `docs/brand/` are under `docs/brand/LICENSE-brand.txt`. Fonts come from steve12345585/snipe-fonts.
 - `plan/` and `log/` are gitignored local notebooks; the dev log is `log/devlog.md`. There is no committed progress-log directory.
 - Every node is a `NodeDef` plus a pure cook function in `crates/nodes`; `.mcmat` fields and ids are described in `docs/control-protocol.md` (Portable materials).
-- MCP: install the CLI (`cargo install --path apps/materialcraft-cli --locked`, into `~/.cargo/bin`) and register it with your agent tool as a stdio MCP server the client starts, command = the absolute path of `materialcraft-cli`. The open window: turn on Edit › Preferences › AI Agents › Let AI agents use this window in the app (with the suite's `AI-MCP` flag, ArtCraft Launcher › Settings › AI agents instead) and use args `mcp`; files stay in the agent folders. Without a window: args `mcp --headless --automation-read-root <dir> --automation-write-root <dir>` (both folders must exist); agents open files only below the read root and save only below the write root (no file access without roots). Setup and tools: `docs/control-protocol.md` (Set up MCP). Scripts and tests drive the desktop app through `materialcraft --control <port>`.
+- MCP: install the CLI (`cargo install --path apps/snipematerial-cli --locked`, into `~/.cargo/bin`) and register it with your agent tool as a stdio MCP server the client starts, command = the absolute path of `snipematerial-cli`. The open window: turn on Edit › Preferences › AI Agents › Let AI agents use this window in the app (with the suite's `AI-MCP` flag, ArtCraft Launcher › Settings › AI agents instead) and use args `mcp`; files stay in the agent folders. Without a window: args `mcp --headless --automation-read-root <dir> --automation-write-root <dir>` (both folders must exist); agents open files only below the read root and save only below the write root (no file access without roots). Setup and tools: `docs/control-protocol.md` (Set up MCP). Scripts and tests drive the desktop app through `snipematerial --control <port>`.
 
 ### Checks
-`cargo fmt --all`; `cargo test -p <crate> --release`; `cargo clippy -p <crate> --all-targets -- -D warnings`; `cargo xtask layers`; `cargo xtask wasm` for crates in L0-L5; `cargo test -p materialcraft-engine --release --test session panic_hunt` for commands (the crash-input sweep); the node library's `every_node_cooks` test. UI snapshots: `MC_SNAPSHOT_DIR=<dir> cargo test -p materialcraft-ui-egui --release --test snapshot -- --ignored`.
+`cargo fmt --all`; `cargo test -p <crate> --release`; `cargo clippy -p <crate> --all-targets -- -D warnings`; `cargo xtask layers`; `cargo xtask wasm` for crates in L0-L5; `cargo test -p snipematerial-engine --release --test session panic_hunt` for commands (the crash-input sweep); the node library's `every_node_cooks` test. UI snapshots: `MC_SNAPSHOT_DIR=<dir> cargo test -p snipematerial-ui-egui --release --test snapshot -- --ignored`.

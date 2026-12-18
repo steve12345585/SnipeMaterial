@@ -9,19 +9,19 @@ use serde_json::json;
 use super::*;
 use crate::unsaved::{self, Guarded};
 
-type Shell = egui_kittest::Harness<'static, MaterialCraftApp>;
+type Shell = egui_kittest::Harness<'static, SnipeMaterialApp>;
 
 /// A modified package in an app whose file service saves as a browser does; each save waits for the test's answer
-fn app() -> (MaterialCraftApp, Arc<ScriptedFiles>) {
+fn app() -> (SnipeMaterialApp, Arc<ScriptedFiles>) {
     let files = Arc::new(ScriptedFiles::held().in_browser());
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
     app.host = Arc::new(app.host.with_files(files.clone()));
     app.session.modified = true;
     (app, files)
 }
 
 /// The browser answers the open save, and the app takes the answer as it does each frame
-fn answer(app: &mut MaterialCraftApp, files: &ScriptedFiles, picked: Picked) {
+fn answer(app: &mut SnipeMaterialApp, files: &ScriptedFiles, picked: Picked) {
     assert!(files.answer(picked).is_some(), "a download was asked");
     crate::native_dialogs::poll(app);
 }
@@ -32,14 +32,14 @@ fn asked_name(files: &ScriptedFiles) -> String {
 }
 
 /// The unsaved-changes prompt and the Save package dialog, as the window draws them
-fn shell(app: MaterialCraftApp) -> Shell {
+fn shell(app: SnipeMaterialApp) -> Shell {
     let mut harness = egui_kittest::Harness::builder()
         .with_size(egui::vec2(700.0, 350.0))
         .with_context_setup(|ctx| {
-            MaterialCraftApp::install_headless_runtime(ctx, None).expect("runtime");
+            SnipeMaterialApp::install_headless_runtime(ctx, None).expect("runtime");
         })
         .build_ui_state(
-            |ui, app: &mut MaterialCraftApp| {
+            |ui, app: &mut SnipeMaterialApp| {
                 unsaved::show(app, ui);
                 PackageSave::show(app, ui);
             },
@@ -55,7 +55,7 @@ fn press(harness: &mut Shell, label: &str) {
 }
 
 /// Ask to run `action` over the modified package and answer the prompt with Save
-fn choose_save(mut app: MaterialCraftApp, action: Guarded) -> Shell {
+fn choose_save(mut app: SnipeMaterialApp, action: Guarded) -> Shell {
     unsaved::guard(&mut app, action);
     let mut harness = shell(app);
     press(&mut harness, "Save");
@@ -329,7 +329,7 @@ fn browser_save_keeps_text_typed_during_the_download_unsaved() {
     PackageSave::save(&mut app);
 
     // The person types a label and stays in the field
-    let target = materialcraft_engine::GraphTarget::active(&app.session);
+    let target = snipematerial_engine::GraphTarget::active(&app.session);
     let gesture = GestureId::new(1);
     let mut events = EditEvents::new();
     events.push(EditEvent::begin(gesture, Mixed::Same(String::new()), "Label".into(), None));

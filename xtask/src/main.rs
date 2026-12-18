@@ -114,15 +114,15 @@ fn cmd_layers() -> Result<(), String> {
 
 /// Packages that must build for wasm32-unknown-unknown, in dependency order.
 const WASM_PACKAGES: &[&str] = &[
-    "materialcraft-core",
-    "materialcraft-geom",
-    "materialcraft-nodes",
-    "materialcraft-eval",
-    "materialcraft-formats",
-    "materialcraft-engine",
-    "materialcraft-render",
-    "materialcraft-ui-egui",
-    "materialcraft-web",
+    "snipematerial-core",
+    "snipematerial-geom",
+    "snipematerial-nodes",
+    "snipematerial-eval",
+    "snipematerial-formats",
+    "snipematerial-engine",
+    "snipematerial-render",
+    "snipematerial-ui-egui",
+    "snipematerial-web",
 ];
 
 fn cmd_wasm() -> Result<(), String> {

@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 
 use craft_texture::{Image, Kind};
-use materialcraft_core::Value;
-use materialcraft_nodes::{CookContext, find, resolve_params};
+use snipematerial_core::Value;
+use snipematerial_nodes::{CookContext, find, resolve_params};
 
 fn cook(mask: Image, source: Option<Image>, tile: bool, combine: bool, distance: f32) -> Image {
     cook_metric(mask, source, tile, combine, distance, 0)
@@ -31,7 +31,7 @@ fn cook_with_vars(mask: Image, source: Option<Image>, tile: bool, values: BTreeM
     let resource = |_: &str| None;
     let ctx = CookContext {
         input_formats: &[],
-        format: materialcraft_core::OutputFormat::F32,
+        format: snipematerial_core::OutputFormat::F32,
         w,
         h,
         seed: 0,

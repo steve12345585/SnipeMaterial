@@ -1,6 +1,6 @@
 name: Nightly Linux build
 
-# Builds the unsigned Linux MaterialCraft Nightly tarball (packaging/linux/nightly.sh) on a hosted
+# Builds the unsigned Linux SnipeMaterial Nightly tarball (packaging/linux/nightly.sh) on a hosted
 # runner and checks it as the Launcher unpacks it: a flat archive of the GUI, its launcher, the icon
 # and notices, 755 executables, and the version query both plainly and in the Launcher's profile form. No secrets
 # and no environment: the real Nightly is signed by the shared release-ref signer.
@@ -58,12 +58,12 @@ jobs:
         with:
           persist-credentials: false
       - name: Check out craft-fonts
-        uses: storytold/craft-common-actions/actions/checkout-craft-fonts@main
+        uses: steve12345585/snipe-common-actions/actions/checkout-craft-fonts@main
         with:
           ref: c1db6d1a8ed772191241c3d185e2104be84d8691
-      - uses: storytold/craft-common-actions/actions/checkout-craft-i18n@main
+      - uses: steve12345585/snipe-common-actions/actions/checkout-craft-i18n@main
       - id: rust
-        uses: storytold/craft-common-actions/actions/rust-channel@main
+        uses: steve12345585/snipe-common-actions/actions/rust-channel@main
       - uses: step-security/dtolnay-rust-toolchain@8dd607977d06adf4ed49b190381e74c17a9dd25f # v1.0.0
         with:
           toolchain: ${{ steps.rust.outputs.toolchain }}
@@ -77,13 +77,13 @@ jobs:
           sha="$(git rev-parse HEAD)"
           date="$(date -u +%Y-%m-%d)"
           {
-            echo "MATERIALCRAFT_BUILD_SHA=$sha"
-            echo "MATERIALCRAFT_BUILD_DATE=$date"
-            echo "MATERIALCRAFT_VERSION=$base-nightly.${date//-/}.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT.g${sha:0:12}"
+            echo "SNIPEMATERIAL_BUILD_SHA=$sha"
+            echo "SNIPEMATERIAL_BUILD_DATE=$date"
+            echo "SNIPEMATERIAL_VERSION=$base-nightly.${date//-/}.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT.g${sha:0:12}"
           } >>"$GITHUB_ENV"
       - name: Build the unsigned Nightly tar
         env:
-          MATERIALCRAFT_BUILD_CHANNEL: nightly-v1
+          SNIPEMATERIAL_BUILD_CHANNEL: nightly-v1
           CARGO_TARGET_DIR: ${{ runner.temp }}/nightly-targets
           DIST: ${{ runner.temp }}/nightly-dist
           CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
@@ -92,13 +92,13 @@ jobs:
       - name: Check the archive and the version query
         run: |
           set -euo pipefail
-          archive="$RUNNER_TEMP/nightly-dist/materialcraft-$MATERIALCRAFT_VERSION-linux-x86_64-nightly.tar.gz"
+          archive="$RUNNER_TEMP/nightly-dist/snipematerial-$SNIPEMATERIAL_VERSION-linux-x86_64-nightly.tar.gz"
           mkdir -p "$RUNNER_TEMP/unpacked" "$RUNNER_TEMP/home" "$RUNNER_TEMP/tmp" "$RUNNER_TEMP/profile"
           tar -xzf "$archive" -C "$RUNNER_TEMP/unpacked"
           # The standard layout: the launcher an unpacked tar starts, and the GUI beside it.
-          test -x "$RUNNER_TEMP/unpacked/materialcraft"
-          test -x "$RUNNER_TEMP/unpacked/materialcraft-bin"
-          test -f "$RUNNER_TEMP/unpacked/materialcraft-nightly.png"
+          test -x "$RUNNER_TEMP/unpacked/snipematerial"
+          test -x "$RUNNER_TEMP/unpacked/snipematerial-bin"
+          test -f "$RUNNER_TEMP/unpacked/snipematerial-nightly.png"
           for notice in README.md LICENSE-MIT LICENSE-APACHE NOTICE ATTRIBUTION.md; do
             test -f "$RUNNER_TEMP/unpacked/$notice"
           done
@@ -108,7 +108,7 @@ jobs:
           shopt -s nullglob dotglob
           for entry in "$RUNNER_TEMP"/unpacked/*; do
             case "${entry##*/}" in
-              materialcraft | materialcraft-bin | materialcraft-nightly.png | README.md | LICENSE-MIT | LICENSE-APACHE | NOTICE | ATTRIBUTION.md | OFL-*.txt) ;;
+              snipematerial | snipematerial-bin | snipematerial-nightly.png | README.md | LICENSE-MIT | LICENSE-APACHE | NOTICE | ATTRIBUTION.md | OFL-*.txt) ;;
               *)
                 echo "unexpected archive member ${entry##*/}"
                 exit 1
@@ -118,25 +118,25 @@ jobs:
           query() {
             local out
             out="$(env -i HOME="$RUNNER_TEMP/home" TMPDIR="$RUNNER_TEMP/tmp/" PATH=/usr/bin:/bin \
-              timeout 15 "$RUNNER_TEMP/unpacked/materialcraft" "$@" 2>"$RUNNER_TEMP/stderr")"
+              timeout 15 "$RUNNER_TEMP/unpacked/snipematerial" "$@" 2>"$RUNNER_TEMP/stderr")"
             test ! -s "$RUNNER_TEMP/stderr" || { echo "the version query wrote to standard error: $(head -c 2000 "$RUNNER_TEMP/stderr")"; exit 1; }
-            test "$out" = "MaterialCraft $MATERIALCRAFT_VERSION (nightly-v1)" || { echo "the version query reports '$out'"; exit 1; }
+            test "$out" = "SnipeMaterial $SNIPEMATERIAL_VERSION (nightly-v1)" || { echo "the version query reports '$out'"; exit 1; }
           }
           query --version
           query --launch-profile nightly-v1 --profile-root "$RUNNER_TEMP/profile" --version
           # The shipped launcher answers the same query, and needs no profile to do it.
           launcher_out="$(env -i HOME="$RUNNER_TEMP/home" TMPDIR="$RUNNER_TEMP/tmp/" PATH=/usr/bin:/bin \
-            timeout 15 "$RUNNER_TEMP/unpacked/materialcraft" --version)"
-          test "$launcher_out" = "MaterialCraft $MATERIALCRAFT_VERSION (nightly-v1)" \
+            timeout 15 "$RUNNER_TEMP/unpacked/snipematerial" --version)"
+          test "$launcher_out" = "SnipeMaterial $SNIPEMATERIAL_VERSION (nightly-v1)" \
             || { echo "the tar launcher reports '$launcher_out'"; exit 1; }
-          test ! -e "$RUNNER_TEMP/home/.local/share/materialcraft-nightly" \
+          test ! -e "$RUNNER_TEMP/home/.local/share/snipematerial-nightly" \
             || { echo "a version query created the nightly profile"; exit 1; }
-          echo "==> verified (unsigned): MaterialCraft $MATERIALCRAFT_VERSION (nightly-v1), plain and in the Launcher's profile form"
+          echo "==> verified (unsigned): SnipeMaterial $SNIPEMATERIAL_VERSION (nightly-v1), plain and in the Launcher's profile form"
       - name: Keep the unsigned archive
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: materialcraft-nightly-linux-x86_64-unsigned
-          path: ${{ runner.temp }}/nightly-dist/materialcraft-${{ env.MATERIALCRAFT_VERSION }}-linux-x86_64-nightly.tar.gz
+          name: snipematerial-nightly-linux-x86_64-unsigned
+          path: ${{ runner.temp }}/nightly-dist/snipematerial-${{ env.SNIPEMATERIAL_VERSION }}-linux-x86_64-nightly.tar.gz
           if-no-files-found: error
           retention-days: 7
           compression-level: 0

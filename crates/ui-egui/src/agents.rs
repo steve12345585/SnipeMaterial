@@ -1,15 +1,15 @@
-//! Agents in the open window. While agents may use MaterialCraft (with the suite's `AI-MCP` flag the
+//! Agents in the open window. While agents may use SnipeMaterial (with the suite's `AI-MCP` flag the
 //! ArtCraft Launcher's switch, Settings › AI agents; without it Edit › Preferences › AI Agents › Let
 //! AI agents use this window), the window serves its control channel on loopback for them, with a token kept
 //! in its settings folder, and publishes where in `agent-connection.json` beside it;
-//! `materialcraft-cli mcp` reads that file on every tool call. When the switch turns off, the server
+//! `snipematerial-cli mcp` reads that file on every tool call. When the switch turns off, the server
 //! stops and the file goes, without a restart. The link, the switch and the AI Agents page are the
-//! framework's (`craft_automation::agents`, `craft_automation::ui::agents`); MaterialCraft runs the
+//! framework's (`craft_automation::agents`, `craft_automation::ui::agents`); SnipeMaterial runs the
 //! requests through its own control methods ([`crate::control`]) and holds them to the agent
 //! folders: the folders set in Edit › Preferences › AI Agents, or
-//! `Documents/ArtCraft/Agents/MaterialCraft` for an empty one ([`AgentScope`]).
+//! `Documents/ArtCraft/Agents/SnipeMaterial` for an empty one ([`AgentScope`]).
 //!
-//! `materialcraft --control` manages its own server for the whole run instead; the AI Agents page
+//! `snipematerial --control` manages its own server for the whole run instead; the AI Agents page
 //! then says the launch options manage the connection.
 
 use std::path::PathBuf;
@@ -20,16 +20,16 @@ use craft_automation::agents::{AgentLink, AgentLinkStatus, AgentSwitch, LinkProb
 use craft_control::agents::AgentFolders;
 use craft_ui::patterns::preferences::SettingsDraft;
 use craft_ui::runtime::windows::WindowHost;
-use materialcraft_automation::AuthorizedWorkspace;
-use materialcraft_automation::agents::{APP_NAME, AgentPrefs};
+use snipematerial_automation::AuthorizedWorkspace;
+use snipematerial_automation::agents::{APP_NAME, AgentPrefs};
 use serde_json::{Value, json};
 
-/// Saves the agent settings where `materialcraft-cli mcp` reads them; `Err` says why it couldn't.
+/// Saves the agent settings where `snipematerial-cli mcp` reads them; `Err` says why it couldn't.
 pub type SaveFn = Box<dyn Fn(&AgentPrefs) -> Result<(), String>>;
 
 /// The key the AI Agents page keeps the agent settings under in its draft.
 const PAGE: &str = "agents";
-/// MaterialCraft's own consent in the draft and in `agents.json` ([`AgentPrefs::connect_agents`]).
+/// SnipeMaterial's own consent in the draft and in `agents.json` ([`AgentPrefs::connect_agents`]).
 const CONSENT_KEY: &str = "connectAgents";
 
 /// Where the agent link stands, for the AI Agents page without the suite's `AI-MCP` flag: the launch
@@ -69,7 +69,7 @@ pub struct AgentScope {
 impl AgentScope {
     /// The scope of `folders`, with nothing written in the settings folder `settings`.
     pub fn new(folders: AgentFolders, settings: Option<&std::path::Path>) -> Result<Self, String> {
-        let workspace = materialcraft_automation::agents::workspace(&folders, settings).map_err(|e| e.to_string())?;
+        let workspace = snipematerial_automation::agents::workspace(&folders, settings).map_err(|e| e.to_string())?;
         Ok(AgentScope { folders, workspace })
     }
 
@@ -165,7 +165,7 @@ impl Agents {
         self.switch.mcp_flag()
     }
 
-    /// Whether agents may use MaterialCraft now: with the suite's `AI-MCP` flag the launcher's
+    /// Whether agents may use SnipeMaterial now: with the suite's `AI-MCP` flag the launcher's
     /// switch, without it Let AI agents use this window ([`AgentPrefs::connect_agents`]).
     pub fn allowed(&self) -> bool {
         self.switch.allows(self.settings.connect_agents)
@@ -188,7 +188,7 @@ impl Agents {
 
     /// The AI Agents page of Preferences over its working copy (made from the saved settings the
     /// first time the page shows). With the suite's `AI-MCP` flag the shared page's launcher view.
-    /// Without it, first MaterialCraft's own consent, Let AI agents use this window
+    /// Without it, first SnipeMaterial's own consent, Let AI agents use this window
     /// ([`AgentPrefs::connect_agents`]), then the shared page's Allow Agent Control (its own setting,
     /// `allowAgentControl`, which refuses agents when off) and Control Port.
     pub(crate) fn page(&mut self, ui: &mut egui::Ui) {
@@ -291,7 +291,7 @@ mod tests {
     }
 
     fn agents_with(dir: &Path, switch: AgentSwitch, settings: AgentPrefs) -> Agents {
-        Agents::new(Some(dir.to_path_buf()), "MaterialCraft test".into(), switch, settings, Box::new(|_| Ok(()))).with_default_folder(Some(dir.join("Agents")))
+        Agents::new(Some(dir.to_path_buf()), "SnipeMaterial test".into(), switch, settings, Box::new(|_| Ok(()))).with_default_folder(Some(dir.join("Agents")))
     }
 
     type Conn = (std::io::BufReader<std::net::TcpStream>, std::net::TcpStream);
@@ -328,7 +328,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let dir = dir.path();
         let ctx = egui::Context::default();
-        crate::MaterialCraftApp::install_headless_runtime(&ctx, None).expect("runtime");
+        crate::SnipeMaterialApp::install_headless_runtime(&ctx, None).expect("runtime");
         let mut on = agents(dir, AgentSwitch::fixed(true, true));
         on.sync(&ctx);
         let (mut channel, scope) = on.take_channel().expect("a channel while the switch allows");
@@ -375,8 +375,8 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let dir = dir.path();
         let ctx = egui::Context::default();
-        crate::MaterialCraftApp::install_headless_runtime(&ctx, None).expect("runtime");
-        let mut app = crate::MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        crate::SnipeMaterialApp::install_headless_runtime(&ctx, None).expect("runtime");
+        let mut app = crate::SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let mut on = agents(dir, AgentSwitch::fixed(true, true));
         on.sync(&ctx);
         let port = on.status().port.expect("listening while the switch allows");
@@ -405,8 +405,8 @@ mod tests {
     fn commands_fired_by_an_agents_last_input_stay_agent_driven() {
         let (dir, outside) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
         let ctx = egui::Context::default();
-        crate::MaterialCraftApp::install_headless_runtime(&ctx, None).expect("runtime");
-        let mut app = crate::MaterialCraftApp::headless(materialcraft_engine::sample_session(), crate::UiState::default());
+        crate::SnipeMaterialApp::install_headless_runtime(&ctx, None).expect("runtime");
+        let mut app = crate::SnipeMaterialApp::headless(snipematerial_engine::sample_session(), crate::UiState::default());
         let mut on = agents(dir.path(), AgentSwitch::fixed(true, true));
         on.sync(&ctx);
         assert!(on.channel_mut().is_some_and(|channel| channel.waiting() == 0), "the agent link holds a channel");
@@ -437,14 +437,14 @@ mod tests {
         assert!(own.is_file(), "the person's own File > Save stopped working");
     }
 
-    /// Without the suite's `AI-MCP` flag and with Let AI agents use this window off (its default) MaterialCraft
+    /// Without the suite's `AI-MCP` flag and with Let AI agents use this window off (its default) SnipeMaterial
     /// takes no agents this way. With `--control` the launch options manage the channel.
     #[test]
     fn without_the_flag_or_with_control_nothing_listens() {
         let dir = tempfile::tempdir().unwrap();
         let dir = dir.path();
         let ctx = egui::Context::default();
-        crate::MaterialCraftApp::install_headless_runtime(&ctx, None).expect("runtime");
+        crate::SnipeMaterialApp::install_headless_runtime(&ctx, None).expect("runtime");
         let mut off = agents(dir, AgentSwitch::fixed(false, true));
         off.sync(&ctx);
         assert_eq!(off.status().port, None);
@@ -455,14 +455,14 @@ mod tests {
     }
 
     /// Without the suite's `AI-MCP` flag, Let AI agents use this window turns the same agent link on: the
-    /// window listens and publishes its connection for plain `materialcraft-cli mcp`, whatever the
+    /// window listens and publishes its connection for plain `snipematerial-cli mcp`, whatever the
     /// launcher's switch says, and stops again when it is turned off.
     #[test]
     fn without_the_flag_consent_turns_the_link_on() {
         let dir = tempfile::tempdir().unwrap();
         let dir = dir.path();
         let ctx = egui::Context::default();
-        crate::MaterialCraftApp::install_headless_runtime(&ctx, None).expect("runtime");
+        crate::SnipeMaterialApp::install_headless_runtime(&ctx, None).expect("runtime");
         let mut consent = AgentPrefs::default();
         consent.connect_agents = true;
         let mut on = agents_with(dir, AgentSwitch::fixed(false, false), consent);

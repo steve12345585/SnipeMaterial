@@ -4,7 +4,7 @@ use super::{
     node_search::{SearchCandidate, SearchPick, SearchWire},
 };
 use crate::{
-    MaterialCraftApp,
+    SnipeMaterialApp,
     function::{FunctionEditor, library::FunctionLibraryDrag},
     i18n::tr,
 };
@@ -17,7 +17,7 @@ use craft_ui::{
     text::TextField,
 };
 use egui::{Pos2, Ui};
-use materialcraft_engine::{FunctionEdit, LibraryItem, core::NodeId};
+use snipematerial_engine::{FunctionEdit, LibraryItem, core::NodeId};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeSet,
@@ -33,7 +33,7 @@ pub(crate) enum SearchEditor<'a> {
 }
 
 /// Opens a search at a graph point, leaving an open search for the same editor unchanged.
-pub(crate) fn open(app: &mut MaterialCraftApp, editor: EditorTarget, at: Pos2, wire: Option<SearchWire>) {
+pub(crate) fn open(app: &mut SnipeMaterialApp, editor: EditorTarget, at: Pos2, wire: Option<SearchWire>) {
     if app.graph.search.as_ref().is_some_and(|search| search.editor == editor) {
         return;
     }
@@ -42,12 +42,12 @@ pub(crate) fn open(app: &mut MaterialCraftApp, editor: EditorTarget, at: Pos2, w
 
 /// Returns candidates whose label, id, and group contain every query word: the material graph's for `function` `None`,
 /// else that Function editor's.
-pub(crate) fn candidates(app: &MaterialCraftApp, function: Option<&FunctionEditor>, text: &str) -> Vec<SearchCandidate> {
+pub(crate) fn candidates(app: &SnipeMaterialApp, function: Option<&FunctionEditor>, text: &str) -> Vec<SearchCandidate> {
     let words: Vec<String> = text.split_whitespace().map(str::to_lowercase).collect();
     let mut all: Vec<(String, SearchCandidate)> = Vec::new();
     match function {
         None => {
-            for definition in materialcraft_engine::nodes::catalog().iter().filter(|d| d.id != "graph_instance") {
+            for definition in snipematerial_engine::nodes::catalog().iter().filter(|d| d.id != "graph_instance") {
                 let hay = format!("{} {} {}", definition.label.to_lowercase(), definition.id.to_lowercase(), definition.category.to_lowercase());
                 if words.iter().all(|word| hay.contains(word)) {
                     let candidate = SearchCandidate {
@@ -60,7 +60,7 @@ pub(crate) fn candidates(app: &MaterialCraftApp, function: Option<&FunctionEdito
             }
             if matches!(app.graph.search.as_ref().and_then(|search| search.wire.as_ref()), Some(SearchWire::To(_))) {
                 all.retain(|(_, candidate)| match &candidate.pick {
-                    SearchPick::Definition(id) => materialcraft_engine::nodes::find(id).is_some_and(|definition| !definition.outputs.is_empty()),
+                    SearchPick::Definition(id) => snipematerial_engine::nodes::find(id).is_some_and(|definition| !definition.outputs.is_empty()),
                     SearchPick::Function(_) => true,
                 });
             }
@@ -107,7 +107,7 @@ pub(crate) fn candidates(app: &MaterialCraftApp, function: Option<&FunctionEdito
 }
 
 /// Reports the current search state to the inspection interface.
-pub(crate) fn inspect(app: &MaterialCraftApp, ctx: &egui::Context) -> Option<Value> {
+pub(crate) fn inspect(app: &SnipeMaterialApp, ctx: &egui::Context) -> Option<Value> {
     let search = app.graph.search.as_ref()?;
     let function = search.editor == EditorTarget::Function;
     let rows = if function {
@@ -115,7 +115,7 @@ pub(crate) fn inspect(app: &MaterialCraftApp, ctx: &egui::Context) -> Option<Val
     } else {
         candidates(app, None, &search.text)
     };
-    let id = egui::Id::unique("materialcraft-node-search-list");
+    let id = egui::Id::unique("snipematerial-node-search-list");
     Some(json!({
         "editor": if function { "function" } else { "material" },
         "at": [search.at.x, search.at.y],
@@ -126,7 +126,7 @@ pub(crate) fn inspect(app: &MaterialCraftApp, ctx: &egui::Context) -> Option<Val
 }
 
 /// Shows the shared node search for one editor, at its graph point through that editor's view.
-pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui, mut editor: SearchEditor<'_>) {
+pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, mut editor: SearchEditor<'_>) {
     let (target, view) = match &editor {
         SearchEditor::Material => (EditorTarget::Material, app.ui.graph_camera.view(app.graph.view)),
         SearchEditor::Function(editor) => (EditorTarget::Function, editor.view),
@@ -156,9 +156,9 @@ pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui, mut editor: SearchEd
         SearchEditor::Function(editor) => Some(&**editor),
     };
     let result = Popover::new("Node search", Bind::bound(&mut open)).at_point(at).initial_focus(Initial::FirstField).show(ui, |ui, _| {
-        TextField::search("Search nodes...", Bind::bound(&mut text)).drives(egui::Id::unique("materialcraft-node-search-list")).show(ui);
+        TextField::search("Search nodes...", Bind::bound(&mut text)).drives(egui::Id::unique("snipematerial-node-search-list")).show(ui);
         let rows = candidates(app, function, &text);
-        let list_id = egui::Id::unique("materialcraft-node-search-list");
+        let list_id = egui::Id::unique("snipematerial-node-search-list");
         // The row Enter adds reads as picked while the field keeps the keyboard, as 0.4.1's search showed it
         let lead = craft_ui::contract::lead_position(ui.ctx(), list_id).unwrap_or(0).min(rows.len().saturating_sub(1));
         let shown = if rows.is_empty() { craft_behavior::Selection::default() } else { craft_behavior::Selection::single(lead) };
@@ -210,7 +210,7 @@ impl craft_behavior::DisplayOrder<usize> for SearchRows<'_> {
 
 impl craft_behavior::ItemSource<usize> for SearchRows<'_> {}
 
-fn pick_candidate(app: &mut MaterialCraftApp, editor: &mut SearchEditor<'_>, search: &NodeSearch, pick: SearchPick) {
+fn pick_candidate(app: &mut SnipeMaterialApp, editor: &mut SearchEditor<'_>, search: &NodeSearch, pick: SearchPick) {
     match (editor, pick) {
         (SearchEditor::Material, SearchPick::Definition(def)) => {
             let mut params = json!({"def": def, "at": [search.at.x, search.at.y - 20.0]});

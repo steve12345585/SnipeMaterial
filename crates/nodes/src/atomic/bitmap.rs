@@ -1,7 +1,7 @@
 use super::ATOMIC;
 use crate::{CookContext, CookResult, NodeDefinition, node};
 use craft_texture::Kind;
-use materialcraft_core::OutputFormat;
+use snipematerial_core::OutputFormat;
 
 pub(super) fn definition() -> NodeDefinition {
     node("bitmap", "Bitmap", ATOMIC)

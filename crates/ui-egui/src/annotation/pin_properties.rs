@@ -1,15 +1,15 @@
 use super::frame_properties::text_row;
-use crate::{MaterialCraftApp, i18n::tr};
+use crate::{SnipeMaterialApp, i18n::tr};
 use craft_behavior::DocKey;
 use craft_ui::runtime::focus::{self, FocusTarget};
 use egui::Ui;
 use serde_json::json;
 
 /// The pin description field, so a library pin drop can focus it.
-const PIN_DESCRIPTION: DocKey = DocKey::new("materialcraft.pin-description");
+const PIN_DESCRIPTION: DocKey = DocKey::new("snipematerial.pin-description");
 
 /// The SBS pin label is edited as its Description property.
-pub(super) fn show(app: &mut MaterialCraftApp, ui: &mut Ui, id: u64) {
+pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, id: u64) {
     let Some(name) =
         app.session.annotation_target.items(&app.session).ok().and_then(|items| items.pins.into_iter().find(|pin| pin.id == id)).map(|pin| pin.name)
     else {

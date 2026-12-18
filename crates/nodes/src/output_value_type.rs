@@ -1,4 +1,4 @@
-use materialcraft_core::{Graph, NodeId, Value, ValueType};
+use snipematerial_core::{Graph, NodeId, Value, ValueType};
 use std::collections::BTreeSet;
 
 use crate::find;

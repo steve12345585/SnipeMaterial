@@ -4,16 +4,16 @@ use egui::accesskit::Role;
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{By, NodeT, Queryable};
-use materialcraft_ui_egui::{MaterialCraftApp, UiState, menus};
+use snipematerial_ui_egui::{SnipeMaterialApp, UiState, menus};
 
-fn harness() -> Harness<'static, MaterialCraftApp> {
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::sample_session(), UiState::default());
+fn harness() -> Harness<'static, SnipeMaterialApp> {
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), UiState::default());
     // Menu behavior needs a real cook, but not a large material preview on a busy CI runner.
     app.ui.prefs.preview_size = 16;
     app.apply_prefs();
     app.ui.windows.home = false;
     let mut harness = Harness::builder().with_size(vec2(1600.0, 960.0)).with_pixels_per_point(1.0).build_eframe(move |cc| {
-        MaterialCraftApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
+        SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
         app
     });
     harness.run_steps(6);
@@ -21,7 +21,7 @@ fn harness() -> Harness<'static, MaterialCraftApp> {
 }
 
 /// Opens the menu titled `menu` and picks its row whose name holds `item`.
-fn choose(harness: &mut Harness<'static, MaterialCraftApp>, menu: &str, item: &str) {
+fn choose(harness: &mut Harness<'static, SnipeMaterialApp>, menu: &str, item: &str) {
     harness.get(By::new().role(Role::MenuItem).label(menu)).click();
     harness.run_steps(3);
     let rows = [Role::MenuItem, Role::MenuItemCheckBox, Role::MenuItemRadio];
@@ -30,7 +30,7 @@ fn choose(harness: &mut Harness<'static, MaterialCraftApp>, menu: &str, item: &s
 }
 
 /// Whether the main toolbar shows, found by its Open button's command label.
-fn toolbar_shown(harness: &Harness<'static, MaterialCraftApp>) -> bool {
+fn toolbar_shown(harness: &Harness<'static, SnipeMaterialApp>) -> bool {
     let open = craft_ui::runtime::commands::resolve(&harness.ctx, "file.open").label.clone();
     harness.query_all(By::new().role(Role::Toolbar)).any(|bar| bar.query(By::new().role(Role::Button).label(&open)).is_some())
 }
@@ -76,5 +76,5 @@ fn the_main_toolbar_and_the_plugin_manager_open_from_the_menus() {
 
     choose(&mut harness, "Tools", "Plugin Manager...");
     assert!(harness.state().ui.windows.plugin_manager);
-    assert!(harness.query_by_label_contains("MaterialCraft does not load plugins yet").is_some());
+    assert!(harness.query_by_label_contains("SnipeMaterial does not load plugins yet").is_some());
 }

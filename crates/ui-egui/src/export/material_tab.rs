@@ -6,11 +6,11 @@ use craft_ui::text::NumberField;
 use egui::Ui;
 
 use super::{ExportSettings, ExportTab, TextureDepth, outputs, size_entries};
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::i18n::tr;
 
 /// The tab's fields and, on MaterialX, the outputs of the root graph; true when Browse was pressed on the destination
-pub(super) fn show(app: &mut MaterialCraftApp, ui: &mut Ui, settings: &mut ExportSettings, tab: ExportTab) -> bool {
+pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, settings: &mut ExportSettings, tab: ExportTab) -> bool {
     // Set only where the destination row exists (not in the browser)
     let browse = std::cell::Cell::new(false);
     let material = &mut settings.material;
@@ -70,13 +70,13 @@ pub(super) fn show(app: &mut MaterialCraftApp, ui: &mut Ui, settings: &mut Expor
 
 /// A folder for MaterialX, an archive path for MCMAT
 #[cfg(not(target_arch = "wasm32"))]
-pub(super) fn ask_destination(app: &mut MaterialCraftApp, tab: ExportTab, root: &str) {
-    use materialcraft_engine::formats::material::MATERIAL_EXT;
+pub(super) fn ask_destination(app: &mut SnipeMaterialApp, tab: ExportTab, root: &str) {
+    use snipematerial_engine::formats::material::MATERIAL_EXT;
 
     let dialog = if tab == ExportTab::Mcmat {
         let graph = root.rsplit('/').next().unwrap_or(root);
-        let file = format!("{}.{MATERIAL_EXT}", materialcraft_engine::formats::safe_file_name(graph));
-        craft_host::PickRequest::save("export").file_name(file).filter("MaterialCraft material", &[MATERIAL_EXT])
+        let file = format!("{}.{MATERIAL_EXT}", snipematerial_engine::formats::safe_file_name(graph));
+        craft_host::PickRequest::save("export").file_name(file).filter("SnipeMaterial material", &[MATERIAL_EXT])
     } else {
         craft_host::PickRequest::folder("export")
     };

@@ -33,10 +33,10 @@ use craft_ui::style::TypeRole;
 use craft_ui::tabs::{Tab, TabKind, TabStrip};
 use craft_ui::text::link_toggle;
 use egui::Ui;
-use materialcraft_engine::core::Graph;
+use snipematerial_engine::core::Graph;
 use serde_json::{Value, json};
 
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::i18n::tr;
 
 /// Output sizes the size lists offer; 0 keeps the graph's size
@@ -50,7 +50,7 @@ const EXPORT_BUTTON: usize = 0;
 const SAVE_BUTTON: usize = 1;
 
 /// Open the Export window on `tab`
-pub(crate) fn open(app: &mut MaterialCraftApp, tab: ExportTab) {
+pub(crate) fn open(app: &mut SnipeMaterialApp, tab: ExportTab) {
     let mut draft = app.ui.export.clone();
     draft.material.root = app.session.graph().ok().filter(|g| g.function.is_none()).map(Graph::sbs_path).unwrap_or_default();
     draft.material.document = app.session.has_package().then_some(app.session.document_id);
@@ -60,7 +60,7 @@ pub(crate) fn open(app: &mut MaterialCraftApp, tab: ExportTab) {
 }
 
 /// Draw the window on a copy of the saved settings: Save settings and Export keep it, Close drops it
-pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui) {
+pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let mut open = true;
     let mut draft = app.ui.export_draft.take().unwrap_or_else(|| app.ui.export.clone());
     let export_label = match app.ui.export_tab {
@@ -139,7 +139,7 @@ fn tabs(ui: &mut Ui, current: &mut ExportTab) {
 }
 
 /// The open graph's outputs; true when Browse was pressed on the destination
-fn from_graph(app: &mut MaterialCraftApp, ui: &mut Ui, settings: &mut ExportSettings) -> bool {
+fn from_graph(app: &mut SnipeMaterialApp, ui: &mut Ui, settings: &mut ExportSettings) -> bool {
     let browse = image_options(app, ui, settings);
     let graph = app.session.graph().ok().filter(|graph| graph.function.is_none());
     outputs_section(ui, settings, &mut app.ui.export_closed, graph.as_slice());
@@ -154,7 +154,7 @@ fn from_graph(app: &mut MaterialCraftApp, ui: &mut Ui, settings: &mut ExportSett
 }
 
 /// Every Material graph's outputs at one size; true when Browse was pressed on the destination
-fn batch(app: &mut MaterialCraftApp, ui: &mut Ui, settings: &mut ExportSettings) -> bool {
+fn batch(app: &mut SnipeMaterialApp, ui: &mut Ui, settings: &mut ExportSettings) -> bool {
     let browse = image_options(app, ui, settings);
     let graphs: Vec<_> = app.session.pkg.graphs.iter().filter(|graph| graph.function.is_none()).collect();
     outputs_section(ui, settings, &mut app.ui.export_closed, &graphs);
@@ -199,7 +199,7 @@ fn size_entries() -> Vec<Entry<u32>> {
 }
 
 /// Destination, format, bit depth, file name pattern and its preview; true when Browse was pressed on the destination
-fn image_options(app: &MaterialCraftApp, ui: &mut Ui, settings: &mut ExportSettings) -> bool {
+fn image_options(app: &SnipeMaterialApp, ui: &mut Ui, settings: &mut ExportSettings) -> bool {
     let preview_graph = if app.ui.export_tab == ExportTab::Batch {
         app.session.pkg.graphs.iter().find(|graph| graph.function.is_none())
     } else {
@@ -246,12 +246,12 @@ fn image_options(app: &MaterialCraftApp, ui: &mut Ui, settings: &mut ExportSetti
 fn preview_file(settings: &ExportSettings, graph: &Graph) -> Option<String> {
     let graph_path = graph.sbs_path();
     let output = outputs::listed(graph).find(|output| settings.includes(&graph_path, &output.identifier))?;
-    let name = materialcraft_engine::formats::output_name(&settings.pattern, &graph.name, &output.identifier, output.usage);
+    let name = snipematerial_engine::formats::output_name(&settings.pattern, &graph.name, &output.identifier, output.usage);
     Some(format!("{name}.{}", settings.format))
 }
 
 /// Export what the current tab describes; true when the window can close
-fn export(app: &mut MaterialCraftApp, settings: &ExportSettings) -> bool {
+fn export(app: &mut SnipeMaterialApp, settings: &ExportSettings) -> bool {
     // The window's destination may be anywhere: an agent exports with outputs_export or material_export into its folders
     if app.agent_driven() {
         app.toast(tr("An AI agent can't export from this window: it writes outside the agent folders"), true);
@@ -273,7 +273,7 @@ fn export(app: &mut MaterialCraftApp, settings: &ExportSettings) -> bool {
 }
 
 /// Run `file.export` for each of `graphs` with a checked output; true when every export succeeded
-fn export_images(app: &mut MaterialCraftApp, settings: &ExportSettings, graphs: &[usize], size: Value) -> bool {
+fn export_images(app: &mut SnipeMaterialApp, settings: &ExportSettings, graphs: &[usize], size: Value) -> bool {
     let format = ExportFormat::find(&settings.format);
     if let Some(format) = format.filter(|format| !format.available) {
         app.toast(crate::i18n::trf("{format} export isn't available yet", &[("format", &format.title())]), true);
@@ -317,7 +317,7 @@ fn export_images(app: &mut MaterialCraftApp, settings: &ExportSettings, graphs: 
     }
 }
 
-fn publish(app: &mut MaterialCraftApp, settings: &ExportSettings) -> bool {
+fn publish(app: &mut SnipeMaterialApp, settings: &ExportSettings) -> bool {
     let material = &settings.material;
 
     // Keep the draft tied to its package because graph paths can repeat across documents
@@ -371,15 +371,15 @@ fn publish(app: &mut MaterialCraftApp, settings: &ExportSettings) -> bool {
     }
     #[cfg(target_arch = "wasm32")]
     {
-        let name = materialcraft_engine::formats::safe_file_name(&graph.name);
+        let name = snipematerial_engine::formats::safe_file_name(&graph.name);
         // The download is handed to the file service, whose answer toasts the outcome
         let result = if command == "file.exportMaterial" {
-            materialcraft_engine::material_cmds::material_bytes(&app.session, index).map_err(|e| e.to_string()).map(|bytes| {
+            snipematerial_engine::material_cmds::material_bytes(&app.session, index).map_err(|e| e.to_string()).map(|bytes| {
                 crate::web_files::download(app, &format!("{name}.mcmat"), bytes);
                 Value::Null
             })
         } else {
-            materialcraft_engine::material_bake::export(&app.session, &params, materialcraft_engine::material_bake::read_input)
+            snipematerial_engine::material_bake::export(&app.session, &params, snipematerial_engine::material_bake::read_input)
                 .map_err(|e| e.to_string())
                 .and_then(|(files, report)| {
                     let files = files.into_iter().map(|f| (f.file, f.bytes)).collect::<Vec<_>>();
@@ -406,7 +406,7 @@ fn publish(app: &mut MaterialCraftApp, settings: &ExportSettings) -> bool {
 
 /// Toast each material export that finished since the last pass
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn poll(app: &mut MaterialCraftApp) {
+pub(crate) fn poll(app: &mut SnipeMaterialApp) {
     // A refused worker spawn leaves the export queued with no lane; without this `busy()` refuses every later export
     app.material_export.queue.resume();
     while let Some(done) = app.material_export.queue.try_recv() {
@@ -417,7 +417,7 @@ pub(crate) fn poll(app: &mut MaterialCraftApp) {
     }
 }
 
-/// The material export jobs: each runs `materialcraft_engine::execute` on a fresh `Session` through a host
+/// The material export jobs: each runs `snipematerial_engine::execute` on a fresh `Session` through a host
 /// `JobQueue`, and `poll` drains the results into toasts.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) struct PublishJobs {
@@ -428,7 +428,7 @@ pub(crate) struct PublishJobs {
 impl PublishJobs {
     /// A queue that runs its jobs on `jobs` and wakes the UI through `wake` when one finishes.
     pub(crate) fn new(jobs: std::sync::Arc<dyn craft_host::Jobs>, wake: craft_host::Wake) -> Self {
-        let options = craft_host::queue::QueueOptions { lanes: 1, name: "materialcraft-publish", ..craft_host::queue::QueueOptions::default() };
+        let options = craft_host::queue::QueueOptions { lanes: 1, name: "snipematerial-publish", ..craft_host::queue::QueueOptions::default() };
         Self { queue: craft_host::queue::JobQueue::new(jobs, wake, options) }
     }
 
@@ -443,14 +443,14 @@ impl PublishJobs {
         &self,
         command: &'static str,
         params: Value,
-        package: materialcraft_engine::core::Package,
-        env: materialcraft_engine::core::EvaluationEnvironment,
+        package: snipematerial_engine::core::Package,
+        env: snipematerial_engine::core::EvaluationEnvironment,
     ) {
         self.queue.submit((), craft_host::queue::Priority::VISIBLE, move |_| {
             reported(|| {
-                let mut session = materialcraft_engine::Session::new(package);
+                let mut session = snipematerial_engine::Session::new(package);
                 session.environment = env;
-                materialcraft_engine::execute(&mut session, command, &params).map_err(|e| e.to_string())
+                snipematerial_engine::execute(&mut session, command, &params).map_err(|e| e.to_string())
             })
         });
     }

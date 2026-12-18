@@ -1,4 +1,4 @@
-//! The 3D view: the assigned material channels on a mesh, rendered by `materialcraft-render`.
+//! The 3D view: the assigned material channels on a mesh, rendered by `snipematerial-render`.
 //! A menu bar (Scene, Materials, Lights, Camera, Environment, Display, Renderer), a strip of tool
 //! and display buttons, the picture with its helpers drawn over it, and a bar with the channels,
 //! the color space and the scene. The parts of the view (material, lights, camera, environment,
@@ -41,14 +41,14 @@ use craft_ui::runtime::env::Env;
 use craft_ui::sections::DropAction;
 use craft_ui::style::{StyleCx, TypeRole};
 use egui::{Align2, Rect, Ui, UiBuilder, pos2, vec2};
-use materialcraft_engine::view_cmds::SCENES;
+use snipematerial_engine::view_cmds::SCENES;
 use serde_json::json;
 
 pub use subject::Subject;
 pub use tool::Tool;
 pub use view3d_state::View3dState;
 
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::commands::VIEW3D_SCOPE;
 use crate::data_colors::ViewportInk;
 use crate::graph_drag_payload::GraphDragPayload;
@@ -56,7 +56,7 @@ use crate::i18n::tr;
 use crate::view_lettering;
 
 /// The name of the shown mesh: a loaded mesh's file name, else the built-in scene's label
-pub fn scene_label(app: &MaterialCraftApp) -> String {
+pub fn scene_label(app: &SnipeMaterialApp) -> String {
     let id = &app.session.view3d.scene;
     if id == "custom"
         && let Some((name, _)) = &app.session.custom_mesh
@@ -68,7 +68,7 @@ pub fn scene_label(app: &MaterialCraftApp) -> String {
 }
 
 /// What the Properties panel shows besides the 3D view: when it changes, the panel goes back to it
-fn panel_context(app: &MaterialCraftApp) -> u64 {
+fn panel_context(app: &SnipeMaterialApp) -> u64 {
     let mut hasher = DefaultHasher::new();
     let session = &app.session;
     (session.document_id, session.graph, &session.selection, app.graph.inspected_node, &app.inspected_folder).hash(&mut hasher);
@@ -80,36 +80,36 @@ fn panel_context(app: &MaterialCraftApp) -> u64 {
 }
 
 /// The frame's rect inside the area.
-pub(crate) fn picture_rect(app: &MaterialCraftApp, area: Rect) -> Rect {
+pub(crate) fn picture_rect(app: &SnipeMaterialApp, area: Rect) -> Rect {
     frame::shown_rect(app, area)
 }
 
 pub(crate) use navigation::fired;
 
 /// Show a part of the 3D view in the Properties panel, until something else is selected
-pub(crate) fn inspect(app: &mut MaterialCraftApp, subject: Subject) {
+pub(crate) fn inspect(app: &mut SnipeMaterialApp, subject: Subject) {
     app.view3d.inspected = Some((subject, panel_context(app)));
     app.ui.dock.focus(crate::docking::Panel::Properties);
 }
 
 /// Stop showing a part of the 3D view in the Properties panel
-pub(crate) fn uninspect(app: &mut MaterialCraftApp) {
+pub(crate) fn uninspect(app: &mut SnipeMaterialApp) {
     app.view3d.inspected = None;
 }
 
 /// The part of the 3D view the Properties panel shows, if it still shows one
-pub(crate) fn inspected(app: &MaterialCraftApp) -> Option<Subject> {
+pub(crate) fn inspected(app: &SnipeMaterialApp) -> Option<Subject> {
     let (subject, context) = app.view3d.inspected?;
     (context == panel_context(app)).then_some(subject)
 }
 
-pub(crate) fn clear_stale_inspection(app: &mut MaterialCraftApp) {
+pub(crate) fn clear_stale_inspection(app: &mut SnipeMaterialApp) {
     if app.view3d.inspected.is_some_and(|(_, context)| context != panel_context(app)) {
         app.view3d.inspected = None;
     }
 }
 
-pub(super) fn frame_view(app: &mut MaterialCraftApp) {
+pub(super) fn frame_view(app: &mut SnipeMaterialApp) {
     let view = &app.session.view3d;
     let [width, height] = if view.override_resolution && !view.viewport_resolution {
         view.render_resolution
@@ -121,7 +121,7 @@ pub(super) fn frame_view(app: &mut MaterialCraftApp) {
 }
 
 /// Make the current view the one a reset and a new document start from, now and after a restart
-fn save_default(app: &mut MaterialCraftApp) {
+fn save_default(app: &mut SnipeMaterialApp) {
     if app.run("view.3d.saveDefault", json!({})).is_some() {
         app.ui.prefs.default_view3d = app.session.default_view3d.clone();
         app.toast(tr("Saved as the default 3D view"), false);
@@ -129,7 +129,7 @@ fn save_default(app: &mut MaterialCraftApp) {
 }
 
 /// The view: its menus and tool strip, the scene browser beside the picture, and the display bar under them.
-pub fn show(app: &mut MaterialCraftApp, ui: &mut Ui) {
+pub fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let _ = Stack::new().sizing(Sizing::Fill).show(ui, |ui, _| {
         menus::show(app, ui);
         tool_strip::show(app, ui);
@@ -149,7 +149,7 @@ pub fn show(app: &mut MaterialCraftApp, ui: &mut Ui) {
 
 /// The picture: the rendered frame on a canvas whose tool gives the gestures, the helpers over it, the notices, and
 /// the drop of a graph that applies its outputs.
-fn picture(app: &mut MaterialCraftApp, ui: &mut Ui) {
+fn picture(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let mut navigation = NavigationOptions::default();
     navigation.invert_wheel_zoom = app.ui.prefs.invert_zoom;
     let mut dropped = None;
@@ -223,11 +223,11 @@ fn picture(app: &mut MaterialCraftApp, ui: &mut Ui) {
 #[cfg(test)]
 mod inspection_tests {
     use super::*;
-    use materialcraft_engine::core::NodeId;
+    use snipematerial_engine::core::NodeId;
 
     #[test]
     fn another_selection_discards_the_previous_3d_inspection() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::sample_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), crate::UiState::default());
         inspect(&mut app, Subject::Camera);
 
         let previous = app.session.selection.clone();
@@ -240,7 +240,7 @@ mod inspection_tests {
 
     #[test]
     fn pattern_selection_discards_the_previous_3d_inspection() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::sample_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), crate::UiState::default());
         app.pattern_editor = Some(crate::pattern::PatternEditor::new(app.session.graph, NodeId(0)));
         inspect(&mut app, Subject::Camera);
         assert_eq!(inspected(&app), Some(Subject::Camera));

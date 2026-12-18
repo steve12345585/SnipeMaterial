@@ -1,4 +1,4 @@
-use materialcraft_core::{NodeId, Package};
+use snipematerial_core::{NodeId, Package};
 use serde::{Deserialize, Serialize};
 
 /// An image assigned to a material channel, independent of editor selection
@@ -33,8 +33,8 @@ impl MaterialSource {
                     if let Some(instance) = &node.instance {
                         return instance.outputs.iter().any(|output| output.identifier == port && matches!(output.type_code, 1 | 2));
                     }
-                    let Some((index, graph)) = materialcraft_eval::instance_graph(package, node) else { return false };
-                    let Some(output) = graph.nodes.iter().find(|node| node.def == "output" && materialcraft_eval::identifier(node) == port) else {
+                    let Some((index, graph)) = snipematerial_eval::instance_graph(package, node) else { return false };
+                    let Some(output) = graph.nodes.iter().find(|node| node.def == "output" && snipematerial_eval::identifier(node) == port) else {
                         return false;
                     };
 
@@ -43,11 +43,11 @@ impl MaterialSource {
                     port = "output".into();
                 }
                 _ => {
-                    return materialcraft_eval::ports(package, graph, node)
+                    return snipematerial_eval::ports(package, graph, node)
                         .1
                         .iter()
-                        .any(|output| output.id == port && output.kind != materialcraft_nodes::PortKind::Value)
-                        && materialcraft_nodes::output_value_type(graph, node_id).is_ok_and(|value| value.is_none());
+                        .any(|output| output.id == port && output.kind != snipematerial_nodes::PortKind::Value)
+                        && snipematerial_nodes::output_value_type(graph, node_id).is_ok_and(|value| value.is_none());
                 }
             }
         }
@@ -60,6 +60,6 @@ impl MaterialSource {
             return (self.port == "output").then_some(0);
         }
 
-        materialcraft_eval::ports(package, graph, node).1.iter().position(|port| port.id == self.port)
+        snipematerial_eval::ports(package, graph, node).1.iter().position(|port| port.id == self.port)
     }
 }

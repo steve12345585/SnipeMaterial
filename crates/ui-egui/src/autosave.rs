@@ -1,6 +1,6 @@
 //! Autosave of a modified package: the framework timer decides when a backup is due, and one Host job writes it.
 
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 
 /// The autosave schedule of the open package and the one backup write in flight.
 pub(crate) struct State {
@@ -40,7 +40,7 @@ impl State {
 /// Once per frame: finishes the backup whose job answered, then, every `prefs.autosave_minutes` (0 turns autosave
 /// off), writes a modified package's backup on one Host job. A slow disk never holds two package snapshots: while a
 /// backup is in flight the timer is not asked again. A failed backup's text goes to the status bar, not a toast.
-pub(crate) fn tick(app: &mut MaterialCraftApp, now: std::time::Instant) {
+pub(crate) fn tick(app: &mut SnipeMaterialApp, now: std::time::Instant) {
     let state = &mut app.autosave;
     if let Some((document, answer)) = &state.job {
         let result = match answer.try_recv() {
@@ -71,7 +71,7 @@ pub(crate) fn tick(app: &mut MaterialCraftApp, now: std::time::Instant) {
     state.revision = document.revision;
     state.job = Some((document.id, answer));
     app.host.jobs().spawn(
-        "materialcraft-autosave",
+        "snipematerial-autosave",
         Box::new(move || {
             // The kind only: the error text can name the user's folders.
             let result = crate::autosave_versions::save(&folder, &package, keep).map_err(|error| error.kind().to_string());

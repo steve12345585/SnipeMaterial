@@ -1,7 +1,7 @@
 # Atomic node corrections
 
 These changes correct filtering, channel selection and empty-content compositing in
-MaterialCraft. Catalog membership and bundled SBS assets are unchanged.
+SnipeMaterial. Catalog membership and bundled SBS assets are unchanged.
 
 ## Behavior changes
 
@@ -54,9 +54,9 @@ checks pass.
 These checks cover the listed crates and targets; other build and runtime environments
 have not been validated by this local run.
 
-The optional `filter_timing` example benchmarks MaterialCraft's Blur, Directional Blur
+The optional `filter_timing` example benchmarks SnipeMaterial's Blur, Directional Blur
 and Sharpen on generated images at 512 and 1024 pixels. It uses no external application:
 
 ```sh
-cargo run -p materialcraft-nodes --release --example filter_timing
+cargo run -p snipematerial-nodes --release --example filter_timing
 ```

@@ -1,5 +1,5 @@
 use crate::function::{EvaluationContext, EvaluationState, FunctionScope, compile};
-use materialcraft_core::{FunctionGraph, Value};
+use snipematerial_core::{FunctionGraph, Value};
 use std::collections::BTreeMap;
 
 #[test]

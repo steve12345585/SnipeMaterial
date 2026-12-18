@@ -1,56 +1,56 @@
 # Control protocol and MCP
 
-> **Last reviewed:** 2026-11-02 · **Last updated:** 2026-12-06 · **Change:** minor (set up MCP with `materialcraft-cli` alone, for the open window or without one) · **Target:** the professional node-based material workflow
+> **Last reviewed:** 2026-11-02 · **Last updated:** 2026-12-06 · **Change:** minor (set up MCP with `snipematerial-cli` alone, for the open window or without one) · **Target:** the professional node-based material workflow
 
-Agents drive MaterialCraft three ways, all dispatching the same engine commands:
+Agents drive SnipeMaterial three ways, all dispatching the same engine commands:
 
-1. **MCP** ([Set up MCP](#set-up-mcp)): plain `materialcraft-cli mcp` drives the open window
+1. **MCP** ([Set up MCP](#set-up-mcp)): plain `snipematerial-cli mcp` drives the open window
    while Edit › Preferences › AI Agents › Let AI agents use this window is on; `mcp --headless` is an
    in-process session, files only below `--automation-read-root` / `--automation-write-root` (also
    spelled `--read-root` / `--write-root`; `serve` takes them too). Bridging to an app started with
    `--control` (`--bridge <port>`) is deprecated.
-2. **JSON lines** (`materialcraft-cli serve`): the same methods on stdio, or on `127.0.0.1:<port>`
+2. **JSON lines** (`snipematerial-cli serve`): the same methods on stdio, or on `127.0.0.1:<port>`
    behind a token.
-3. **The app's control channel** (`materialcraft --control <port>`): one JSON request per line,
+3. **The app's control channel** (`snipematerial --control <port>`): one JSON request per line,
    `{"id", "method", "params"}` → `{"id", "ok": true, "result"}` or `{"id", "ok": false, "error"}`.
    The transport and its authentication are the Craft framework's. A connection authenticates
    first, within 10 s: with `{"method":"auth","params":{"token":"…"}}`, or with the challenge
    handshake (`auth.challenge`, then `auth` with the proof), which never sends the token. Until then
-   nothing else is answered. The token is 64 hexadecimal characters: `MATERIALCRAFT_CONTROL_TOKEN`
+   nothing else is answered. The token is 64 hexadecimal characters: `SNIPEMATERIAL_CONTROL_TOKEN`
    (the desktop app refuses any other form and starts no server; the headless `serve --port`
    still takes 16 to 1024 printable ASCII characters; versions before the Craft framework took those in
    the desktop app too, so a script that sets a shorter token must now set 64 hexadecimal characters,
    for example from `openssl rand -hex 32`, or leave the variable unset), or else the token in
-   `<temp>/materialcraft-control-<bound port>.token`. That file is read when it exists (it must be
+   `<temp>/snipematerial-control-<bound port>.token`. That file is read when it exists (it must be
    a regular file the owner alone can read) and otherwise created with a fresh random 256-bit
    token (mode 0600 on Unix); a file that cannot be trusted keeps the control server off, with
-   `MATERIALCRAFT_CONTROL_TOKEN` as the alternative. Clients (`materialcraft-cli mcp --bridge`)
+   `SNIPEMATERIAL_CONTROL_TOKEN` as the alternative. Clients (`snipematerial-cli mcp --bridge`)
    refuse a token file that is a symlink, not a regular file, not owned by them, or accessible to
    group or others. A request line is at most 1 MiB, at most 16 connections are served at once,
    and a connection idle for 30 s is closed. A request the app has not answered within 60 s
    gets a `timeout` error. Whoever holds the token has full engine-command authority, including
    host file access.
-   Set `MATERIALCRAFT_NO_PREFS=1` for scripted runs so the user's layout is left alone.
+   Set `SNIPEMATERIAL_NO_PREFS=1` for scripted runs so the user's layout is left alone.
 
 SBS saves, Save As and archive packaging use `formatVersion` to declare the file schema and
-`updaterVersion` to record MaterialCraft's workspace release. New files and earlier files with
+`updaterVersion` to record SnipeMaterial's workspace release. New files and earlier files with
 a three-part numeric release header use schema `1.1.0.202401`. Other imported format revisions
 carry through subsequent saves.
 
 ## Set up MCP
 
-Install the CLI with `cargo install --path apps/materialcraft-cli --locked` (into
-`~/.cargo/bin`; `which materialcraft-cli`, or `where.exe` on Windows, shows the path), or build it with
-`cargo build --release -p materialcraft-cli` (`target/release/materialcraft-cli`). Then register
+Install the CLI with `cargo install --path apps/snipematerial-cli --locked` (into
+`~/.cargo/bin`; `which snipematerial-cli`, or `where.exe` on Windows, shows the path), or build it with
+`cargo build --release -p snipematerial-cli` (`target/release/snipematerial-cli`). Then register
 it in your agent tool's MCP configuration as a stdio server the tool starts itself, with the
 absolute path of the binary as the command. Two setups:
 
-**The open window.** In MaterialCraft turn on Edit › Preferences › AI Agents › Let AI agents use this window
+**The open window.** In SnipeMaterial turn on Edit › Preferences › AI Agents › Let AI agents use this window
 (off by default; Allow Agent Control below it must stay on, as it is by default; with the suite's
 `AI-MCP` flag, ArtCraft Launcher › Settings › AI agents instead), and register plain `mcp` (no arguments besides it):
 
 ```json
-{ "mcpServers": { "materialcraft": { "command": "/path/to/materialcraft-cli", "args": ["mcp"] } } }
+{ "mcpServers": { "snipematerial": { "command": "/path/to/snipematerial-cli", "args": ["mcp"] } } }
 ```
 
 While it is on, the window serves agents on a loopback port with a token only
@@ -69,8 +69,8 @@ already exist (the server stops at start otherwise). For a client that reads a J
 ```json
 {
   "mcpServers": {
-    "materialcraft": {
-      "command": "/path/to/materialcraft-cli",
+    "snipematerial": {
+      "command": "/path/to/snipematerial-cli",
       "args": ["mcp", "--headless",
                "--automation-read-root", "/work/materials",
                "--automation-write-root", "/work/materials"]
@@ -236,14 +236,14 @@ the read).
 | `view.3d.reset` | `{}` back to the saved default view, or the built-in one |
 | `view.3d.loadMesh` | `{path}` shows an OBJ, glTF or GLB mesh (scene `custom`) |
 | `library.list` | `{filter?, category?}`: every node with ports and parameters |
-| `library.tree` | `{filter?, category? (Top or Top/Sub), canvas? (material\|function\|pattern)}`: the Library panel's category tree and its entries. Each entry has `id`, `label`, `category`, `type` (`node`, `comment`, `frame`, `pin`, `instance`, `operation`, `functionInstance`, `pattern`, `bitmap`), the `canvas` that takes it (`any` for shared graph items), `missing` when MaterialCraft lacks the library package it needs, and `warning` when it can be added but is incomplete |
+| `library.tree` | `{filter?, category? (Top or Top/Sub), canvas? (material\|function\|pattern)}`: the Library panel's category tree and its entries. Each entry has `id`, `label`, `category`, `type` (`node`, `comment`, `frame`, `pin`, `instance`, `operation`, `functionInstance`, `pattern`, `bitmap`), the `canvas` that takes it (`any` for shared graph items), `missing` when SnipeMaterial lacks the library package it needs, and `warning` when it can be added but is incomplete |
 | `library.add` | `{entry, at?, snapToGrid?, function?: FunctionGraphTarget, pattern?: owner node id}`: add a `library.tree` entry to the open graph (function entries to a Function canvas; FX-Map nodes use `graph.pattern.edit`). Entries with `missing` refuse with the reason |
 | `library.reload` | `{}`: read the SBS library folder again |
 | `graph.cook` | `{full?, graph?: index}`: cook now and return per-node timings and errors; another material graph of the package cooks at full size into the cache |
 
 ## Node library
 
-Every `.sbs` file in the library folder (`assets/sbs`, or `MATERIALCRAFT_SBS_DIR`; installed and
+Every `.sbs` file in the library folder (`assets/sbs`, or `SNIPEMATERIAL_SBS_DIR`; installed and
 browser builds embed all library packages and shared resources) loads once per process, and its graphs join every
 session's dependencies. Function graphs are listed under Functions using recognized Tags, then
 Category or package-path fallbacks (`Functions/colorValues` → Color, `Functions/easings` → Easings).
@@ -463,10 +463,10 @@ A v3 `.mcmat` publishes a single material graph for procedural cooking. Choose *
 The commands below assume `surfaces.sbs` has a connected material graph at `Materials/Oak`, a scalar control named `wear`, a preset named `Worn`, and an image input named `curvature`. Supply a mesh map at `mesh/curvature.exr`.
 
 ```sh
-materialcraft-cli publish surfaces.sbs Oak.mcmat --graph Materials/Oak
-materialcraft-cli info Oak.mcmat
-materialcraft-cli cook Oak.mcmat --size 1024 --set wear=0.2
-materialcraft-cli export Oak.mcmat build/oak --profile materialx --size 2048 \
+snipematerial-cli publish surfaces.sbs Oak.mcmat --graph Materials/Oak
+snipematerial-cli info Oak.mcmat
+snipematerial-cli cook Oak.mcmat --size 1024 --set wear=0.2
+snipematerial-cli export Oak.mcmat build/oak --profile materialx --size 2048 \
   --preset Worn --set wear=0.7 --input curvature=mesh/curvature.exr
 ```
 
@@ -503,10 +503,10 @@ The named profiles choose their own file names and formats. Use `--format` and `
 
 While Edit › Preferences › AI Agents › Let AI agents use this window is on ([Set up MCP](#set-up-mcp)),
 plain `mcp` (without `--headless`) sends tool calls to the open window, whose files are confined
-to the agent folders (`Documents/ArtCraft/Agents/MaterialCraft`; the CLI's roots do not change them);
+to the agent folders (`Documents/ArtCraft/Agents/SnipeMaterial`; the CLI's roots do not change them);
 `agent_folders` names them. Only the person changes these settings. With the suite's `AI-MCP` flag
 (not on for users) the ArtCraft Launcher's switch decides instead of Let AI agents use this window, and the
-page also sets the folders and what happens while MaterialCraft is closed. In the window:
+page also sets the folders and what happens while SnipeMaterial is closed. In the window:
 
 - The path tools (`package_open`, `package_save`, `bitmap_import`, `outputs_export`,
   `material_export`) take forward-slash paths relative to those folders, as without a window.
@@ -523,16 +523,16 @@ page also sets the folders and what happens while MaterialCraft is closed. In th
 
 ## MCP tools
 
-`materialcraft-cli mcp` speaks MCP on stdin/stdout (stdout carries only protocol messages):
+`snipematerial-cli mcp` speaks MCP on stdin/stdout (stdout carries only protocol messages):
 
 - **Headless** (`--headless`, [Set up MCP](#set-up-mcp)): an in-process session on the atomic
   sample, with files only below the roots (none without them).
 - **Open window** (plain `mcp`, [Open-window sessions](#open-window-sessions)): tool calls go to
   the open window while agents may use it, otherwise to a session without a window over the roots;
-  `--when-closed launch|headless|error` decides what happens while agents may use MaterialCraft but
+  `--when-closed launch|headless|error` decides what happens while agents may use SnipeMaterial but
   it is closed. A session that went without a window stays so until the MCP client restarts it.
 - **Bridge** (deprecated, goes away in the next release; it says so on stderr): `--bridge <port>`
-  forwards to a running `materialcraft --control <port>`. It takes neither `--headless` nor
+  forwards to a running `snipematerial --control <port>`. It takes neither `--headless` nor
   `--when-closed`.
 
 `session_inspect`, `command_list`, `command_run`, `command_batch`, `library_list`, `graph_new`,
@@ -561,7 +561,7 @@ expose unrestricted engine file paths.
 SBS image inputs store the package resource URL in the input bridge's `bitmapresourcepath`.
 Both imported bindings and newly bound images use the resource file's color interpretation by default.
 `graph.input.bind` accepts `linear: true` to keep the original levels of normal, height and other
-data maps, or `linear: false` for sRGB color. MaterialCraft preserves its explicit preview
+data maps, or `linear: false` for sRGB color. SnipeMaterial preserves its explicit preview
 interpretations in graph options and reads bindings from older files that use those options.
 
 ### Shared graph items and classification metadata

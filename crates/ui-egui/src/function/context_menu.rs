@@ -1,17 +1,17 @@
 use super::FunctionEditor;
 use crate::{
-    MaterialCraftApp,
+    SnipeMaterialApp,
     graph::{add_node_menu, edit_menu, wire_actions},
     i18n::tr,
 };
 use craft_ui::contract::ShowContainer as _;
 use egui::Ui;
-use materialcraft_engine::SelectionTarget;
+use snipematerial_engine::SelectionTarget;
 use serde_json::json;
 
 /// The canvas menu, held open from the right click that opened it (`FunctionEditor::open_menu`) until a row runs or
 /// it is dismissed: the node's rows, or the empty canvas's.
-pub(super) fn show(app: &mut MaterialCraftApp, editor: &mut FunctionEditor, ui: &mut Ui, graph: &craft_ui::graph::NodeGraphResponse<()>) {
+pub(super) fn show(app: &mut SnipeMaterialApp, editor: &mut FunctionEditor, ui: &mut Ui, graph: &craft_ui::graph::NodeGraphResponse<()>) {
     if !editor.menu_open {
         return;
     }
@@ -38,18 +38,18 @@ fn annotations(editor: &FunctionEditor) -> [craft_menu::Node; 2] {
     ]
 }
 
-fn node_actions(app: &MaterialCraftApp, editor: &FunctionEditor, node: u32) -> Vec<craft_menu::Node> {
+fn node_actions(app: &SnipeMaterialApp, editor: &FunctionEditor, node: u32) -> Vec<craft_menu::Node> {
     let mut rows = Vec::from(annotations(editor));
     rows.push(edit_menu::row("ui.function.copyInfo", "Copy info to clipboard", json!({"id":node})));
     if editor.current(app).and_then(|g| g.node(node)).is_some_and(|n| n.instance.is_some()) {
         rows.push(edit_menu::row("ui.function.openReference", "Open reference", json!({"id":node})));
     }
     if let (Some(graph), Some(target)) = (editor.current(app), editor.command_target())
-        && graph.node(node).is_some_and(|n| materialcraft_engine::nodes::function::can_be_output(&n.op))
+        && graph.node(node).is_some_and(|n| snipematerial_engine::nodes::function::can_be_output(&n.op))
     {
         let enabled = editor.selection.len() == 1
             && graph.output != Some(node)
-            && app.session.graph().ok().is_some_and(|doc| materialcraft_engine::function_output::validate(doc, &target, graph, node).is_ok());
+            && app.session.graph().ok().is_some_and(|doc| snipematerial_engine::function_output::validate(doc, &target, graph, node).is_ok());
         let row = edit_menu::row("ui.function.setOutput", "Set as output node", json!({"id":node}));
         rows.push(if enabled { row } else { row.enabled(false) });
     }
@@ -57,7 +57,7 @@ fn node_actions(app: &MaterialCraftApp, editor: &FunctionEditor, node: u32) -> V
     rows
 }
 
-fn background_actions(app: &MaterialCraftApp, editor: &FunctionEditor) -> Vec<craft_menu::Node> {
+fn background_actions(app: &SnipeMaterialApp, editor: &FunctionEditor) -> Vec<craft_menu::Node> {
     let Some(target) = editor.command_target() else { return Vec::new() };
     let at = editor.menu_at;
     let entries = target.available_operations(&app.session).filter(|op| op.id != "passthrough").map(|op| (op.id, op.label, ""));

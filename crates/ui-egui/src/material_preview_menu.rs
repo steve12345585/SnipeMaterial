@@ -1,11 +1,11 @@
-use materialcraft_engine::{
+use snipematerial_engine::{
     MaterialSource,
     core::{MaterialChannel, NodeId},
 };
 use serde_json::json;
 
 /// Builds assignment rows for a node in `graph`, which need not be the open graph.
-pub(crate) fn rows(app: &crate::MaterialCraftApp, graph: usize, node: NodeId) -> Vec<craft_menu::Node> {
+pub(crate) fn rows(app: &crate::SnipeMaterialApp, graph: usize, node: NodeId) -> Vec<craft_menu::Node> {
     let Some(document) = app.session.pkg.graphs.get(graph) else {
         return Vec::new();
     };
@@ -13,9 +13,9 @@ pub(crate) fn rows(app: &crate::MaterialCraftApp, graph: usize, node: NodeId) ->
         return Vec::new();
     };
     let ports = if node_ref.def == "output" {
-        vec![("output".to_owned(), materialcraft_engine::eval::identifier(node_ref))]
+        vec![("output".to_owned(), snipematerial_engine::eval::identifier(node_ref))]
     } else {
-        materialcraft_engine::eval::ports(&app.session.pkg, document, node_ref).1.into_iter().map(|port| (port.id, port.label)).collect()
+        snipematerial_engine::eval::ports(&app.session.pkg, document, node_ref).1.into_iter().map(|port| (port.id, port.label)).collect()
     };
     let ports: Vec<_> = ports.into_iter().filter(|(port, _)| MaterialSource { graph, node, port: port.clone() }.is_image(&app.session.pkg)).collect();
     if ports.is_empty() {

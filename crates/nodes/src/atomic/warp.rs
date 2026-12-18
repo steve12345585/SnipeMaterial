@@ -2,7 +2,7 @@ use super::ATOMIC;
 use super::input_resize::sampled_input;
 use crate::{CookContext, CookResult, NodeDefinition, node, texture_sampler};
 use craft_texture::Image;
-use materialcraft_core::Value;
+use snipematerial_core::Value;
 
 pub(super) fn definition() -> NodeDefinition {
     node("warp", "Warp", ATOMIC)

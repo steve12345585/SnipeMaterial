@@ -3,7 +3,7 @@
 use craft_keymap::{Chord, CommandRef};
 use serde_json::Value;
 
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 
 pub use crate::menu_item::Row;
 
@@ -61,7 +61,7 @@ pub(crate) const EXPLORER_IMPORT: &[Row] =
     &[sub(PACKAGE, "Import", "Bitmap", "file.importBitmap", None), sub(PACKAGE, "Import", "Vector graphics", "file.importVector", None)];
 pub(crate) const EXPLORER_RESOURCE: &[Row] = &[it(RESOURCE, "Add to graph", "graph.resource.add", None)];
 
-/// Linking keeps a resource outside the package; MaterialCraft only embeds resources so far
+/// Linking keeps a resource outside the package; SnipeMaterial only embeds resources so far
 pub(crate) const EXPLORER_LINK: &[Row] =
     &[sub(PACKAGE, "Link", "Bitmap", EXPLORER_UNAVAILABLE, None), sub(PACKAGE, "Link", "Vector graphics", EXPLORER_UNAVAILABLE, None)];
 pub(crate) const EXPLORER_SEND_TO: &[Row] = &[sub(PACKAGE, "Send to", "TextureCraft", "file.sendToTextureCraft", None)];
@@ -73,7 +73,7 @@ pub(crate) const EXPLORER_OPEN_DEPENDENCIES: &str = "ui.explorer.openDependencie
 pub(crate) const EXPLORER_VIEW_OUTPUTS: &str = "ui.explorer.viewOutputs";
 pub(crate) const EXPLORER_EXPORT_OUTPUTS: &str = "ui.explorer.exportOutputs";
 pub(crate) const EXPLORER_EXPORT_MATERIAL: &str = "ui.explorer.exportMaterial";
-/// The command of an Explorer row MaterialCraft does not offer yet: shown, never enabled
+/// The command of an Explorer row SnipeMaterial does not offer yet: shown, never enabled
 pub(crate) const EXPLORER_UNAVAILABLE: &str = "ui.explorer.unavailable";
 const PACKAGE_PARTS: &[&[Row]] = &[
     EXPLORER_NEW,
@@ -212,7 +212,7 @@ pub const CATALOG: &[Row] = &[
     sep("Help"),
     #[cfg(not(target_arch = "wasm32"))]
     it("Help", "Check for updates...", "ui.help.checkForUpdates", None),
-    it("Help", "About MaterialCraft...", "ui.about", None),
+    it("Help", "About SnipeMaterial...", "ui.about", None),
 ];
 
 fn is_ui(id: &str) -> bool {
@@ -220,12 +220,12 @@ fn is_ui(id: &str) -> bool {
 }
 
 /// Whether an item can run now
-pub fn enabled(app: &MaterialCraftApp, id: &str) -> bool {
+pub fn enabled(app: &SnipeMaterialApp, id: &str) -> bool {
     enabled_with(app, id, &Value::Null)
 }
 
 /// Whether the command `id` with `params` can run now; [`enabled`] is this with no parameters.
-pub(crate) fn enabled_with(app: &MaterialCraftApp, id: &str, params: &Value) -> bool {
+pub(crate) fn enabled_with(app: &SnipeMaterialApp, id: &str, params: &Value) -> bool {
     if let Some(enabled) = crate::history::enabled(app, id) {
         return enabled;
     }
@@ -254,22 +254,22 @@ pub(crate) fn enabled_with(app: &MaterialCraftApp, id: &str, params: &Value) -> 
         return true;
     }
 
-    materialcraft_engine::find(id).is_some_and(|c| (c.enabled)(&app.session).is_ok())
+    snipematerial_engine::find(id).is_some_and(|c| (c.enabled)(&app.session).is_ok())
 }
 
 /// Whether an id is implemented at all (parity report)
 pub fn implemented(id: &str) -> bool {
-    is_ui(id) || materialcraft_engine::find(id).is_some()
+    is_ui(id) || snipematerial_engine::find(id).is_some()
 }
 
 /// Invoke a menu item (menus, shortcuts, the control channel's `ui.menu.invoke`), unless a dialog or prompt blocks it:
 /// the command with no parameters, through [`crate::commands::run`], which holds the refusal.
-pub fn invoke(app: &mut MaterialCraftApp, ctx: &egui::Context, id: &str) {
+pub fn invoke(app: &mut SnipeMaterialApp, ctx: &egui::Context, id: &str) {
     crate::commands::run(app, ctx, &CommandRef::new(id));
 }
 
 /// Runs the command `id` with `params` that nothing blocks: the app's UI action of that id, else the engine command.
-pub(crate) fn dispatch(app: &mut MaterialCraftApp, ctx: &egui::Context, id: &str, params: &Value) {
+pub(crate) fn dispatch(app: &mut SnipeMaterialApp, ctx: &egui::Context, id: &str, params: &Value) {
     if let Some(target) = crate::explorer::row_target(params) {
         crate::explorer::fired(app, ctx, target, id, params);
         return;
@@ -295,8 +295,8 @@ pub(crate) fn dispatch(app: &mut MaterialCraftApp, ctx: &egui::Context, id: &str
     }
 
     match id {
-        "ui.newGraph" => crate::new_graph_dialog::open(app, materialcraft_engine::core::GraphKind::Material),
-        "ui.newFunctionGraph" => crate::new_graph_dialog::open(app, materialcraft_engine::core::GraphKind::Function),
+        "ui.newGraph" => crate::new_graph_dialog::open(app, snipematerial_engine::core::GraphKind::Material),
+        "ui.newFunctionGraph" => crate::new_graph_dialog::open(app, snipematerial_engine::core::GraphKind::Function),
         "ui.export" => crate::export::open(app, crate::export::ExportTab::FromGraph),
         "ui.quit" => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
         "ui.preferences" => app.ui.windows.preferences = true,
@@ -361,7 +361,7 @@ pub fn shortcut_label(ctx: &egui::Context, text: &str) -> String {
 /// Every shortcut in effect: the catalog's, then the engine commands' not listed there
 pub(crate) fn shortcut_table() -> Vec<(&'static str, &'static str)> {
     let mut table: Vec<(&'static str, &'static str)> = CATALOG.iter().filter_map(|i| Some((i.id, i.shortcut?))).collect();
-    for c in materialcraft_engine::command_specs() {
+    for c in snipematerial_engine::command_specs() {
         if table.iter().any(|(id, _)| *id == c.id) {
             continue;
         }
@@ -374,11 +374,11 @@ pub(crate) fn shortcut_table() -> Vec<(&'static str, &'static str)> {
 
 /// The shortcut text shown for `id` (the catalog's, else the engine command's)
 pub fn shortcut_of(id: &str) -> Option<&'static str> {
-    CATALOG.iter().find(|i| i.id == id).and_then(|i| i.shortcut).or_else(|| materialcraft_engine::find(id).and_then(|c| c.shortcut))
+    CATALOG.iter().find(|i| i.id == id).and_then(|i| i.shortcut).or_else(|| snipematerial_engine::find(id).and_then(|c| c.shortcut))
 }
 
 /// Menu items for `ui.menu.list`
-pub fn list(app: &MaterialCraftApp, ctx: &egui::Context) -> Value {
+pub fn list(app: &SnipeMaterialApp, ctx: &egui::Context) -> Value {
     let modality = crate::shell::modality::Modality::capture(app, ctx);
     Value::Array(
         CATALOG

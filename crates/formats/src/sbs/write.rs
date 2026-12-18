@@ -3,7 +3,7 @@ use super::{
     sbs_writer::SbsWriter,
 };
 use crate::Result;
-use materialcraft_core::Package;
+use snipematerial_core::Package;
 use std::collections::BTreeMap;
 
 /// Schema revision to declare when writing a package, including packages with older app-release headers.

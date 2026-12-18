@@ -9,7 +9,7 @@ use serde::Deserialize;
 use crate::UiState;
 
 impl craft_settings::Settings for UiState {
-    const APP_ID: &'static str = "materialcraft";
+    const APP_ID: &'static str = "snipematerial";
     const SCHEMA_VERSION: u32 = 1;
 }
 
@@ -152,7 +152,7 @@ mod tests {
 
         // Every kind of field TOML has to hold: an `Option` inside a table, maps, sets, the dock layout.
         store.update(|ui| {
-            ui.prefs.default_view3d = Some(materialcraft_engine::View3d { focal_length: 50.0, ..Default::default() });
+            ui.prefs.default_view3d = Some(snipematerial_engine::View3d { focal_length: 50.0, ..Default::default() });
             ui.prefs.ui_scale = 1.25;
             ui.recent = vec!["/a.sbs".into(), "/b.sbs".into()];
             ui.library_expanded.insert("Filters".into());

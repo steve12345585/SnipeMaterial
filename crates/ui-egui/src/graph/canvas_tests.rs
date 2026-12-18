@@ -1,16 +1,16 @@
 use egui::vec2;
-use materialcraft_engine::core::NodeId;
+use snipematerial_engine::core::NodeId;
 use serde_json::json;
 
 use super::frames::Frames;
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 
 /// Three primitive nodes framed on screen
 fn three_nodes() -> (Frames, [NodeId; 3]) {
-    let mut s = materialcraft_engine::sample_session();
-    materialcraft_engine::execute(&mut s, "file.new", &json!({"template": "empty", "size": 256})).unwrap();
+    let mut s = snipematerial_engine::sample_session();
+    snipematerial_engine::execute(&mut s, "file.new", &json!({"template": "empty", "size": 256})).unwrap();
     let ids = ["uniform", "uniform", "channels_shuffle"].iter().enumerate().map(|(i, def)| {
-        let added = materialcraft_engine::execute(&mut s, "graph.node.add", &json!({"def": def, "at": [i as f32 * 300.0, 0.0]})).unwrap();
+        let added = snipematerial_engine::execute(&mut s, "graph.node.add", &json!({"def": def, "at": [i as f32 * 300.0, 0.0]})).unwrap();
         NodeId(added["id"].as_u64().unwrap())
     });
     let ids: [NodeId; 3] = ids.collect::<Vec<_>>().try_into().unwrap();
@@ -76,7 +76,7 @@ fn clicking_a_node_shows_it_in_the_2d_view() {
 
 #[test]
 fn clicked_wires_swap_with_x_and_delete_together() {
-    let mut frames = Frames::new(materialcraft_engine::sample_session());
+    let mut frames = Frames::new(snipematerial_engine::sample_session());
     frames.app.run("file.new", json!({"template": "empty"}));
     let id = |v: Option<serde_json::Value>| v.and_then(|v| v["id"].as_u64()).unwrap();
     let a = id(frames.app.run("graph.node.add", json!({"def": "uniform", "at": [0, -150]})));
@@ -94,7 +94,7 @@ fn clicked_wires_swap_with_x_and_delete_together() {
     frames.click(mid(&frames, "background"), egui::Modifiers::SHIFT);
     assert_eq!(frames.app.graph.selected_wire_refs().len(), 2);
     let key = |k| egui::Event::Key { key: k, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE };
-    let src = |app: &MaterialCraftApp, port: &str| app.session.graph().unwrap().input_of(NodeId(blend), port).unwrap().from.0;
+    let src = |app: &SnipeMaterialApp, port: &str| app.session.graph().unwrap().input_of(NodeId(blend), port).unwrap().from.0;
     frames.run(vec![key(egui::Key::X)], egui::Modifiers::NONE);
     assert_eq!((src(&frames.app, "foreground"), src(&frames.app, "background")), (b, a));
     // Still selected: X again swaps back
@@ -121,7 +121,7 @@ fn clicked_wires_swap_with_x_and_delete_together() {
 #[test]
 fn a_fast_drag_of_joined_nodes_keeps_every_card_on_its_wires() {
     use egui::{Event, Modifiers, PointerButton, Pos2};
-    let mut frames = Frames::new(materialcraft_engine::new_session());
+    let mut frames = Frames::new(snipematerial_engine::new_session());
     let mut pairs = Vec::new();
     for row in 0..6 {
         let y = row as f32 * 200.0;

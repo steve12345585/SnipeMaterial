@@ -2,9 +2,9 @@
 
 The current root inventory records 494 exact cases out of 546 measured roots. This is limited
 to those measurements, not arbitrary settings or complete SBS compatibility. The next release
-tracks [remaining root differences](https://github.com/storytold/materialcraft/issues/336),
-[older linked dependencies](https://github.com/storytold/materialcraft/issues/337), and
-[rendering review cases and migration of older MaterialCraft conventions](https://github.com/storytold/materialcraft/issues/338).
+tracks [remaining root differences](https://github.com/steve12345585/SnipeMaterial/issues/336),
+[older linked dependencies](https://github.com/steve12345585/SnipeMaterial/issues/337), and
+[rendering review cases and migration of older SnipeMaterial conventions](https://github.com/steve12345585/SnipeMaterial/issues/338).
 The latter includes possible changes to old warp angles, omitted distance/gradient modes and
 pattern image selections. Keep original documents when comparing versions.
 
@@ -32,12 +32,12 @@ package, folder and graph context menus follow the reference layout: creation, i
 export material, send to TextureCraft, copy/paste, close, compute outputs, show in folder, open
 dependencies, view outputs in 3D view and export outputs. Enter, F2 and Delete act on the Explorer
 selection while the pointer is over it. Linking resources, exporting with dependencies and the
-dependency manager are listed but disabled until MaterialCraft has them; copy and paste have no
+dependency manager are listed but disabled until SnipeMaterial has them; copy and paste have no
 Explorer shortcut yet.
 
 The Library panel shows the reference category tree (Favorites, Graph items, Atomic nodes, FxMap
 nodes, Function nodes, Texture generators, Filters, Material filters, Mesh-based generators, Spline &
-Path tools, MCF functions, Functions, 3D view, PBR materials, Values). It lists what MaterialCraft
+Path tools, MCF functions, Functions, 3D view, PBR materials, Values). It lists what SnipeMaterial
 has: the atomic nodes, the function operations, the 171 bundled functions (sorted into the Functions
 sub-categories) and the FX-Map nodes. Texture generators, Filters, Material filters, Mesh-based
 generators, Spline & Path tools, MCF functions, 3D view, PBR materials and Values stay empty until

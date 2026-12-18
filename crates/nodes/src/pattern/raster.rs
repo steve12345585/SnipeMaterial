@@ -1,5 +1,5 @@
 use craft_texture::{Image, Kind, Limits};
-use materialcraft_core::OutputFormat;
+use snipematerial_core::OutputFormat;
 use std::sync::Arc;
 
 use super::{

@@ -1,6 +1,6 @@
 use super::{EvaluationContext, Program, SystemVariable, operation};
 use crate::random::FunctionRandom;
-use materialcraft_core::Value;
+use snipematerial_core::Value;
 use std::collections::BTreeMap;
 
 /// Count reads for arithmetic contraction without changing the evaluation of the condition.

@@ -2,7 +2,7 @@ use super::{NodeSearch, PortHit, WireRef};
 use craft_behavior::Selection;
 use craft_ui::canvas::ViewRequest;
 use egui::{Pos2, Rect, Vec2};
-use materialcraft_engine::core::NodeId;
+use snipematerial_engine::core::NodeId;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 pub struct GraphView {
@@ -19,7 +19,7 @@ pub struct GraphView {
     pub frames: Vec<(u64, Rect)>,
     pub comments: Vec<(u64, Rect)>,
     pub pins: Vec<(u64, Rect)>,
-    pub(crate) annotation_target: materialcraft_engine::AnnotationTarget,
+    pub(crate) annotation_target: snipematerial_engine::AnnotationTarget,
     pub(crate) pin_description_focus: Option<u64>,
     /// The canvas rectangle last frame
     pub view: Rect,

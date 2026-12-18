@@ -15,11 +15,11 @@ use serde_json::{Value, json};
 
 use super::pixel_readout::PixelReadout;
 use super::shown::Shown;
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::i18n::tr;
 
 /// `weight` is the panel's share of the row it fills; the caller (views-w4) passes it and adds no container.
-pub(super) fn show(app: &mut MaterialCraftApp, ui: &mut Ui, shown: &Shown, weight: f32) {
+pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, shown: &Shown, weight: f32) {
     let mut remove_sampler = false;
     let panel = Panel::new(tr("Information")).titled().actions([HeaderAction::Close]).fill_weight(weight).show(ui, |ui, _| {
         Stack::new().show(ui, |ui, _| {
@@ -50,7 +50,7 @@ pub(super) fn show(app: &mut MaterialCraftApp, ui: &mut Ui, shown: &Shown, weigh
 }
 
 /// One readout: its color, its columns and, for the sampler, a button that removes it. True when that button was clicked
-fn readout(ui: &mut Ui, readout: &PixelReadout, levels: Option<u32>, sampler: bool, view: &materialcraft_engine::View2d) -> bool {
+fn readout(ui: &mut Ui, readout: &PixelReadout, levels: Option<u32>, sampler: bool, view: &snipematerial_engine::View2d) -> bool {
     let mut remove = false;
     let color = readout.swatch(view);
     let color = Srgba::rgb(f32::from(color.r()) / 255.0, f32::from(color.g()) / 255.0, f32::from(color.b()) / 255.0);

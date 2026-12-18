@@ -1,12 +1,12 @@
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use craft_ui::testing::access::{AccessTree, tree_of};
 use egui::{Pos2, Rect, vec2};
-use materialcraft_engine::core::NodeId;
+use snipematerial_engine::core::NodeId;
 
 /// The whole app in an offscreen egui context, driven one frame at a time
 pub(super) struct Frames {
     pub(super) ctx: egui::Context,
-    pub(super) app: MaterialCraftApp,
+    pub(super) app: SnipeMaterialApp,
     pub(super) time: f64,
     pub(super) canvas_text: Vec<String>,
     /// Each text painted over the canvas last frame, with its rect on screen and its ink.
@@ -20,14 +20,14 @@ pub(super) struct Frames {
 
 impl Frames {
     /// `session` after a few frames, so the canvas is laid out
-    pub(super) fn new(session: materialcraft_engine::Session) -> Frames {
+    pub(super) fn new(session: snipematerial_engine::Session) -> Frames {
         let ctx = egui::Context::default();
         // The passes' access trees are read by `rect_of`; a context makes none unless asked
         ctx.enable_accesskit();
-        let app = MaterialCraftApp::headless(session, crate::UiState::default());
+        let app = SnipeMaterialApp::headless(session, crate::UiState::default());
         let mut f =
             Frames { ctx, app, time: 0.0, canvas_text: Vec::new(), canvas_runs: Vec::new(), access: None, textured: Vec::new(), size: vec2(1600.0, 960.0) };
-        MaterialCraftApp::install_headless_runtime(&f.ctx, None).expect("runtime");
+        SnipeMaterialApp::install_headless_runtime(&f.ctx, None).expect("runtime");
         f.logic();
         for _ in 0..3 {
             f.run(Vec::new(), egui::Modifiers::NONE);

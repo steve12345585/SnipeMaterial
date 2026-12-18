@@ -1,4 +1,4 @@
-use materialcraft_engine::{
+use snipematerial_engine::{
     GraphTarget, Session,
     core::{Graph, Package},
     execute,

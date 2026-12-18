@@ -5,7 +5,7 @@ use super::function_editor::{FunctionWire, wires};
 use super::library::FunctionLibraryDrag;
 use super::node_kind::FunctionKind;
 use super::{FunctionEditor, FunctionTarget};
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::graph::annotations;
 use crate::graph::editor_target::EditorTarget;
 use crate::graph::node_search::SearchWire;
@@ -21,8 +21,8 @@ use craft_ui::contract::{Bind, CollectionEvent, DropAt, DropKind, DropPayload, D
 use craft_ui::graph::{AnnotationEvent, Node, NodeEvent, NodeGraph, NodeId, NodeKind, PortLabels, PortRef, PortSide, Wire, WireEvent, wire_controls};
 use craft_ui::runtime::env::with_env;
 use egui::{Pos2, Rect, Ui, Vec2, pos2, vec2};
-use materialcraft_engine::FunctionEdit;
-use materialcraft_engine::core::NodeId as GraphNodeId;
+use snipematerial_engine::FunctionEdit;
+use snipematerial_engine::core::NodeId as GraphNodeId;
 use serde_json::json;
 
 /// How far above a frame a fit reaches, so the frame's title shows.
@@ -63,7 +63,7 @@ fn picked(selection: &Selection<NodeId>, ids: &[u32]) -> Vec<u32> {
 /// The canvas of the open Function graph. Every event comes from the input its own pass applied: the framework reports
 /// a press, a drag start and a release once, in the pass that took that input, and the given selection is rebuilt
 /// from `editor.selection` each pass, so a second pass in a frame applies nothing again.
-pub(super) fn canvas(app: &mut MaterialCraftApp, editor: &mut FunctionEditor, ui: &mut Ui) {
+pub(super) fn canvas(app: &mut SnipeMaterialApp, editor: &mut FunctionEditor, ui: &mut Ui) {
     // A copy, so the kinds borrow the graph while the pass's events edit the session.
     let Some(graph) = editor.current(app).cloned() else { return };
     let shown_key = crate::graph::shown_key(app, &ui.ctx().clone());
@@ -108,7 +108,7 @@ pub(super) fn canvas(app: &mut MaterialCraftApp, editor: &mut FunctionEditor, ui
             if let Some(by) = moving
                 && editor.selection.contains(&node.id)
             {
-                pos = materialcraft_engine::graph_grid::translate(pos, by.into(), app.session.snap_grid(snap));
+                pos = snipematerial_engine::graph_grid::translate(pos, by.into(), app.session.snap_grid(snap));
             }
             let rect = FunctionKind::rect(node, pos);
             match &carried {
@@ -314,7 +314,7 @@ pub(super) fn canvas(app: &mut MaterialCraftApp, editor: &mut FunctionEditor, ui
 
 /// A node move: the update previews the offset, the commit moves the selection by it; a press with no drag moves
 /// nothing, as the offset stays under half a unit.
-fn moved(app: &mut MaterialCraftApp, editor: &mut FunctionEditor, edit: &EditEvent<Vec2>, snap: bool) {
+fn moved(app: &mut SnipeMaterialApp, editor: &mut FunctionEditor, edit: &EditEvent<Vec2>, snap: bool) {
     match edit {
         EditEvent::Update { value, .. } => app.graph.node_move = Some(*value),
         EditEvent::Commit { after: by, .. } | EditEvent::Set { after: by, .. } => {
@@ -329,8 +329,8 @@ fn moved(app: &mut MaterialCraftApp, editor: &mut FunctionEditor, edit: &EditEve
 }
 
 /// Takes `wire` off its input.
-fn disconnect(app: &mut MaterialCraftApp, editor: &FunctionEditor, wire: WireRef) {
-    let target = editor.command_target().map(materialcraft_engine::SelectionTarget::Function);
+fn disconnect(app: &mut SnipeMaterialApp, editor: &FunctionEditor, wire: WireRef) {
+    let target = editor.command_target().map(snipematerial_engine::SelectionTarget::Function);
     let wires = vec![wire];
     let mut selected = Selection::default();
     crate::graph::wire_actions::edit(app, &wires, &mut selected, target, "graph.wire.delete");
@@ -338,7 +338,7 @@ fn disconnect(app: &mut MaterialCraftApp, editor: &FunctionEditor, wire: WireRef
 
 /// A drop from outside the canvas at graph point `at`: a library function or operation, a graph from the Explorer as
 /// an instance, or a library entry. The new node is selected.
-fn dropped(app: &mut MaterialCraftApp, editor: &mut FunctionEditor, payload: &DropPayload, at: Pos2, snap: bool) {
+fn dropped(app: &mut SnipeMaterialApp, editor: &mut FunctionEditor, payload: &DropPayload, at: Pos2, snap: bool) {
     let corner = [at.x - NODE_W * 0.5, at.y - 20.0];
     let new_id = |result: &serde_json::Value| result.get("id").and_then(serde_json::Value::as_u64).and_then(|id| u32::try_from(id).ok());
     if let Some(entry) = payload.get::<FunctionLibraryDrag>() {
@@ -364,7 +364,7 @@ fn dropped(app: &mut MaterialCraftApp, editor: &mut FunctionEditor, payload: &Dr
 type Hits = (Vec<(GraphNodeId, Rect)>, Vec<PortHit>, Vec<(WireRef, [Pos2; 4])>);
 
 /// Stores what the pass drew, in screen points, for `ui.inspect` and scripted input.
-fn publish_geometry(nodes: &[materialcraft_engine::core::FunctionNode], ids: &[u32], rects: &[Rect], live: &[FunctionWire], view: &CanvasView) -> Hits {
+fn publish_geometry(nodes: &[snipematerial_engine::core::FunctionNode], ids: &[u32], rects: &[Rect], live: &[FunctionWire], view: &CanvasView) -> Hits {
     let kinds: Vec<FunctionKind<'_>> = nodes.iter().map(|node| FunctionKind::new(node, false)).collect();
     let port_at = |at: usize, port: usize| rects.get(at).zip(kinds.get(at)).map(|(rect, kind)| rect.min + kind.port_offset(port, rect.size()));
     let screen_rects =
@@ -380,7 +380,7 @@ fn publish_geometry(nodes: &[materialcraft_engine::core::FunctionNode], ids: &[u
                 port: if port == output { "output".to_owned() } else { port.to_string() },
                 label: kind.port_name(port),
                 pos: to_screen(view, pos),
-                kind: materialcraft_engine::nodes::PortKind::Value,
+                kind: snipematerial_engine::nodes::PortKind::Value,
             });
         }
     }
@@ -399,7 +399,7 @@ fn publish_geometry(nodes: &[materialcraft_engine::core::FunctionNode], ids: &[u
 
 /// The end of every pass: the standalone editor's camera and selection are the session's, and the inspected node
 /// follows the selection.
-fn finish(app: &mut MaterialCraftApp, editor: &mut FunctionEditor) {
+fn finish(app: &mut SnipeMaterialApp, editor: &mut FunctionEditor) {
     if editor.target == FunctionTarget::Graph {
         app.ui.graph_camera = crate::state::GraphCamera::from_view(&editor.view);
         app.session.selection = editor.selection.iter().map(|id| graph_id(*id)).collect();

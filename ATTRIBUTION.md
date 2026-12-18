@@ -3,7 +3,7 @@
 Every bundled non-code asset in this repository, with its author, source and license. The rule:
 **each asset is covered by a row here in the same change that adds it.**
 The original SBS library shares one recursive entry below; its separately sourced resources keep
-their own entries and licenses. MaterialCraft's own code and
+their own entries and licenses. SnipeMaterial's own code and
 original assets are MIT OR Apache-2.0 (see [`LICENSE-MIT`](LICENSE-MIT),
 [`LICENSE-APACHE`](LICENSE-APACHE) and [`NOTICE`](NOTICE)); third-party assets must be permissively
 licensed and keep their license file next to them. No asset from any commercial product (icons,
@@ -11,30 +11,25 @@ images, materials, sample graphs, presets, environments) may ever be added.
 
 | Path | Title | Author | Source | License |
 |---|---|---|---|---|
-| `assets/app-icon/materialcraft.svg` | App icon (engraved rhino), master vector traced at 2048 px | Project owner (ArtCraft team) | Original artwork made for MaterialCraft, vectorised with craftrules `vectorize_tile.py` | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/materialcraft-small.svg` | App icon (engraved rhino), lighter vector traced at 1024 px | Project owner (ArtCraft team) | Original artwork made for MaterialCraft, vectorised with craftrules `vectorize_tile.py` | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/materialcraft-1024.png` | App icon (engraved rhino), 1024 px | Project owner (ArtCraft team) | Original artwork made for MaterialCraft, rendered by `packaging/icons.sh` | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/materialcraft.ico` | App icon (engraved rhino), Windows (16-256 px) | Project owner (ArtCraft team) | Original artwork made for MaterialCraft, rendered by `packaging/icons.sh` | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/materialcraft.icns` | App icon (engraved rhino), macOS (16-1024 px) | Project owner (ArtCraft team) | Original artwork made for MaterialCraft, rendered by `packaging/icons.sh` | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/hicolor/{16x16,24x24,32x32,48x48,64x64,128x128,256x256,512x512}/apps/ai.storyteller.materialcraft.png` | App icon (engraved rhino), hicolor theme PNGs | Project owner (ArtCraft team) | Original artwork made for MaterialCraft, rendered by `packaging/icons.sh` | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/hicolor/scalable/apps/ai.storyteller.materialcraft.svg` | App icon (engraved rhino), hicolor scalable (copy of `materialcraft-small.svg`) | Project owner (ArtCraft team) | Original artwork made for MaterialCraft, vectorised with craftrules `vectorize_tile.py` | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
-| `assets/app-icon/LICENSE.txt`, `assets/app-icon/README.md` | App icon licence and notes | MaterialCraft contributors | original | MIT OR Apache-2.0 |
-| `assets/app-icon/materialcraft-nightly.png`, `materialcraft-nightly-1024.png`, `materialcraft-nightly.ico`, `materialcraft-nightly.icns` | MaterialCraft Nightly deep-background derivative icons | @skylartaylor | Code-generated from the project-owned masters; input and output hashes and the recipe are in `assets/app-icon/nightly-provenance.json`; only the background contribution changes, with no badge or crescent | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) |
+| `assets/app-icon/` (`snipematerial.svg`, `snipematerial-small.svg`, `snipematerial-nightly.svg`, hicolor `scalable`, and every render: PNGs, `.ico`, `.icns`, `hicolor/`) | Snipe project | `SNIPEMATERIAL-icon.png` master (`logo-assets-export/Craft`); SVGs are vector traces of the raster master | MIT OR Apache-2.0 (`assets/app-icon/LICENSE.txt`) | App icon set (stable + nightly); hashes in `nightly-provenance.json` |
+| `assets/app-icon/LICENSE.txt`, `assets/app-icon/README.md` | App icon licence and notes | SnipeMaterial contributors | original | MIT OR Apache-2.0 |
+| `docs/brand/snipematerial-icon.png` | Snipe project | `SNIPEMATERIAL-icon.png` master (`logo-assets-export/Craft`) | Snipe brand terms (`docs/brand/LICENSE-brand.txt`) | App icon copy for docs |
+| `docs/brand/snipematerial-wordmark.png`, `docs/brand/snipematerial-wordmark.png` | SnipeMaterial wordmark | Snipe project | `SNIPEMATERIAL-WORD.png` master (`logo-assets-export/Craft`); SVG is a vector trace of the raster master | Snipe brand terms (`docs/brand/LICENSE-brand.txt`) |
 | `assets/hdr/spiaggia_di_mondello_1k.exr` | Spiaggia di Mondello (1K EXR HDRI) | Andreas Mischok | [Poly Haven](https://polyhaven.com/a/spiaggia_di_mondello) | CC0-1.0 ([license](assets/hdr/LICENSE.txt)) |
 | `assets/hdr/monochrome_studio_02_1k.exr` | Monochrome Studio 02 (1K EXR HDRI) | Grzegorz Wronkowski | [Poly Haven](https://polyhaven.com/a/monochrome_studio_02) | CC0-1.0 ([license](assets/hdr/LICENSE.txt)) |
 | `assets/hdr/metro_noord_1k.exr` | Metro: Noord (1K EXR HDRI) | Greg Zaal | [Poly Haven](https://polyhaven.com/a/metro_noord) | CC0-1.0 ([license](assets/hdr/LICENSE.txt)) |
 | `assets/hdr/brown_photostudio_02_1k.exr` | Brown Photostudio 02 (1K EXR HDRI) | Sergej Majboroda | [Poly Haven](https://polyhaven.com/a/brown_photostudio_02) | CC0-1.0 ([license](assets/hdr/LICENSE.txt)) |
-| `docs/images/materialcraft-workspace.png` | README screenshot: the workspace with the brick wall sample | MaterialCraft contributors | Offscreen render of MaterialCraft's UI (`crates/ui-egui/tests/snapshot.rs`) | MIT OR Apache-2.0 |
-| `docs/images/materialcraft-wood.png` | README screenshot: the wood planks template | MaterialCraft contributors | Offscreen render of MaterialCraft's UI | MIT OR Apache-2.0 |
-| `docs/images/materialcraft-lava.png` | README screenshot: the lava rock template | MaterialCraft contributors | Offscreen render of MaterialCraft's UI | MIT OR Apache-2.0 |
-| `docs/images/materialcraft-ground.png` | README screenshot: the mossy ground template | MaterialCraft contributors | Offscreen render of MaterialCraft's UI | MIT OR Apache-2.0 |
-| `docs/images/materialcraft-new-graph.png` | README screenshot: the New graph dialog | MaterialCraft contributors | Offscreen render of MaterialCraft's UI | MIT OR Apache-2.0 |
-| `docs/images/materialcraft-alpha-transparency.png` | Docs screenshot: a cut-out material in the 3D view and a reroute dot on a wire | MaterialCraft contributors | Offscreen render of MaterialCraft's UI (`crates/ui-egui/tests/snapshot.rs`) | MIT OR Apache-2.0 |
-| `docs/images/materialcraft-alpha-channel.png` | Docs screenshot: the 3D view's alpha channel view | MaterialCraft contributors | Offscreen render of MaterialCraft's UI (`crates/ui-egui/tests/snapshot.rs`) | MIT OR Apache-2.0 |
-| `docs/images/materialcraft-materials.png` | README render: eight sample materials on spheres | MaterialCraft contributors | `materialcraft-cli render --scene sphere --full --hq` of the templates, eight renders in a grid | MIT OR Apache-2.0 |
-| `docs/images/materialcraft-levels-editor.png` | Docs screenshot: the Levels editor with the input histogram | MaterialCraft contributors | Offscreen render of MaterialCraft's UI (`crates/ui-egui/tests/snapshot.rs`) | MIT OR Apache-2.0 |
-| `docs/brand/artcraft-*.svg`, `docs/brand/artcraft-*.png` | ArtCraft logo and mark | ArtCraft Team | storytold/craftrules `assets/brand/` | ArtCraft brand terms, not open source ([`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt)) |
-| `crates/nodes/src/atomic/text.rs` (`GLYPHS`) | Single-stroke vector font of the Text node (A–Z, a–z, 0–9, punctuation) | MaterialCraft contributors | Original, designed as stroke data in code | MIT OR Apache-2.0 |
+| `docs/images/snipematerial-workspace.png` | README screenshot: the workspace with the brick wall sample | SnipeMaterial contributors | Offscreen render of SnipeMaterial's UI (`crates/ui-egui/tests/snapshot.rs`) | MIT OR Apache-2.0 |
+| `docs/images/snipematerial-wood.png` | README screenshot: the wood planks template | SnipeMaterial contributors | Offscreen render of SnipeMaterial's UI | MIT OR Apache-2.0 |
+| `docs/images/snipematerial-lava.png` | README screenshot: the lava rock template | SnipeMaterial contributors | Offscreen render of SnipeMaterial's UI | MIT OR Apache-2.0 |
+| `docs/images/snipematerial-ground.png` | README screenshot: the mossy ground template | SnipeMaterial contributors | Offscreen render of SnipeMaterial's UI | MIT OR Apache-2.0 |
+| `docs/images/snipematerial-new-graph.png` | README screenshot: the New graph dialog | SnipeMaterial contributors | Offscreen render of SnipeMaterial's UI | MIT OR Apache-2.0 |
+| `docs/images/snipematerial-alpha-transparency.png` | Docs screenshot: a cut-out material in the 3D view and a reroute dot on a wire | SnipeMaterial contributors | Offscreen render of SnipeMaterial's UI (`crates/ui-egui/tests/snapshot.rs`) | MIT OR Apache-2.0 |
+| `docs/images/snipematerial-alpha-channel.png` | Docs screenshot: the 3D view's alpha channel view | SnipeMaterial contributors | Offscreen render of SnipeMaterial's UI (`crates/ui-egui/tests/snapshot.rs`) | MIT OR Apache-2.0 |
+| `docs/images/snipematerial-materials.png` | README render: eight sample materials on spheres | SnipeMaterial contributors | `snipematerial-cli render --scene sphere --full --hq` of the templates, eight renders in a grid | MIT OR Apache-2.0 |
+| `docs/images/snipematerial-levels-editor.png` | Docs screenshot: the Levels editor with the input histogram | SnipeMaterial contributors | Offscreen render of SnipeMaterial's UI (`crates/ui-egui/tests/snapshot.rs`) | MIT OR Apache-2.0 |
+| `docs/brand/snipe-*.svg`, `docs/brand/snipe-*.png` | Snipe logo and mark | Snipe project | Snipe project brand masters | Snipe brand terms, not open source ([`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt)) |
+| `crates/nodes/src/atomic/text.rs` (`GLYPHS`) | Single-stroke vector font of the Text node (A–Z, a–z, 0–9, punctuation) | SnipeMaterial contributors | Original, designed as stroke data in code | MIT OR Apache-2.0 |
 | `assets/sbs/` (every `.sbs` package, recursively) | Procedural node, function graph and material library | ArtCraft Team and the MaterialCraft contributors | Original work created for MaterialCraft. The project maintainer confirmed authorship of the collection. | MIT OR Apache-2.0 |
 | [examples/atomic_sample.sbs](examples/atomic_sample.sbs) | Atomic sample graph | ArtCraft Team and the MaterialCraft contributors | [Rust graph generator](crates/engine/src/atomic_sample.rs) and [SBS example writer](crates/engine/examples/atomic_sample.rs) | MIT OR Apache-2.0 |
 | `assets/sbs/resources/bluenoise_256.png` | 256 × 256 grayscale blue noise, contributor-supplied PNG | Christoph Peters | [Moments in Graphics](https://momentsingraphics.de/BlueNoise.html); contributor-supplied provenance | CC0-1.0 ([license](assets/sbs/resources/LICENSE_BLUE_NOISE.txt)) |

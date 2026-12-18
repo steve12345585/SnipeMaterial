@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use rmcp::handler::server::wrapper::Parameters;
 use serde_json::{Value, json};
 
-use super::{FilterParams, MaterialCraftMcp, SaveParams};
+use super::{FilterParams, SnipeMaterialMcp, SaveParams};
 use crate::BridgeClient;
 use crate::agents::SETTINGS_FILE;
 use crate::live::LiveConfig;
@@ -68,7 +68,7 @@ fn publish(dir: &Path, port: u16) {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&token_file, std::fs::Permissions::from_mode(0o600)).unwrap();
     }
-    craft_control::agents::write_connection(dir, &craft_control::agents::Connection::new(port, token_file, "MaterialCraft test")).unwrap();
+    craft_control::agents::write_connection(dir, &craft_control::agents::Connection::new(port, token_file, "SnipeMaterial test")).unwrap();
 }
 
 /// Edit › Preferences › AI Agents saved in `dir`, as the app saves them.
@@ -84,11 +84,11 @@ fn agent_folder(dir: &Path) -> PathBuf {
 
 /// A live session over the settings folder `dir`, with the launcher's switch given by `allowed`
 /// and no app to start.
-fn live(dir: &Path, allowed: fn(&crate::agents::AgentPrefs) -> bool) -> MaterialCraftMcp {
+fn live(dir: &Path, allowed: fn(&crate::agents::AgentPrefs) -> bool) -> SnipeMaterialMcp {
     let mut config = LiveConfig::new(dir.to_path_buf());
     config.allowed = allowed;
     config.default_folder = Some(agent_folder(dir));
-    MaterialCraftMcp::live(config)
+    SnipeMaterialMcp::live(config)
 }
 
 fn text(r: &rmcp::model::CallToolResult) -> String {
@@ -128,7 +128,7 @@ async fn a_server_without_the_token_gets_no_proof() {
     assert!(seen.iter().all(|line| line["method"] == "auth.challenge"), "nothing after the challenge: {seen:?}");
 }
 
-/// Switch off: the app doesn't listen (`materialcraft_ui_egui::agents` tests that side), so the
+/// Switch off: the app doesn't listen (`snipematerial_ui_egui::agents` tests that side), so the
 /// session works without a window and says why the window tools can't run.
 #[tokio::test(flavor = "multi_thread")]
 async fn live_without_the_switch_works_without_a_window() {
@@ -139,7 +139,7 @@ async fn live_without_the_switch_works_without_a_window() {
     assert_ne!(list.is_error, Some(true), "{list:?}");
     let r = m.ui_inspect().await.unwrap();
     assert_eq!(r.is_error, Some(true));
-    assert!(text(&r).contains("open MaterialCraft window"), "{r:?}");
+    assert!(text(&r).contains("open SnipeMaterial window"), "{r:?}");
 }
 
 /// Switch on but the app closed (a connection file a crashed launch left, nothing listening): the
@@ -153,7 +153,7 @@ async fn live_with_the_app_closed_follows_the_saved_choice() {
     save_agent_settings(dir.path(), json!({"whenAppClosed": "error"}));
     let r = live(dir.path(), |_| true).command_list(Parameters(FilterParams::default())).await.unwrap();
     assert_eq!(r.is_error, Some(true), "{r:?}");
-    assert!(text(&r).contains("MaterialCraft isn't running"), "{r:?}");
+    assert!(text(&r).contains("SnipeMaterial isn't running"), "{r:?}");
 
     save_agent_settings(dir.path(), json!({"whenAppClosed": "headless"}));
     let r = live(dir.path(), |_| true).command_list(Parameters(FilterParams::default())).await.unwrap();

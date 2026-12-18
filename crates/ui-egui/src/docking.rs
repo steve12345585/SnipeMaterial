@@ -22,7 +22,7 @@ use egui::{Ui, vec2};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::i18n::tr;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -81,7 +81,7 @@ impl Panel {
     }
 }
 
-/// The saved panel arrangement: craft-ui's workspace over MaterialCraft's panels.
+/// The saved panel arrangement: craft-ui's workspace over SnipeMaterial's panels.
 pub type Workspace = craft_behavior::dock::Workspace<Panel>;
 
 /// The graph never moves, floats, closes or takes tabs; panels dock beside it.
@@ -298,7 +298,7 @@ impl Dock {
 // Drawing
 
 /// The tab text of `panel`: what it shows, where that has a name.
-fn logical_label(app: &MaterialCraftApp, panel: Panel) -> String {
+fn logical_label(app: &SnipeMaterialApp, panel: Panel) -> String {
     match panel {
         Panel::Properties => crate::properties::title(app),
         Panel::Graph => app.session.graph().map(|g| format!("{} - {}", g.name, tr("Graph"))).unwrap_or_else(|_| tr("Graph").into()),
@@ -309,7 +309,7 @@ fn logical_label(app: &MaterialCraftApp, panel: Panel) -> String {
 }
 
 /// Draw the dock (graph and panels) into `ui`.
-pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui) {
+pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let labels = Panel::ALL.map(|panel| logical_label(app, panel));
     if app.ui.dock.specs.labels != labels {
         app.ui.dock.specs.edit(|specs| specs.labels = labels);
@@ -355,7 +355,7 @@ pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui) {
 
 /// The panels' bodies for the dock area.
 struct Panels<'a> {
-    app: &'a mut MaterialCraftApp,
+    app: &'a mut SnipeMaterialApp,
 }
 
 impl DockPanels<Panel> for Panels<'_> {
@@ -396,12 +396,12 @@ mod tests {
     /// A panel a command shows comes in front of the floating windows on the next pass, and only then.
     #[test]
     fn a_focused_panel_is_raised_for_one_frame() {
-        let mut app = crate::MaterialCraftApp::headless(materialcraft_engine::sample_session(), crate::UiState::default());
+        let mut app = crate::SnipeMaterialApp::headless(snipematerial_engine::sample_session(), crate::UiState::default());
         app.ui.dock.focus(Panel::Properties);
         assert_eq!(app.ui.dock.raise, Some(Panel::Properties));
 
         let mut harness = egui_kittest::Harness::builder().with_size(egui::vec2(1600.0, 960.0)).build_eframe(|cc| {
-            crate::MaterialCraftApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
+            crate::SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
             app
         });
         harness.run_steps(2);

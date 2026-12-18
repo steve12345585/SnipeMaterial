@@ -1,7 +1,7 @@
 use crate::{Depth, FormatError, Result, guard};
 use craft_image_codecs::{ChannelLayout, CodecError, DecodeOptions, EncodeOptions, Format, Limits as CodecLimits, SampleType};
 use craft_texture::{Image, Kind, Limits, MAX_SIDE, linear_to_srgb, srgb_to_linear};
-use materialcraft_nodes::BitmapColorSpace;
+use snipematerial_nodes::BitmapColorSpace;
 
 const MAX_DECODE_BYTES: u64 = 1 << 30;
 
@@ -34,14 +34,14 @@ pub fn decode_with_color_space(bytes: &[u8], space: BitmapColorSpace) -> Result<
     if w == 0 || h == 0 || w > MAX_SIDE || h > MAX_SIDE {
         return Err(FormatError::Image(format!("{w}x{h} is outside 1..={MAX_SIDE} pixels")));
     }
-    let png = if space == BitmapColorSpace::FromFile && format == Format::Png { materialcraft_core::png_raster_info(bytes) } else { None };
+    let png = if space == BitmapColorSpace::FromFile && format == Format::Png { snipematerial_core::png_raster_info(bytes) } else { None };
     let stored = match space {
         BitmapColorSpace::Linear => true,
         BitmapColorSpace::Srgb => false,
         BitmapColorSpace::FromFile => png.is_some() || matches!(format, Format::Jpeg | Format::Bmp | Format::Tiff | Format::Tga),
     };
     let table = png.and_then(|info| {
-        let maximum = if info.format == materialcraft_core::OutputFormat::U8 { 255 } else { 65535 };
+        let maximum = if info.format == snipematerial_core::OutputFormat::U8 { 255 } else { 65535 };
         png_channel_table(bytes, maximum)
     });
     let float = decoded.sample_type().is_float();

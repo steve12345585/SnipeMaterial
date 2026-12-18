@@ -1,6 +1,6 @@
 use super::section;
 use crate::edit_commit::commit_only;
-use crate::{MaterialCraftApp, i18n::tr};
+use crate::{SnipeMaterialApp, i18n::tr};
 use craft_ui::contract::{Bind, FieldLayout, Props as _, Show as _, ShowContainer as _, Sizing};
 use craft_ui::form::Field;
 use craft_ui::text::TextField;
@@ -9,7 +9,7 @@ use serde_json::json;
 
 /// The attributes of the folder `path` of package `document`: its identifier and description. A rename re-inspects
 /// the folder under its new path.
-pub(super) fn show(app: &mut MaterialCraftApp, ui: &mut Ui, document: u64, path: &str) {
+pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, document: u64, path: &str) {
     let Ok(package) = app.session.package(document) else { return };
     let identifier = path.rsplit('/').next().unwrap_or(path).to_string();
     let description = package.folder_descriptions.get(path).cloned().unwrap_or_default();

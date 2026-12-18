@@ -1,14 +1,14 @@
 use crate::i18n::tr;
 use craft_ui::contract::{Props as _, Show as _, ShowContainer as _};
 use egui::Ui;
-use materialcraft_engine::{
+use snipematerial_engine::{
     FunctionGraphTarget,
     core::{FunctionGraph, Graph},
 };
 
 pub(super) fn show(ui: &mut Ui, document: &Graph, target: &FunctionGraphTarget, graph: &FunctionGraph) {
-    let messages = materialcraft_engine::function_inspection::warnings_for(document, target, graph);
-    let expected = materialcraft_engine::function_output::expected_type(document, target);
+    let messages = snipematerial_engine::function_inspection::warnings_for(document, target, graph);
+    let expected = snipematerial_engine::function_output::expected_type(document, target);
     if messages.is_empty() && expected.is_none() {
         return;
     }

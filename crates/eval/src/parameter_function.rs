@@ -1,5 +1,5 @@
-use materialcraft_core::{BaseParameter, Value, ValueType};
-use materialcraft_nodes::function::{EvaluationContext, EvaluationState, FunctionScope, Program};
+use snipematerial_core::{BaseParameter, Value, ValueType};
+use snipematerial_nodes::function::{EvaluationContext, EvaluationState, FunctionScope, Program};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Copy)]

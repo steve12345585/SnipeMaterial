@@ -1,20 +1,20 @@
 #[cfg(test)]
 mod lib_tests {
-    use crate::MaterialCraftApp;
+    use crate::SnipeMaterialApp;
     use crate::state::UiState;
-    use materialcraft_engine::sample_session;
+    use snipematerial_engine::sample_session;
     use serde_json::json;
 
     /// Guards the grid snap size (review on #347): Preferences ▸ Graph's size reaches the engine, a node added with
     /// snapping on rounds to it, and `graph.grid.size` from an agent writes the preference back.
     #[test]
     fn the_grid_size_preference_sets_what_nodes_snap_to() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         app.ui.prefs.grid_size = 10;
         app.apply_prefs();
         assert_eq!(app.session.grid_size, 10);
         let id = app.run("graph.node.add", json!({"def": "uniform", "at": [19, -14]})).unwrap()["id"].as_u64().unwrap();
-        let node = app.session.graph().unwrap().node(materialcraft_engine::core::NodeId(id)).unwrap();
+        let node = app.session.graph().unwrap().node(snipematerial_engine::core::NodeId(id)).unwrap();
         assert_eq!(node.pos, [20.0, -10.0]);
         app.run("graph.grid.size", json!({"size": 48})).unwrap();
         assert_eq!(app.ui.prefs.grid_size, 48);
@@ -27,14 +27,14 @@ mod lib_tests {
     #[test]
     fn the_desktop_runtime_opens_links_and_the_headless_one_does_not() {
         let system = || std::sync::Arc::new(craft_window::system::NoWindows);
-        assert!(MaterialCraftApp::install_spec(None, system(), true).links.is_some(), "the desktop install opens links");
-        assert!(MaterialCraftApp::install_spec(None, system(), false).links.is_none(), "a headless install opens none");
+        assert!(SnipeMaterialApp::install_spec(None, system(), true).links.is_some(), "the desktop install opens links");
+        assert!(SnipeMaterialApp::install_spec(None, system(), false).links.is_none(), "a headless install opens none");
     }
 
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn autosave_leaves_one_snapshot_worker_in_flight() {
-        let mut app = MaterialCraftApp::headless(sample_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(sample_session(), UiState::default());
 
         // The revision follows edits and undo, not selection.
         let start = app.session.revision();
@@ -48,7 +48,7 @@ mod lib_tests {
 
         // Jobs that wait for the test: the first backup stays in flight.
         let jobs = std::sync::Arc::new(craft_host::ManualJobs::new());
-        app.host = std::sync::Arc::new(MaterialCraftApp::host_builder().jobs(jobs.clone()).build());
+        app.host = std::sync::Arc::new(SnipeMaterialApp::host_builder().jobs(jobs.clone()).build());
         app.ui.prefs.autosave_minutes = 1;
         app.session.modified = true;
         let interval = std::time::Duration::from_secs(60);
@@ -73,9 +73,9 @@ mod lib_tests {
     /// person's again, also when the link that queued it is gone.
     #[test]
     fn agent_input_ends_when_nothing_it_queued_is_left_without_the_link() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         let ctx = egui::Context::default();
-        MaterialCraftApp::install_headless_runtime(&ctx, None).unwrap();
+        SnipeMaterialApp::install_headless_runtime(&ctx, None).unwrap();
         app.agent_input = true;
         app.step(&ctx);
         assert!(!app.agent_driven(), "the agent's restriction outlived its input");
@@ -84,15 +84,15 @@ mod lib_tests {
     #[test]
     fn copy_and_cut_fill_the_system_clipboard_in_material_and_function_canvases() {
         use crate::function::{FunctionEditor, FunctionTarget};
-        use materialcraft_engine::core::{FunctionGraph, NodeId, Value};
+        use snipematerial_engine::core::{FunctionGraph, NodeId, Value};
 
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         let owner = NodeId(app.run("graph.node.add", json!({"def": "pixel_processor"})).unwrap()["id"].as_u64().unwrap());
-        let target = materialcraft_engine::FunctionGraphTarget::Parameter { node: owner, parameter: "function".into() };
+        let target = snipematerial_engine::FunctionGraphTarget::Parameter { node: owner, parameter: "function".into() };
         app.run("graph.function.set", json!({"target": target, "function": FunctionGraph::constant(Value::Float(0.5))})).unwrap();
         let context = egui::Context::default();
         // `invoke` asks the modality, which reads the window's dialog host.
-        MaterialCraftApp::install_headless_runtime(&context, None).unwrap();
+        SnipeMaterialApp::install_headless_runtime(&context, None).unwrap();
 
         crate::menus::invoke(&mut app, &context, "edit.selectAll");
         crate::menus::invoke(&mut app, &context, "edit.copy");
@@ -109,7 +109,7 @@ mod lib_tests {
 
     #[test]
     fn run_reports_errors_as_toasts_and_keeps_the_session() {
-        let mut app = MaterialCraftApp::headless(sample_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(sample_session(), UiState::default());
         assert!(app.run("no.such.command", json!({})).is_none());
         assert!(app.toasts.iter().any(|t| t.error));
         assert!(app.run("graph.node.add", json!({"def": "levels"})).is_some());
@@ -118,7 +118,7 @@ mod lib_tests {
 
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod title_bar_tests {
-    use crate::MaterialCraftApp;
+    use crate::SnipeMaterialApp;
     use crate::state::UiState;
     use craft_window::policy::{Backend, Decision, Desktop, Frame, Os, Runtime, TitleBarPref, WindowKind, decide};
 
@@ -135,9 +135,9 @@ mod title_bar_tests {
 
     /// Each labelled accessible node of the window as `labels` draws it: its role, label and bounds.
     fn nodes(frame: Decision) -> Vec<(egui::accesskit::Role, String, egui::Rect)> {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::sample_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), UiState::default());
         let ctx = egui::Context::default();
-        MaterialCraftApp::install_headless_runtime(&ctx, Some(frame.clone())).unwrap();
+        SnipeMaterialApp::install_headless_runtime(&ctx, Some(frame.clone())).unwrap();
         app.frame = Some(frame);
         ctx.enable_accesskit();
         let mut labels = Vec::new();
@@ -191,17 +191,17 @@ mod title_bar_tests {
     fn the_app_drawn_title_bar_starts_with_the_icon_and_centres_the_name() {
         use egui::accesskit::Role;
         let shown = nodes(decision(TitleBarPref::Integrated));
-        let icon = shown.iter().find(|(role, label, _)| *role == Role::Image && label == "MaterialCraft").map(|(_, _, rect)| *rect);
+        let icon = shown.iter().find(|(role, label, _)| *role == Role::Image && label == "SnipeMaterial").map(|(_, _, rect)| *rect);
         let icon = icon.unwrap_or_else(|| panic!("the bar shows the app icon: {shown:?}"));
         let file = shown.iter().find(|(_, label, _)| label == "File").map(|(_, _, rect)| *rect).expect("the File menu shows");
         assert!(icon.right() <= file.left() && icon.top() < file.bottom(), "the icon {icon:?} sits before the menus {file:?}");
-        let names: Vec<_> = shown.iter().filter(|(role, label, _)| *role == Role::Label && label == "MaterialCraft").map(|(_, _, rect)| *rect).collect();
+        let names: Vec<_> = shown.iter().filter(|(role, label, _)| *role == Role::Label && label == "SnipeMaterial").map(|(_, _, rect)| *rect).collect();
         assert_eq!(names.len(), 1, "the name shows once, in the title bar, not again in the toolbar: {shown:?}");
         assert!((names[0].center().x - 800.0).abs() < 40.0 && names[0].top() < file.bottom(), "the name {:?} is centred in the bar", names[0]);
 
         let native = nodes(decision(TitleBarPref::System));
         assert!(
-            !native.iter().any(|(role, label, _)| matches!(role, Role::Image | Role::Label) && label == "MaterialCraft"),
+            !native.iter().any(|(role, label, _)| matches!(role, Role::Image | Role::Label) && label == "SnipeMaterial"),
             "the OS shows the icon and the name: {native:?}"
         );
     }
@@ -215,12 +215,12 @@ mod title_bar_tests {
 #[cfg(test)]
 mod unsaved_state_tests {
     use crate::unsaved::{Guarded, guard};
-    use crate::{MaterialCraftApp, state::UiState};
+    use crate::{SnipeMaterialApp, state::UiState};
 
-    fn app(modified: bool) -> MaterialCraftApp {
-        let mut s = materialcraft_engine::sample_session();
+    fn app(modified: bool) -> SnipeMaterialApp {
+        let mut s = snipematerial_engine::sample_session();
         s.modified = modified;
-        MaterialCraftApp::headless(s, UiState::default())
+        SnipeMaterialApp::headless(s, UiState::default())
     }
 
     #[test]

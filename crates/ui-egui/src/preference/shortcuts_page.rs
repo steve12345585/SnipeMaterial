@@ -15,10 +15,10 @@ use craft_ui::primitives::{IconSpec, Priority, ThumbPaint, ThumbRequest, Thumbna
 use craft_ui::style::TypeRole;
 use craft_ui::text::TextField;
 use egui::Ui;
-use materialcraft_engine::node_library::LibraryItem;
+use snipematerial_engine::node_library::LibraryItem;
 
 use super::preferences_page::{SHORTCUTS, SHORTCUTS_TITLE};
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::i18n::{tr, trf};
 use crate::node_shortcuts::{NODE_ADD, bindable};
 use crate::thumbs::{LibrarySource, LibraryThumb};
@@ -65,7 +65,7 @@ pub(super) fn reset(overrides: &mut Overrides) {
 
 /// The page's rows: the heading with the clear-all button, the searches, and a row per node entry with its picture,
 /// its name and the field that records its keys. Returns whether the draft changed.
-pub(super) fn rows(app: &mut MaterialCraftApp, ui: &mut Ui) -> bool {
+pub(super) fn rows(app: &mut SnipeMaterialApp, ui: &mut Ui) -> bool {
     let Some(overrides) = app.ui.preferences.draft.as_ref().map(|draft| draft.overrides.clone()) else { return false };
     let ctx = ui.ctx().clone();
 
@@ -157,7 +157,7 @@ fn picture(ui: &mut Ui, store: &Thumbnails<LibraryThumb>, source: &LibrarySource
 /// What a chord recorded for `command` does: bare Escape stops recording, bare Backspace or Delete clears the entry,
 /// a chord an app command holds is refused with an error toast, and any other chord becomes the entry's shortcut in
 /// the draft, taken off another node entry that had it. Returns whether the draft changed.
-fn take_chord(app: &mut MaterialCraftApp, ctx: &egui::Context, command: &CommandRef, chord: Chord) -> bool {
+fn take_chord(app: &mut SnipeMaterialApp, ctx: &egui::Context, command: &CommandRef, chord: Chord) -> bool {
     app.ui.preferences.capturing = None;
     let Some(overrides) = app.ui.preferences.draft.as_ref().map(|draft| draft.overrides.clone()) else { return false };
     if chord == Chord::plain(Key::Escape) {

@@ -1,7 +1,7 @@
-# Releasing MaterialCraft
+# Releasing SnipeMaterial
 
 The recipe is craftrules' [release playbook](release-playbook.md); this page covers what is
-specific to MaterialCraft. The pipeline is [`.github/workflows/release.yml`](../.github/workflows/release.yml).
+specific to SnipeMaterial. The pipeline is [`.github/workflows/release.yml`](../.github/workflows/release.yml).
 
 ## Release manager checklist
 
@@ -11,7 +11,7 @@ GitHub Releases. The shared runbook with copy-paste `gh` commands is craftrules
 
 ### 1. One-time repository setup (org admin)
 
-Status on 2026-10-23: `storytold/materialcraft` has the `release` environment (deployable from
+Status on 2026-10-23: `steve12345585/SnipeMaterial` has the `release` environment (deployable from
 `release` only) and the `release` ruleset (steps 1 and 2 below). Still to do before the first run:
 the secrets (step 3) and the runner group (step 4); the `release` branch is created by the first
 release push. An org admin runs craftrules `release/signing-setup.md` steps 1-2 for this repo:
@@ -20,7 +20,7 @@ release push. An org admin runs craftrules `release/signing-setup.md` steps 1-2 
 2. Add the **ruleset on `refs/heads/release`** (restrict creations, updates and deletions, block
    force pushes; bypass: the `release-managers` team and the Organization admin role).
 3. Set these **environment secrets** on `release` (`gh secret set <NAME> --env release -R
-   storytold/materialcraft`). Never as org- or repo-level Actions secrets: only the `release`
+   steve12345585/SnipeMaterial`). Never as org- or repo-level Actions secrets: only the `release`
    environment keeps them away from other branches.
 
    | Secret | Read by |
@@ -88,31 +88,31 @@ environment, so no draft is made).
 ### 4. Wait for green and verify
 
 ```sh
-RID=$(gh run list -R storytold/materialcraft -w release.yml -L1 --json databaseId --jq '.[0].databaseId')
-gh run watch $RID -R storytold/materialcraft
-gh run view $RID -R storytold/materialcraft --log | grep -E "status: Accepted|staple and validate action worked|::warning"
+RID=$(gh run list -R steve12345585/SnipeMaterial -w release.yml -L1 --json databaseId --jq '.[0].databaseId')
+gh run watch $RID -R steve12345585/SnipeMaterial
+gh run view $RID -R steve12345585/SnipeMaterial --log | grep -E "status: Accepted|staple and validate action worked|::warning"
 ```
 
 - Every job is green, and no `::warning::` names a missing secret (that platform shipped unsigned:
   fix the secret and re-run, don't publish).
 - macOS: two `The staple and validate action worked!` lines (app and DMG) and `status: Accepted`.
-- The draft `MaterialCraft v<version>` exists, targets the commit you pushed, and carries every
+- The draft `SnipeMaterial v<version>` exists, targets the commit you pushed, and carries every
   file in the table below plus `SHA256SUMS.txt`.
 - Download, check and launch at least one artifact per platform:
-  - Windows: `signtool verify /pa /v materialcraft-<v>-windows-x64.msi` succeeds and names the
-    org's publisher; install, open a `.mcraft` by double-click, `materialcraft-cli --version` from the
+  - Windows: `signtool verify /pa /v snipematerial-<v>-windows-x64.msi` succeeds and names the
+    org's publisher; install, open a `.mcraft` by double-click, `snipematerial-cli --version` from the
     install dir, uninstall.
-  - macOS: `spctl -a -vvv -t install materialcraft-<v>-macos-universal.dmg` says *Notarized
+  - macOS: `spctl -a -vvv -t install snipematerial-<v>-macos-universal.dmg` says *Notarized
     Developer ID*; the app opens with no Gatekeeper prompt.
   - Linux: `sha256sum -c SHA256SUMS.txt --ignore-missing`, then run the AppImage and install the
-    `.deb` or `.rpm`; `materialcraft --version`, `materialcraft-cli --version`.
-  - Web: unzip `materialcraft-web-<v>.zip`, serve it (`python3 -m http.server`), open it in a
+    `.deb` or `.rpm`; `snipematerial --version`, `snipematerial-cli --version`.
+  - Web: unzip `snipematerial-web-<v>.zip`, serve it (`python3 -m http.server`), open it in a
     WebGPU browser.
 
 ### 5. Publish
 
 Review the generated notes, then publish the draft (`gh release edit v<version> -R
-storytold/materialcraft --draft=false --latest`, or `--prerelease` for an rc). A draft is updated in
+steve12345585/SnipeMaterial --draft=false --latest`, or `--prerelease` for an rc). A draft is updated in
 place by a re-run; a published release is never overwritten, so bump the version before building
 again.
 
@@ -124,16 +124,16 @@ signing or publication pipeline.
 
 A Nightly build only starts with the Launcher's protocol (`--launch-profile nightly-v1
 --profile-root <dir> -- files...`), and every Linux nightly format starts it that way: the deb/rpm
-wrapper (`/usr/bin/materialcraft-nightly`), the AppImage `AppRun`, the Arch launcher and the Flatpak
-command use `$XDG_DATA_HOME/materialcraft-nightly` (the nightly Flatpak uses the same folder inside
+wrapper (`/usr/bin/snipematerial-nightly`), the AppImage `AppRun`, the Arch launcher and the Flatpak
+command use `$XDG_DATA_HOME/snipematerial-nightly` (the nightly Flatpak uses the same folder inside
 its own sandbox), so an installed, integrated, extracted or unpacked nightly keeps its autosaves,
-saved layout and preview cache out of `~/Documents/MaterialCraft` and the stable cache. A plain
+saved layout and preview cache out of `~/Documents/SnipeMaterial` and the stable cache. A plain
 `--version` (and the Launcher's query form) is passed straight to the binary, which answers it
 without creating the profile. The plain nightly `.tar.gz` is the one format whose launcher is not
-ours: its `materialcraft` is craft-common-actions' shared template (craft-common-actions #363,
+ours: its `snipematerial` is craft-common-actions' shared template (craft-common-actions #363,
 rendered for this app), which adds its own profile tokens unless the first argument is already a `--launch-profile` pair,
-names the GUI `materialcraft-bin`
-beside it and uses `$XDG_DATA_HOME/ai.storyteller.materialcraft.nightly`, and which asks a bare
+names the GUI `snipematerial-bin`
+beside it and uses `$XDG_DATA_HOME/com.snipebrowser.snipematerial.nightly`, and which asks a bare
 `--version`/`-V` in the Launcher's own form. Stable `release.yml`, its schedule, tags, concurrency,
 environment values and environment rules are unchanged.
 
@@ -156,51 +156,51 @@ are recorded in this procedure.
 
 ## What gets built
 
-All file names are `materialcraft-<version>-<platform>-<arch>.<ext>`, written to `dist/release/`.
+All file names are `snipematerial-<version>-<platform>-<arch>.<ext>`, written to `dist/release/`.
 
 | Platform | Artifacts | Script |
 |---|---|---|
-| macOS universal (`macos-15-xlarge`) | `-macos-universal.dmg` (`MaterialCraft.app`), `materialcraft-cli-<version>-macos-universal.zip` | `packaging/macos/package.sh`, `verify.sh` |
+| macOS universal (`macos-15-xlarge`) | `-macos-universal.dmg` (`SnipeMaterial.app`), `snipematerial-cli-<version>-macos-universal.zip` | `packaging/macos/package.sh`, `verify.sh` |
 | Windows x64, x86, arm64 | `-windows-<arch>.msi`, `-windows-<arch>-portable.zip` | `packaging/windows/package.ps1` |
 | Linux x86_64, aarch64 (Ubuntu 22.04, glibc 2.35) | `.AppImage` + `.AppImage.zsync`, `.deb`, `.rpm`, `.tar.gz` | `packaging/linux/package.sh` |
 | Flatpak x86_64, aarch64 | `-linux-<arch>.flatpak`, repackaged from the Linux tarball | `packaging/linux/flatpak-bundle.sh` |
 | FreeBSD x86_64 (15.1 VM on `github-ubuntu-16core`, shared 15.1-STABLE target) | `-freebsd-x86_64.tar.gz` | `packaging/freebsd/package.sh` |
-| Web | `materialcraft-web-<version>.zip` (trunk, `wasm-release` profile; hosting notes in `packaging/web/README.md`) | `packaging/web/package.sh` |
+| Web | `snipematerial-web-<version>.zip` (trunk, `wasm-release` profile; hosting notes in `packaging/web/README.md`) | `packaging/web/package.sh` |
 
-Every desktop package ships both binaries, `materialcraft` and `materialcraft-cli` (on macOS the CLI
-is its own zip next to the DMG). Release builds pass the craft-fonts reference (`CRAFT_FONTS_REF` in `release.yml`); MaterialCraft
+Every desktop package ships both binaries, `snipematerial` and `snipematerial-cli` (on macOS the CLI
+is its own zip next to the DMG). Release builds pass the craft-fonts reference (`CRAFT_FONTS_REF` in `release.yml`); SnipeMaterial
 does not embed CJK fonts yet (see docs/localization-parity.md). The packaging
-scripts smoke-test `materialcraft-cli --version`, and the Linux job also runs the AppImage with
+scripts smoke-test `snipematerial-cli --version`, and the Linux job also runs the AppImage with
 `--version`, so both binaries must print their version and exit without opening a window.
 
-## MaterialCraft-specific values
+## SnipeMaterial-specific values
 
 | What | Value |
 |---|---|
-| Bundle / app id | `ai.storyteller.materialcraft` |
-| Package format | `.mcraft`, MIME `application/x-materialcraft`, UTI `ai.storyteller.materialcraft.package` (owned). Declared in `materialcraft.wxs`, `Info.plist.in`, the `.desktop` file, `mime.xml` and the AppStream metainfo: keep all five in step |
+| Bundle / app id | `com.snipebrowser.snipematerial` |
+| Package format | `.mcraft`, MIME `application/x-snipematerial`, UTI `com.snipebrowser.snipematerial.package` (owned). Declared in `snipematerial.wxs`, `Info.plist.in`, the `.desktop` file, `mime.xml` and the AppStream metainfo: keep all five in step |
 | WiX UpgradeCode | `89DE105E-B6C8-4261-ADBE-25BCFA3A0C91`, never change it |
-| Flathub manifest | `packaging/linux/flatpak/ai.storyteller.MaterialCraft.yml` (release bundle: `…MaterialCraft.bundle.yml`) |
+| Flathub manifest | `packaging/linux/flatpak/com.snipebrowser.snipematerial.yml` (release bundle: `…SnipeMaterial.bundle.yml`) |
 | macOS minimum | 11.0 (`LSMinimumSystemVersion`, `MACOSX_DEPLOYMENT_TARGET`) |
 
 ## Version and build info in the binaries
 
-`apps/materialcraft/build.rs` (also `include!`d by `apps/materialcraft-cli/build.rs`) sets, for
+`apps/snipematerial/build.rs` (also `include!`d by `apps/snipematerial-cli/build.rs`) sets, for
 `env!`:
 
-- `MATERIALCRAFT_BUILD_SHA`: the full commit. CI sets it to `github.sha`; `packaging/env.sh` sets
+- `SNIPEMATERIAL_BUILD_SHA`: the full commit. CI sets it to `github.sha`; `packaging/env.sh` sets
   it from git; otherwise build.rs asks git itself; empty when unknown.
-- `MATERIALCRAFT_BUILD_DATE`: `YYYY-MM-DD` (UTC). CI sets it once per run; otherwise today's date,
+- `SNIPEMATERIAL_BUILD_DATE`: `YYYY-MM-DD` (UTC). CI sets it once per run; otherwise today's date,
   or `SOURCE_DATE_EPOCH`'s for reproducible builds.
 
-On Windows targets it also embeds `assets/app-icon/materialcraft.ico` and VERSIONINFO
-(ProductName MaterialCraft); `package.ps1` sets `MATERIALCRAFT_REQUIRE_WINRES=1` so a release can't
+On Windows targets it also embeds `assets/app-icon/snipematerial.ico` and VERSIONINFO
+(ProductName SnipeMaterial); `package.ps1` sets `SNIPEMATERIAL_REQUIRE_WINRES=1` so a release can't
 ship an exe without them. The version itself is `CARGO_PKG_VERSION`.
 
-Other environment variables the scripts read: `MATERIALCRAFT_VERSION` (override the version),
-`DIST`, `CARGO_TARGET_DIR`, `MATERIALCRAFT_MAINTAINER` (deb/rpm maintainer),
-`MATERIALCRAFT_WASM_MAX_BYTES` (web size gate, default 24 MiB), and at run time
-`MATERIALCRAFT_NO_DESKTOP_INTEGRATION=1` (the AppImage's AppRun skips installing its `.desktop`
+Other environment variables the scripts read: `SNIPEMATERIAL_VERSION` (override the version),
+`DIST`, `CARGO_TARGET_DIR`, `SNIPEMATERIAL_MAINTAINER` (deb/rpm maintainer),
+`SNIPEMATERIAL_WASM_MAX_BYTES` (web size gate, default 24 MiB), and at run time
+`SNIPEMATERIAL_NO_DESKTOP_INTEGRATION=1` (the AppImage's AppRun skips installing its `.desktop`
 entry and icons).
 
 ## Signing
@@ -217,11 +217,11 @@ unsigned artifact and a `::warning::`, never a failed build.
 
 ## Icons
 
-`assets/app-icon/materialcraft.svg` is the engraved rhino (the owner's original drawing, vectorised
-to three colours, craftrules `standards/icon-design.md`); `materialcraft-small.svg` is a lighter
+`assets/app-icon/snipematerial.svg` is the engraved rhino (the owner's original drawing, vectorised
+to three colours, craftrules `standards/icon-design.md`); `snipematerial-small.svg` is a lighter
 trace for the hicolor scalable icon. `packaging/icons.sh` renders everything else with resvg and
-`cargo xtask ico|icns`: the hicolor PNGs (16-512 px) and scalable SVG, `materialcraft-1024.png`,
-`materialcraft.ico` and `materialcraft.icns`. The outputs are committed; rerun it after changing the
+`cargo xtask ico|icns`: the hicolor PNGs (16-512 px) and scalable SVG, `snipematerial-1024.png`,
+`snipematerial.ico` and `snipematerial.icns`. The outputs are committed; rerun it after changing the
 artwork and keep `ATTRIBUTION.md` in step. See `assets/app-icon/README.md`.
 
 ## Local checks
@@ -239,9 +239,9 @@ artwork and keep `ATTRIBUTION.md` in step. See `assets/app-icon/README.md`.
 ## Flatpak OCI images
 
 The release run builds and signs the Flatpak OCI images but pushes no registry tag
-(`stage-flatpak-oci: true`, storytold/craft-common-actions#536). Publishing the draft starts the
+(`stage-flatpak-oci: true`, steve12345585/snipe-common-actions#536). Publishing the draft starts the
 Release workflow's `flatpak-oci` job, which pushes the staged images to
-`ghcr.io/storytold/materialcraft` (`<version>-<arch>` and, for a stable version, `stable-<arch>`), so
+`ghcr.io/steve12345585/SnipeMaterial` (`<version>-<arch>` and, for a stable version, `stable-<arch>`), so
 nothing reaches Flatpak users while the release is a draft. Publish in the GitHub UI or with `gh`
 as yourself: a release published with the workflow's `GITHUB_TOKEN` fires no `release` event. If
 the job fails, rerun it, or run the Release workflow by hand on `release` with `flatpak-oci-tag`

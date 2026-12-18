@@ -1,5 +1,5 @@
 use craft_texture::{Image, Kind};
-use materialcraft_formats::{BITMAP_EXTENSIONS, BITMAP_FORMATS, Depth, decode, encode};
+use snipematerial_formats::{BITMAP_EXTENSIONS, BITMAP_FORMATS, Depth, decode, encode};
 use std::io::Cursor;
 
 #[test]
@@ -13,7 +13,7 @@ fn grayscale_png_file_gamma_uses_the_measured_word_boundaries() {
         let mut bytes = plain.clone();
         let chunk = [4u32.to_be_bytes(), *b"gAMA", gamma.to_be_bytes(), crc.to_be_bytes()].concat();
         bytes.splice(33..33, chunk);
-        let image = materialcraft_formats::decode_with_color_space(&bytes, materialcraft_nodes::BitmapColorSpace::FromFile).unwrap();
+        let image = snipematerial_formats::decode_with_color_space(&bytes, snipematerial_nodes::BitmapColorSpace::FromFile).unwrap();
         let stored: Vec<_> = image.data().iter().map(|v| (v * 65535.0).round() as u16).collect();
         assert_eq!(stored, expected, "file gamma {gamma}");
     }
@@ -30,7 +30,7 @@ fn bitmap_filters_are_specific_and_match_supported_extensions() {
     }
 
     assert_eq!(BITMAP_FORMATS[0], ("All formats", BITMAP_EXTENSIONS));
-    assert_eq!(materialcraft_formats::VECTOR_FORMATS[0], ("All formats", materialcraft_formats::VECTOR_EXTENSIONS));
+    assert_eq!(snipematerial_formats::VECTOR_FORMATS[0], ("All formats", snipematerial_formats::VECTOR_EXTENSIONS));
 }
 
 #[test]

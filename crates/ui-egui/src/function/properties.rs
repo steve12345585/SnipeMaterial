@@ -1,12 +1,12 @@
-use crate::{MaterialCraftApp, graph::node_selection, i18n::tr};
+use crate::{SnipeMaterialApp, graph::node_selection, i18n::tr};
 use craft_ui::contract::{Props as _, Show as _};
 use egui::Ui;
-use materialcraft_engine::{
+use snipematerial_engine::{
     core::{FunctionGraph, Value},
     nodes::function::node_label,
 };
 
-fn current(app: &MaterialCraftApp) -> Option<(&FunctionGraph, u32)> {
+fn current(app: &SnipeMaterialApp) -> Option<(&FunctionGraph, u32)> {
     let editor = app.function_editor.as_ref()?;
     let graph = editor.current(app)?;
     let id = node_selection::inspected(&editor.selection, editor.inspected_node)?;
@@ -14,13 +14,13 @@ fn current(app: &MaterialCraftApp) -> Option<(&FunctionGraph, u32)> {
     Some((graph, id))
 }
 
-pub(crate) fn title(app: &MaterialCraftApp) -> Option<String> {
+pub(crate) fn title(app: &SnipeMaterialApp) -> Option<String> {
     let (graph, id) = current(app)?;
     let label = node_label(graph.node(id)?);
     Some(format!("{label} - {}", tr("Properties")))
 }
 
-pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui) -> bool {
+pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) -> bool {
     let Some((graph, id)) = current(app) else { return false };
     let Some(node) = graph.node(id) else { return false };
     let op = node.op.clone();
@@ -28,7 +28,7 @@ pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui) -> bool {
     let instance = node.instance.clone();
     let source = node.source.clone();
     let missing = node.missing.is_some();
-    let output = materialcraft_engine::nodes::function::output_node(graph).is_some_and(|n| n.id == id);
+    let output = snipematerial_engine::nodes::function::output_node(graph).is_some_and(|n| n.id == id);
     let target = app.function_editor.as_ref().and_then(|e| e.command_target());
     let Some(target) = target else { return false };
     // The material panel's container, so every graph type's Properties keep one inset; the dock tab names the node.
@@ -84,18 +84,18 @@ pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use crate::{MaterialCraftApp, UiState};
+    use crate::{SnipeMaterialApp, UiState};
     use egui::accesskit::Role;
     use egui_kittest::Harness;
     use egui_kittest::kittest::{By, NodeT as _, Queryable};
-    use materialcraft_engine::core::{FunctionGraph, Value};
+    use snipematerial_engine::core::{FunctionGraph, Value};
     use serde_json::json;
 
     /// Guards the function node panel (review on #347): a constant's value has its caption above it, and a vector's
     /// components carry their letters and share one line inside the panel.
     #[test]
     fn a_vector_constant_shows_its_caption_and_its_named_components_on_one_line() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         app.run("file.new", json!({"kind": "function"})).unwrap();
         let mut graph = FunctionGraph::default();
         let id = graph.add_constant(Value::Int3([1, 2, 3]));
@@ -106,10 +106,10 @@ mod tests {
         let mut harness = Harness::builder()
             .with_size(egui::vec2(320.0, 600.0))
             .with_context_setup(|ctx| {
-                MaterialCraftApp::install_headless_runtime(ctx, None).expect("runtime");
+                SnipeMaterialApp::install_headless_runtime(ctx, None).expect("runtime");
             })
             .build_ui_state(
-                |ui, app: &mut MaterialCraftApp| {
+                |ui, app: &mut SnipeMaterialApp| {
                     super::show(app, ui);
                 },
                 app,

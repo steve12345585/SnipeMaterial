@@ -9,7 +9,7 @@ use craft_ui::form::Field;
 use craft_ui::layout_components::Row;
 use craft_ui::text::{NumberField, TextField};
 use egui::Ui;
-use materialcraft_engine::core::Value;
+use snipematerial_engine::core::Value;
 
 use crate::i18n::tr;
 

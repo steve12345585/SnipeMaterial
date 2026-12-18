@@ -2,14 +2,14 @@
 
 > **Last reviewed:** 2026-11-05 · **Last updated:** 2026-11-05 · **Change:** evaluator and editor organization · **Target:** the professional node-based material workflow
 
-MaterialCraft is a Cargo workspace of small crates in strict layers (`cargo xtask layers` enforces
+SnipeMaterial is a Cargo workspace of small crates in strict layers (`cargo xtask layers` enforces
 them). Everything below the UI is plain Rust with no UI toolkit and builds for
 `wasm32-unknown-unknown`.
 
 ```text
 L0  core      document model: Package → Graph → Node / Connection / Frame / Comment / Pin / ExposedParameter;
               Value (float, vectors, int, bool, color, enum, text, curve, gradient, function graph)
-L0  image     the craft-texture crate from storytold/craft-libs: grayscale or RGBA f32 planes behind an
+L0  image     the craft-texture crate from steve12345585/snipe-libs: grayscale or RGBA f32 planes behind an
               Arc (free to share); repeat/clamp sampling, bilinear, box/bilinear resampling, sRGB, 8-bit display
 L0  geom      meshes, primitives (rounded cube, sphere, cylinder, plane, torus, material ball), BVH, camera
 L1  nodes     29 main-graph entries (NodeDefinition), 85 function operations, four pattern node kinds;
@@ -28,7 +28,7 @@ L3  render    the 3D view: BVH ray casts, the height output displacing a subdivi
 L4  automation MCP server (rmcp), JSON-lines RPC (stdio/TCP with token), bridge client, workspace sandbox
 L5  ui-egui   the egui shell: docking (craft-ui), graph editor, library, properties, 2D/3D views,
               dialogs, menus, control channel with synthetic input
-apps          materialcraft (desktop), materialcraft-cli, materialcraft-web
+apps          snipematerial (desktop), snipematerial-cli, snipematerial-web
 ```
 
 ## Cooking
@@ -86,7 +86,7 @@ Function instances resolve to bounded runtime call bodies before cooking. Each c
 its program and reuses separate evaluation storage, so source lookup and compilation never happen
 per pixel. Calls share the execution-step budget and are capped at eight levels, 4096 nodes per
 graph and 8192 nodes across expanded calls.
-SBS Function nodes store the source URI in their instance data; a `materialcraftInterface` cache
+SBS Function nodes store the source URI in their instance data; a `snipematerialInterface` cache
 preserves unconnected input pins when a source file is unavailable.
 
 Package folders are part of each graph's SBS identity. Exact paths take priority over leaf names;
@@ -104,7 +104,7 @@ The Explorer New submenu creates items immediately with numbered default names, 
 name conflicts in the destination folder. Rename remains an explicit context-menu action.
 
 `sbs://` resolves beneath `assets/sbs/`. Native installations can place that directory beside the
-executable or set `MATERIALCRAFT_SBS_DIR`; packaged and browser builds also embed the standard
+executable or set `SNIPEMATERIAL_SBS_DIR`; packaged and browser builds also embed the standard
 library. Alias paths cannot escape that root; saves outside the library retain the alias. The Function
 Library lists these source graphs and inserts references into Function and processor canvases.
 Library aliases are read-only save destinations; an edited library can be saved to a local path.
@@ -129,7 +129,7 @@ for releases to fail on an unavailable fallback. Without the optional input, bui
 a missing font produces a repairable resource and a load warning. A checkout with the Latin
 catalog is required (for example craft-fonts revision `c1db6d1a8ed772191241c3d185e2104be84d8691`).
 The [asset attribution](../ATTRIBUTION.md) credits the bundled `.sbs` packages, including nested
-materials, to the ArtCraft Team and the MaterialCraft contributors. It records the maintainer's
+materials, to the ArtCraft Team and the SnipeMaterial contributors. It records the maintainer's
 authorship confirmation for the collection and credits the accompanying resources separately.
 Bitmap/SVG references into another package import only the requested resource declarations,
 resolving asset paths beside that owner. These become local resource snapshots with distinct
@@ -156,9 +156,9 @@ that worker to finish; hidden tiles cannot accumulate queued work or workers. At
 finished previews retain GPU textures (about 5 MiB of pixels).
 
 Native Library previews also persist as PNGs in the platform cache folder selected by
-the existing `craft_update::Paths::per_user("materialcraft").cache`, under `previews/`: `%LOCALAPPDATA%` on
+the existing `craft_update::Paths::per_user("snipematerial").cache`, under `previews/`: `%LOCALAPPDATA%` on
 Windows, `$XDG_CACHE_HOME` or `~/.cache` on Linux/BSD, and `~/Library/Caches` on macOS.
-This follows the [Craft storage policy](https://github.com/storytold/craft-libs/blob/main/docs/settings-storage.md).
+This follows the [Craft storage policy](https://github.com/steve12345585/snipe-libs/blob/main/docs/settings-storage.md).
 The cache covers native nodes and SBS graphs. Edit → Preferences → Library preview cache stores
 the disk limit (default 64 MiB, 0 disables persistence) and maximum stored previews (default 4096).
 The supported ranges are 0–65536 MiB and 1–65536 previews. Settings apply immediately to running
@@ -182,8 +182,8 @@ the next launch, just like the in-memory library. Corrupt, oversized or unavaila
 are misses; failed or cancelled renders are never persisted. Concurrent writers use a
 nonblocking file lock to share the disk budget. The browser keeps previews in memory only.
 
-`MATERIALCRAFT_CACHE_DIR` overrides the app cache folder (`previews/` is appended); an empty
-value disables persistence. Scripted `MATERIALCRAFT_NO_PREFS` runs leave the user's cache
+`SNIPEMATERIAL_CACHE_DIR` overrides the app cache folder (`previews/` is appended); an empty
+value disables persistence. Scripted `SNIPEMATERIAL_NO_PREFS` runs leave the user's cache
 untouched unless that explicit override is provided. Headless UI harnesses keep persistence off.
 
 The local `sbs_library_build` example converts native XML without a model round trip, checking that
@@ -222,7 +222,7 @@ editor, default, limits, clamp and step before one undoable command creates the 
 Inheritance buttons show distinct icons for input, parent and absolute modes.
 
 The local `assets/sbs/functions.sbs` is converted from a user-supplied package with
-`cargo run -p materialcraft-formats --release --example standard_function_library -- <source.sbs> assets/sbs/functions.sbs`.
+`cargo run -p snipematerial-formats --release --example standard_function_library -- <source.sbs> assets/sbs/functions.sbs`.
 The converter preserves all 171 function bodies (2,334 nodes), folder paths, identifiers, inputs,
 defaults and internal references. It writes new interface-based descriptions, generates node
 positions and omits source parameter descriptions, annotations and icons. It rejects import warnings and functions that
@@ -236,21 +236,21 @@ Other imported format headers carry through subsequent saves. `updaterVersion` r
 workspace release that wrote the file.
 
 Every user-visible action is a `CommandSpec` (`engine/src/*_cmds.rs`): id, label, menu, shortcut,
-params doc, `enabled`, `run`. The UI calls them through `MaterialCraftApp::run`; the CLI, the JSON
+params doc, `enabled`, `run`. The UI calls them through `SnipeMaterialApp::run`; the CLI, the JSON
 control channel and MCP dispatch the same ids. `Session::edit` snapshots the package before running
 an edit and restores it on error; `edit_merged` folds repeated edits with the same key (a slider
 drag) into one undo step. See [control-protocol.md](control-protocol.md).
 
 ## The UI
 
-`MaterialCraftApp` owns the session and `UiState` (serde, persisted by eframe, readable and writable
+`SnipeMaterialApp` owns the session and `UiState` (serde, persisted by eframe, readable and writable
 through `ui.inspect` / `ui.set`). The dock (craft-ui) hosts eight panels around the protected graph
 panel. The graph editor lays nodes out in graph space, draws cards with thumbnails from the cook
 results (uploaded once per cache key), wires as cubic beziers between typed ports (hit-tested
 against the curve, so wires can be selected, deleted, swapped or split with a reroute dot), and turns
-gestures into commands only when they complete. See [wires-and-alpha.md](wires-and-alpha.md). The 3D view renders with `materialcraft-render`
+gestures into commands only when they complete. See [wires-and-alpha.md](wires-and-alpha.md). The 3D view renders with `snipematerial-render`
 on the CPU: half resolution while the camera moves, 2×2 supersampled when it rests. Its state is
-`materialcraft_geom::view::View3d` (L0), so the engine edits it through `view.3d` and the renderer
+`snipematerial_geom::view::View3d` (L0), so the engine edits it through `view.3d` and the renderer
 turns it into its settings (`Settings::for_view`) without either depending on the other. The
 grid, bounding box, light helpers and tangent space are lines the UI draws over the frame, cut
 where a ray from the camera meets the mesh first.
@@ -375,7 +375,7 @@ MIT OR Apache-2.0 `dds` decoder; GIF and ASCII/binary PGM use `image`. GIF loads
 DDS loads its first surface at the largest mip level. Each bitmap format has its own picker filter,
 and vector import offers SVG only. Both pickers include All formats, restricted to their supported
 extensions, and descriptive names with extension patterns. Open offers SBS XML Package and
-MaterialCraft Project plus All formats; Save As offers those two formats separately.
+SnipeMaterial Project plus All formats; Save As offers those two formats separately.
 
 The browser downloads `.mcraft` directly. SBS downloads use a transport ZIP containing the named
 SBS and its adjacent resources; extract it to work with the native files. Both forms can be opened

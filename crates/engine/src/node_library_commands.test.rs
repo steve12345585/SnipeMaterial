@@ -1,5 +1,5 @@
 use super::*;
-use materialcraft_core::{FunctionGraph, Graph, Package};
+use snipematerial_core::{FunctionGraph, Graph, Package};
 use std::sync::Arc;
 
 /// Build a small library with one reusable function and no filesystem dependencies.

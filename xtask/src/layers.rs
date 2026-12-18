@@ -10,12 +10,12 @@
 
 use serde_json::Value;
 
-/// Library crates by directory under `crates/` (package `materialcraft-<dir>`) and their layer.
+/// Library crates by directory under `crates/` (package `snipematerial-<dir>`) and their layer.
 pub const TABLE: &[(&str, u8)] =
     &[("core", 0), ("geom", 0), ("nodes", 1), ("eval", 2), ("formats", 2), ("engine", 3), ("render", 3), ("automation", 4), ("ui-egui", 5)];
 
 /// Binaries and build tooling on top of every layer: exempt from the rules.
-pub const EXEMPT: &[&str] = &["materialcraft", "materialcraft-cli", "materialcraft-web", "xtask"];
+pub const EXEMPT: &[&str] = &["snipematerial", "snipematerial-cli", "snipematerial-web", "xtask"];
 
 /// External UI toolkit / windowing crates (a trailing `*` is a prefix), allowed from L5 up.
 const UI_CRATES: &[&str] = &["egui", "egui_*", "egui-*", "eframe", "winit", "rfd"];
@@ -26,12 +26,12 @@ const GPU_CRATES: &[&str] = &["wgpu", "wgpu-*"];
 const GPU_ALLOWED: &[&str] = &["render", "ui-egui"];
 
 pub fn package(dir: &str) -> String {
-    format!("materialcraft-{dir}")
+    format!("snipematerial-{dir}")
 }
 
 /// The `crates/` directory of a layered package.
 fn dir_of(pkg: &str) -> Option<&str> {
-    pkg.strip_prefix("materialcraft-").filter(|d| TABLE.iter().any(|(t, _)| t == d))
+    pkg.strip_prefix("snipematerial-").filter(|d| TABLE.iter().any(|(t, _)| t == d))
 }
 
 fn layer(pkg: &str) -> Option<u8> {
@@ -148,12 +148,12 @@ mod tests {
     #[test]
     fn downward_graph_passes() {
         let g = [
-            c("materialcraft-core", &[("serde", Normal, false)]),
-            c("materialcraft-nodes", &[("materialcraft-core", Normal, true), ("materialcraft-geom", Normal, true)]),
-            c("materialcraft-engine", &[("materialcraft-eval", Normal, true), ("materialcraft-geom", Dev, true)]),
-            c("materialcraft-render", &[("materialcraft-nodes", Normal, true), ("wgpu", Normal, false)]),
-            c("materialcraft-ui-egui", &[("materialcraft-automation", Normal, true), ("egui", Normal, false), ("wgpu", Normal, false)]),
-            c("materialcraft", &[("eframe", Normal, false), ("materialcraft-ui-egui", Normal, true), ("winresource", Build, false)]),
+            c("snipematerial-core", &[("serde", Normal, false)]),
+            c("snipematerial-nodes", &[("snipematerial-core", Normal, true), ("snipematerial-geom", Normal, true)]),
+            c("snipematerial-engine", &[("snipematerial-eval", Normal, true), ("snipematerial-geom", Dev, true)]),
+            c("snipematerial-render", &[("snipematerial-nodes", Normal, true), ("wgpu", Normal, false)]),
+            c("snipematerial-ui-egui", &[("snipematerial-automation", Normal, true), ("egui", Normal, false), ("wgpu", Normal, false)]),
+            c("snipematerial", &[("eframe", Normal, false), ("snipematerial-ui-egui", Normal, true), ("winresource", Build, false)]),
         ];
 
         assert!(check(&g).is_empty(), "{:?}", check(&g));
@@ -161,48 +161,48 @@ mod tests {
 
     #[test]
     fn same_or_higher_layer_flagged() {
-        assert_eq!(check(&[c("materialcraft-core", &[("materialcraft-geom", Normal, true)])]).len(), 1);
-        assert_eq!(check(&[c("materialcraft-nodes", &[("materialcraft-eval", Dev, true)])]).len(), 1);
-        assert_eq!(check(&[c("materialcraft-eval", &[("materialcraft-formats", Build, true)])]).len(), 1);
-        assert_eq!(check(&[c("materialcraft-engine", &[("materialcraft", Normal, true)])]).len(), 1);
+        assert_eq!(check(&[c("snipematerial-core", &[("snipematerial-geom", Normal, true)])]).len(), 1);
+        assert_eq!(check(&[c("snipematerial-nodes", &[("snipematerial-eval", Dev, true)])]).len(), 1);
+        assert_eq!(check(&[c("snipematerial-eval", &[("snipematerial-formats", Build, true)])]).len(), 1);
+        assert_eq!(check(&[c("snipematerial-engine", &[("snipematerial", Normal, true)])]).len(), 1);
     }
 
     #[test]
     fn ui_only_from_ui_egui() {
         for dep in ["egui", "egui_extras", "egui-wgpu", "eframe", "winit", "rfd"] {
-            assert_eq!(check(&[c("materialcraft-automation", &[(dep, Normal, false)])]).len(), 1, "{dep}");
+            assert_eq!(check(&[c("snipematerial-automation", &[(dep, Normal, false)])]).len(), 1, "{dep}");
         }
-        assert!(check(&[c("materialcraft-automation", &[("eguilike", Normal, false)])]).is_empty());
+        assert!(check(&[c("snipematerial-automation", &[("eguilike", Normal, false)])]).is_empty());
     }
 
     #[test]
     fn wgpu_only_in_render_and_ui() {
-        assert_eq!(check(&[c("materialcraft-engine", &[("wgpu", Normal, false)])]).len(), 1);
-        assert_eq!(check(&[c("materialcraft-nodes", &[("wgpu-types", Normal, false)])]).len(), 1);
-        assert!(check(&[c("materialcraft-render", &[("wgpu", Normal, false)])]).is_empty());
+        assert_eq!(check(&[c("snipematerial-engine", &[("wgpu", Normal, false)])]).len(), 1);
+        assert_eq!(check(&[c("snipematerial-nodes", &[("wgpu-types", Normal, false)])]).len(), 1);
+        assert!(check(&[c("snipematerial-render", &[("wgpu", Normal, false)])]).is_empty());
     }
 
     #[test]
     fn unknown_crate_flagged_and_exempt_skipped() {
-        assert_eq!(check(&[c("materialcraft-mystery", &[])]).len(), 1);
-        assert!(check(&[c("xtask", &[("materialcraft-ui-egui", Normal, true)])]).is_empty());
-        assert!(check(&[c("materialcraft-core", &[("materialcraft-core", Dev, true)])]).is_empty());
+        assert_eq!(check(&[c("snipematerial-mystery", &[])]).len(), 1);
+        assert!(check(&[c("xtask", &[("snipematerial-ui-egui", Normal, true)])]).is_empty());
+        assert!(check(&[c("snipematerial-core", &[("snipematerial-core", Dev, true)])]).is_empty());
     }
 
     #[test]
     fn metadata_parsing() {
         let meta: Value = serde_json::from_str(
             r#"{"packages":[
-                {"name":"materialcraft-nodes","dependencies":[
-                    {"name":"materialcraft-core","kind":null,"path":"/x/crates/core"},
+                {"name":"snipematerial-nodes","dependencies":[
+                    {"name":"snipematerial-core","kind":null,"path":"/x/crates/core"},
                     {"name":"rayon","kind":null},
                     {"name":"proptest","kind":"dev"}]},
-                {"name":"materialcraft-core","dependencies":[]}
+                {"name":"snipematerial-core","dependencies":[]}
             ]}"#,
         )
         .unwrap();
         let g = from_metadata(&meta).unwrap();
-        let nodes = g.iter().find(|c| c.name == "materialcraft-nodes").unwrap();
+        let nodes = g.iter().find(|c| c.name == "snipematerial-nodes").unwrap();
         assert!(nodes.deps[0].workspace && !nodes.deps[1].workspace);
         assert_eq!(nodes.deps[2].kind, Dev);
         assert!(check(&g).is_empty());

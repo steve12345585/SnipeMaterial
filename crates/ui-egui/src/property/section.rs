@@ -18,6 +18,6 @@ fn shown(ui: &mut Ui, id: &str, title: &str, open: bool, mut body: impl FnMut(&m
     let _ = Section::new(title.to_owned())
         .strength(HeaderStrength::Band)
         .initially_open(open)
-        .remember(SaveKey::named(format!("materialcraft.properties.{id}")))
+        .remember(SaveKey::named(format!("snipematerial.properties.{id}")))
         .show(ui, |ui, _| body(ui));
 }

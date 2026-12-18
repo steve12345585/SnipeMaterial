@@ -1,7 +1,7 @@
 use super::{EvaluationContext, EvaluationState};
 use crate::{CookContext, CookResult};
 use craft_texture::{Image, Kind, Limits};
-use materialcraft_core::Value;
+use snipematerial_core::Value;
 use rayon::prelude::*;
 
 fn pixel(value: Value, gray: bool) -> Result<[f32; 4], String> {

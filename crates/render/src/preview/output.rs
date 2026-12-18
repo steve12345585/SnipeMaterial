@@ -1,4 +1,4 @@
-use materialcraft_geom::view::Shader;
+use snipematerial_geom::view::Shader;
 
 use super::Settings;
 

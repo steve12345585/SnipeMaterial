@@ -1,4 +1,4 @@
-use materialcraft_core::{Value, ValueType};
+use snipematerial_core::{Value, ValueType};
 
 use super::{EvaluationContext, FunctionScope};
 

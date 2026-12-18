@@ -4,7 +4,7 @@ use crate::ops;
 use crate::ops::BLEND_MODES;
 use crate::{CookContext, CookResult, NodeDefinition, node};
 use craft_texture::{Image, Kind};
-use materialcraft_core::OutputFormat;
+use snipematerial_core::OutputFormat;
 
 pub(super) fn definition() -> NodeDefinition {
     node("blend", "Blend", ATOMIC)
@@ -81,7 +81,7 @@ pub fn blend_with_opacity(context: &CookContext, dynamic_opacity: bool) -> CookR
     let color_blending = context.i("color_blending");
     let blend_alpha = context.b("alpha") && !foreground.is_gray();
     let clamp =
-        matches!(context.format, materialcraft_core::OutputFormat::U8 | materialcraft_core::OutputFormat::U16 | materialcraft_core::OutputFormat::Inherit);
+        matches!(context.format, snipematerial_core::OutputFormat::U8 | snipematerial_core::OutputFormat::U16 | snipematerial_core::OutputFormat::Inherit);
     Ok(vec![Image::generate(context.w, context.h, kind, |x, y| {
         let (x, y) = (x as i64, y as i64);
         let m = mask.as_ref().map_or(1.0, |m| m.get_gray(x, y, false));
@@ -99,7 +99,7 @@ pub fn blend_with_opacity(context: &CookContext, dynamic_opacity: bool) -> CookR
 mod tests {
     use super::*;
     use crate::resolve_params;
-    use materialcraft_core::{OutputFormat, Value};
+    use snipematerial_core::{OutputFormat, Value};
     use std::collections::BTreeMap;
 
     #[test]

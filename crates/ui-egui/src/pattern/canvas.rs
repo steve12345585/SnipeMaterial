@@ -4,7 +4,7 @@
 use super::PatternEditor;
 use super::kind::FxMapKind;
 use super::pattern_editor::{PatternWire, wires};
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::graph::annotations;
 use crate::graph::{LibraryDrag, PortHit, wire_id};
 use crate::i18n::tr;
@@ -18,9 +18,9 @@ use craft_ui::contract::{Bind, CollectionEvent, DropAt, DropKind, DropPayload, D
 use craft_ui::graph::{AnnotationEvent, AnnotationRect, Node, NodeEvent, NodeGraph, NodeId, NodeKind, PortLabels, PortRef, PortSide, Wire, wire_controls};
 use craft_ui::runtime::env::with_env;
 use egui::{Pos2, Rect, Ui, Vec2, pos2, vec2};
-use materialcraft_engine::PatternEdit;
-use materialcraft_engine::core::NodeId as GraphNodeId;
-use materialcraft_engine::nodes::PortKind;
+use snipematerial_engine::PatternEdit;
+use snipematerial_engine::core::NodeId as GraphNodeId;
+use snipematerial_engine::nodes::PortKind;
 use serde_json::json;
 
 /// How far above a frame a fit reaches, so the frame's title shows.
@@ -56,7 +56,7 @@ fn given_selection(selection: &[u32], ids: &[u32]) -> Selection<NodeId> {
 /// drag start and a release once, in the pass that took that input, the given node selection is rebuilt from
 /// `editor.selection` each pass, and the queued view commands are taken, so a second pass in a frame applies nothing
 /// again.
-pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui) {
+pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let Some(mut editor) = app.pattern_editor.take() else { return };
 
     if let Some(graph) = editor.current(app) {
@@ -68,7 +68,7 @@ pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui) {
     app.pattern_editor = Some(editor);
 }
 
-fn canvas(app: &mut MaterialCraftApp, editor: &mut PatternEditor, ui: &mut Ui) {
+fn canvas(app: &mut SnipeMaterialApp, editor: &mut PatternEditor, ui: &mut Ui) {
     if editor.current(app).is_none() {
         return;
     }
@@ -117,7 +117,7 @@ fn canvas(app: &mut MaterialCraftApp, editor: &mut PatternEditor, ui: &mut Ui) {
             if let Some(by) = moving
                 && editor.selection.contains(&node.id)
             {
-                pos = materialcraft_engine::graph_grid::translate(pos, by.into(), app.session.snap_grid(snap));
+                pos = snipematerial_engine::graph_grid::translate(pos, by.into(), app.session.snap_grid(snap));
             }
             let rect = kind.rect(pos);
             match &carried {
@@ -266,7 +266,7 @@ fn canvas(app: &mut MaterialCraftApp, editor: &mut PatternEditor, ui: &mut Ui) {
 
 /// A node move: the update previews the offset, the commit moves the selection by it; a press with no drag moves
 /// nothing, as the offset stays under half a unit.
-fn moved(app: &mut MaterialCraftApp, editor: &mut PatternEditor, edit: &EditEvent<Vec2>, snap: bool) {
+fn moved(app: &mut SnipeMaterialApp, editor: &mut PatternEditor, edit: &EditEvent<Vec2>, snap: bool) {
     match edit {
         EditEvent::Update { value, .. } => app.graph.node_move = Some(*value),
         EditEvent::Commit { after: by, .. } | EditEvent::Set { after: by, .. } => {
@@ -282,7 +282,7 @@ fn moved(app: &mut MaterialCraftApp, editor: &mut PatternEditor, edit: &EditEven
 
 /// A library entry dropped at graph point `at`: the new node is selected, unless the entry is an annotation, which
 /// holds the selection alone.
-fn dropped(app: &mut MaterialCraftApp, editor: &mut PatternEditor, payload: &DropPayload, at: Pos2, snap: bool) {
+fn dropped(app: &mut SnipeMaterialApp, editor: &mut PatternEditor, payload: &DropPayload, at: Pos2, snap: bool) {
     let Some(entry) = payload.get::<LibraryDrag>() else { return };
     let Some(result) = app.run("library.add", json!({"entry": entry.0, "at": [at.x, at.y], "snapToGrid": snap})) else { return };
     let new_id = result.get("result").and_then(|result| result.get("id")).and_then(serde_json::Value::as_u64).and_then(|id| u32::try_from(id).ok());
@@ -292,7 +292,7 @@ fn dropped(app: &mut MaterialCraftApp, editor: &mut PatternEditor, payload: &Dro
 
 /// Stores what the pass drew, in screen points, for `ui.inspect` and scripted input.
 fn publish(
-    app: &mut MaterialCraftApp,
+    app: &mut SnipeMaterialApp,
     positions: &std::collections::HashMap<u32, usize>,
     kinds: &[FxMapKind],
     ids: &[u32],

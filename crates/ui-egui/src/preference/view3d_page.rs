@@ -3,7 +3,7 @@
 use craft_ui::contract::Entry;
 use craft_ui::patterns::preferences::{GroupSpec, PageSpec, PrefValue, RowKind, RowSpec};
 use egui::Ui;
-use materialcraft_engine::geom::view::Background;
+use snipematerial_engine::geom::view::Background;
 
 use super::preferences_page::{VIEW3D, VIEW3D_TITLE};
 use super::{edit_view, slider};
@@ -73,7 +73,7 @@ pub(super) fn custom_row(prefs: &mut Prefs, ui: &mut Ui, key: &str) -> bool {
 pub(super) fn reset(prefs: &mut Prefs, defaults: &Prefs) {
     prefs.camera = defaults.camera;
     if let Some(view) = &mut prefs.default_view3d {
-        let built_in = materialcraft_engine::View3d::default();
+        let built_in = snipematerial_engine::View3d::default();
         view.background = built_in.background;
         view.samples = built_in.samples;
     }

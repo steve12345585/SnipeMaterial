@@ -4,7 +4,7 @@ use super::node_colors::NodeColors;
 use super::node_kind::MaterialKind;
 use super::search::SearchEditor;
 use super::{LibraryDrag, PortHit, WireRef, wire_id};
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::commands::GRAPH_SCOPE;
 use crate::explorer::ExplorerTarget;
 use crate::graph_drag_payload::GraphDragPayload;
@@ -24,12 +24,12 @@ use craft_ui::runtime::env::{Env, with_env};
 use craft_ui::style::{DataColor, StyleCx, TypeRole, rgba_color};
 use egui::{Pos2, Rect, Ui, pos2, vec2};
 use egui_phosphor::regular as icon;
-use materialcraft_engine::core::NodeId;
-use materialcraft_engine::nodes::PortKind;
+use snipematerial_engine::core::NodeId;
+use snipematerial_engine::nodes::PortKind;
 use std::collections::HashMap;
 
 /// The graph panel: toolbar row and canvas
-pub fn show(app: &mut MaterialCraftApp, ui: &mut Ui) {
+pub fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     if ui.rect_contains_pointer(ui.available_rect_before_wrap()) && ui.input(|input| input.pointer.primary_pressed() || input.pointer.secondary_pressed()) {
         app.inspected_graph = None;
         app.inspected_folder = None;
@@ -106,20 +106,20 @@ struct NodeList {
 }
 
 /// The material graph's nodes and wires for this pass, or nothing when no graph is open.
-fn node_list(app: &MaterialCraftApp, ctx: &egui::Context, layers: &AnnotationLayers) -> Option<NodeList> {
+fn node_list(app: &SnipeMaterialApp, ctx: &egui::Context, layers: &AnnotationLayers) -> Option<NodeList> {
     let graph = app.session.graph().ok()?;
-    let index = materialcraft_engine::core::GraphIndex::new(graph);
+    let index = snipematerial_engine::core::GraphIndex::new(graph);
     let carried = layers.carried();
     let mut list = NodeList::default();
     let mut bounds = Rect::NOTHING;
     for node in &graph.nodes {
-        let (ins, outs) = materialcraft_engine::eval::ports_with_connections(&app.session.pkg, node, index.incoming(node.id).iter().copied());
+        let (ins, outs) = snipematerial_engine::eval::ports_with_connections(&app.session.pkg, node, index.incoming(node.id).iter().copied());
         let ports = ins.iter().map(|port| (port.id.clone(), port.label.clone(), port.kind, false));
         let ports: Vec<PortInfo> = ports.chain(outs.iter().map(|port| (port.id.clone(), port.label.clone(), port.kind, true))).collect();
         let kind = MaterialKind::new(app, ctx, node, ins, outs);
         let mut pos = node.pos;
         if let Some(by) = app.graph.node_move.filter(|by| by.length() > 0.5 && app.session.selection.contains(&node.id)) {
-            pos = materialcraft_engine::graph_grid::translate(pos, by.into(), app.session.snap_grid(app.ui.prefs.snap_to_grid));
+            pos = snipematerial_engine::graph_grid::translate(pos, by.into(), app.session.snap_grid(app.ui.prefs.snap_to_grid));
         }
         let mut rect = kind.rect(pos);
         if let Some((_, by)) = carried.filter(|(contents, _)| contents.nodes.contains(&node.id)) {
@@ -184,7 +184,7 @@ fn to_screen(view: &CanvasView, at: Pos2) -> Pos2 {
 /// draws the nodes, wires and annotations and reports the gestures, which `canvas_events` maps onto commands. The
 /// body runs twice when the canvas measures first; only the run with a canvas space (the real one) returns the
 /// graph's response, so the events, the publish and the queue drop happen once per pass.
-fn canvas(app: &mut MaterialCraftApp, ui: &mut Ui) {
+fn canvas(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     if app.ui.frame_all || app.graph.framed_graph != Some(app.session.graph) {
         app.ui.frame_all = false;
         app.graph.framed_graph = Some(app.session.graph);
@@ -306,7 +306,7 @@ fn canvas(app: &mut MaterialCraftApp, ui: &mut Ui) {
 
 /// Stores what the canvas showed this pass in screen points, for `ui.inspect`, scripted input and the event mapping:
 /// the node cards, each node's ports in its kind's order, the wires' control points and the annotations' rects.
-fn publish(app: &mut MaterialCraftApp, list: &NodeList, view: &CanvasView, annotation_rects: &[AnnotationRect]) {
+fn publish(app: &mut SnipeMaterialApp, list: &NodeList, view: &CanvasView, annotation_rects: &[AnnotationRect]) {
     let screen_rect = |rect: &Rect| Rect::from_two_pos(to_screen(view, rect.min), to_screen(view, rect.max));
     let rects = list.ids.iter().zip(&list.positions).map(|(id, rect)| (*id, screen_rect(rect))).collect();
     let mut ports = Vec::new();
@@ -334,7 +334,7 @@ fn publish(app: &mut MaterialCraftApp, list: &NodeList, view: &CanvasView, annot
 
 /// The failed and missing node counts at the canvas's bottom end corner, failures lowest; captions over the view,
 /// which sense nothing, so every press stays the canvas's.
-fn footer(app: &MaterialCraftApp, ui: &mut Ui, rect: Rect) {
+fn footer(app: &SnipeMaterialApp, ui: &mut Ui, rect: Rect) {
     let (failed, placeholders) = app.session.cook_failures();
     if failed.is_empty() && placeholders == 0 {
         return;

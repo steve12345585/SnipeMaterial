@@ -1,6 +1,6 @@
 use super::{input::input_editor, section};
 use crate::edit_commit;
-use crate::{MaterialCraftApp, i18n::tr};
+use crate::{SnipeMaterialApp, i18n::tr};
 use craft_behavior::{EditEvent, IconId, Selection};
 use craft_ui::buttons::IconButton;
 use craft_ui::contract::{
@@ -15,8 +15,8 @@ use craft_ui::primitives::IconSpec;
 use craft_ui::style::TypeRole;
 use craft_ui::text::TextField;
 use egui::Ui;
-use materialcraft_engine::GraphTarget;
-use materialcraft_engine::core::{ExposedParameter, Graph, MAX_SIZE_LOG2, MIN_SIZE_LOG2, NodeId, OutputFormat, ParameterInheritance, Value};
+use snipematerial_engine::GraphTarget;
+use snipematerial_engine::core::{ExposedParameter, Graph, MAX_SIZE_LOG2, MIN_SIZE_LOG2, NodeId, OutputFormat, ParameterInheritance, Value};
 use serde_json::{Value as JsonValue, json};
 
 /// The command parameters for `target`: every graph command carries the document and graph it edits.
@@ -61,11 +61,11 @@ impl Snapshot {
             .map(|node| {
                 let usage = node.params.get("usage").and_then(Value::as_i32).unwrap_or(0) as u32;
                 let label =
-                    format!("{} | {}", materialcraft_engine::core::ComponentUsage::from_index(usage).label, materialcraft_engine::eval::identifier(node));
+                    format!("{} | {}", snipematerial_engine::core::ComponentUsage::from_index(usage).label, snipematerial_engine::eval::identifier(node));
                 (node.id, label)
             })
             .collect();
-        let images = materialcraft_engine::material_cmds::image_inputs(graph)
+        let images = snipematerial_engine::material_cmds::image_inputs(graph)
             .iter()
             .map(|input| (input.identifier.clone(), graph.input_images.get(&input.identifier).cloned()))
             .collect();
@@ -84,7 +84,7 @@ impl Snapshot {
 
 /// The inspector of a graph: attributes, and for a material graph its base parameters, and for the active one its
 /// inputs, input previews and outputs.
-pub(super) fn show(app: &mut MaterialCraftApp, ui: &mut Ui, target: GraphTarget) {
+pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, target: GraphTarget) {
     super::graph_attributes::show(app, ui, target);
     let Ok(graph) = target.get(&app.session) else {
         let _ = Text::new(tr("No graph is open")).show(ui);
@@ -163,7 +163,7 @@ pub(super) fn show(app: &mut MaterialCraftApp, ui: &mut Ui, target: GraphTarget)
 }
 
 /// Width, height, output format and random seed.
-fn base_parameters(app: &mut MaterialCraftApp, ui: &mut Ui, target: GraphTarget, graph: &Snapshot) {
+fn base_parameters(app: &mut SnipeMaterialApp, ui: &mut Ui, target: GraphTarget, graph: &Snapshot) {
     let size = graph.size;
     let seed = graph.seed;
     let formats = [(OutputFormat::U8, "u8"), (OutputFormat::U16, "u16"), (OutputFormat::F16, "f16"), (OutputFormat::F32, "f32")];
@@ -205,7 +205,7 @@ fn base_parameters(app: &mut MaterialCraftApp, ui: &mut Ui, target: GraphTarget,
 }
 
 /// Preview images of the graph's input nodes: a bitmap resource, or (desktop) an image file such as a mesh map baked in TextureCraft
-fn input_previews(app: &mut MaterialCraftApp, ui: &mut Ui, target: GraphTarget, graph: &Snapshot) {
+fn input_previews(app: &mut SnipeMaterialApp, ui: &mut Ui, target: GraphTarget, graph: &Snapshot) {
     if graph.images.is_empty() {
         return;
     }
@@ -227,7 +227,7 @@ fn input_previews(app: &mut MaterialCraftApp, ui: &mut Ui, target: GraphTarget, 
                     }
                     #[cfg(not(target_arch = "wasm32"))]
                     if IconButton::new(IconId::new("folder_open")).label(tr("Pick an image file (a mesh map baked in TextureCraft)")).show(ui).clicked() {
-                        let request = craft_host::PickRequest::open("import").filter("Images", materialcraft_engine::formats::IMAGE_EXTENSIONS);
+                        let request = craft_host::PickRequest::open("import").filter("Images", snipematerial_engine::formats::IMAGE_EXTENSIONS);
                         let then = crate::native_dialogs::Then::BindInput(json!({"identifier": id}), crate::native_dialogs::GraphRef::active(app));
                         crate::native_dialogs::ask(app, request, then);
                     }
@@ -238,7 +238,7 @@ fn input_previews(app: &mut MaterialCraftApp, ui: &mut Ui, target: GraphTarget, 
 }
 
 /// Presets: apply one, save the current inputs under a name, delete one
-fn presets_bar(app: &mut MaterialCraftApp, ui: &mut Ui, target: GraphTarget, graph: &Snapshot) {
+fn presets_bar(app: &mut SnipeMaterialApp, ui: &mut Ui, target: GraphTarget, graph: &Snapshot) {
     let entries: Vec<Entry<Option<usize>>> = graph.presets.iter().enumerate().map(|(index, name)| Entry::new(Some(index), name.clone())).collect();
     Row::new().show(ui, |ui, _| {
         let placeholder = if entries.is_empty() { tr("No presets yet") } else { tr("Presets") };

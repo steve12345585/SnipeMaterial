@@ -1,5 +1,5 @@
-use materialcraft_core::Value;
-use materialcraft_formats::sbs::{read_sbs, write_sbs};
+use snipematerial_core::Value;
+use snipematerial_formats::sbs::{read_sbs, write_sbs};
 
 fn package() -> String {
     let node = |uid, dependency| {

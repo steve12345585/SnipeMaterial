@@ -1,10 +1,10 @@
 #![forbid(unsafe_code)]
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
-//! MaterialCraft automation: the headless session ([`Headless`]), the MCP server
-//! ([`MaterialCraftMcp`]), the JSON-lines server ([`rpc`]) and the client of the app's control
+//! SnipeMaterial automation: the headless session ([`Headless`]), the MCP server
+//! ([`SnipeMaterialMcp`]), the JSON-lines server ([`rpc`]) and the client of the app's control
 //! channel ([`BridgeClient`]). [`agents`] and [`live`]: agents in the open window through the
-//! ArtCraft Launcher's switch; plain `materialcraft-cli mcp` finds the window by itself.
+//! ArtCraft Launcher's switch; plain `snipematerial-cli mcp` finds the window by itself.
 
 pub mod agents;
 pub mod bridge;
@@ -24,7 +24,7 @@ pub use filesystem::Filesystem;
 pub use headless::Headless;
 pub use render_options::RenderOptions;
 pub use rendered::Rendered;
-pub use server::{Backend, MaterialCraftMcp};
+pub use server::{Backend, SnipeMaterialMcp};
 pub use workspace::AuthorizedWorkspace;
 
 mod automation_error;

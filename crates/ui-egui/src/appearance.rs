@@ -19,14 +19,14 @@ fn theme(id: &str) -> ThemeId {
     ThemeId::parse(id).unwrap_or_else(|_| ThemeId::suite_default())
 }
 
-/// MaterialCraft's own metrics: 0.4.1's library tile pictures (68) in every density; the bars, headers, menu rows
+/// SnipeMaterial's own metrics: 0.4.1's library tile pictures (68) in every density; the bars, headers, menu rows
 /// and dialogs keep the suite's sizes, as in PhotoCraft. Built once, so the root keeps one identity for the token cache.
 fn app_sizes() -> &'static Arc<AppSizes> {
     static SIZES: LazyLock<Arc<AppSizes>> = LazyLock::new(|| Arc::new(AppSizes::parse_or_default(include_bytes!("sizes.json"))));
     &SIZES
 }
 
-/// What MaterialCraft shows where the suite has chosen nothing: the ArtCraft theme in both slots, dark, compact.
+/// What SnipeMaterial shows where the suite has chosen nothing: the ArtCraft theme in both slots, dark, compact.
 pub(crate) fn app_defaults() -> AppDefaults {
     AppDefaults {
         theme: ThemePair::same(theme(ARTCRAFT)),
@@ -105,14 +105,14 @@ mod light_tests {
     use egui_kittest::Harness;
     use egui_kittest::kittest::Queryable;
 
-    use crate::{MaterialCraftApp, UiState};
+    use crate::{SnipeMaterialApp, UiState};
 
     /// Switched to the light level while running, the Explorer's empty area paints light, not the dark it had.
     #[test]
     fn the_explorer_turns_light_with_the_light_level() {
-        let app = MaterialCraftApp::headless(materialcraft_engine::sample_session(), UiState::default());
+        let app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), UiState::default());
         let mut harness = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).wgpu().build_eframe(|cc| {
-            MaterialCraftApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
+            SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
             app
         });
         harness.run_steps(4);
@@ -128,7 +128,7 @@ mod light_tests {
     }
 }
 
-/// Guards the suite look (review on #347): MaterialCraft takes the suite's default theme and bar, header and menu
+/// Guards the suite look (review on #347): SnipeMaterial takes the suite's default theme and bar, header and menu
 /// sizes as PhotoCraft does, and lays its own teal over it, which the suite theme does not carry.
 #[cfg(test)]
 mod suite_look_tests {

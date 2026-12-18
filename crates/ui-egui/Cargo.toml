@@ -1,6 +1,6 @@
 [package]
-name = "materialcraft-ui-egui"
-description = "MaterialCraft's egui shell: docks, graph editor, library, 2D and 3D views, properties"
+name = "snipematerial-ui-egui"
+description = "SnipeMaterial's egui shell: docks, graph editor, library, 2D and 3D views, properties"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,8 +9,8 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-materialcraft-engine = { workspace = true }
-materialcraft-render = { workspace = true }
+snipematerial-engine = { workspace = true }
+snipematerial-render = { workspace = true }
 # egui's default fonts: on desktop from egui; the web build uses craft-ui's deflated copies (`theme::font_definitions`).
 eframe = { workspace = true, features = ["wgpu", "persistence"] }
 egui = { workspace = true }
@@ -58,7 +58,7 @@ craft-dialogs = { workspace = true, features = ["ui"] }
 # the window runs agent requests with. The web build has no control server.
 craft-automation = { workspace = true, features = ["ui", "agents"] }
 craft-control = { workspace = true, features = ["agents"] }
-materialcraft-automation = { workspace = true }
+snipematerial-automation = { workspace = true }
 
 # Browser file I/O (web_files.rs): async pickers and Blob downloads.
 [target.'cfg(target_arch = "wasm32")'.dependencies]

@@ -1,6 +1,6 @@
 use super::*;
 use crate::state::UiState;
-use materialcraft_engine::sample_session;
+use snipematerial_engine::sample_session;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -10,7 +10,7 @@ use std::rc::Rc;
 fn leaving_runs_the_exit_hook_once() {
     let runs = Rc::new(Cell::new(0));
     let counted = runs.clone();
-    let mut app = MaterialCraftApp::headless(sample_session(), UiState::default());
+    let mut app = SnipeMaterialApp::headless(sample_session(), UiState::default());
     app.at_exit = Some(Box::new(move || counted.set(counted.get() + 1)));
     eframe::App::on_exit(&mut app);
     assert_eq!(runs.get(), 1);

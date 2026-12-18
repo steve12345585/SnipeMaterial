@@ -1,4 +1,4 @@
-use materialcraft_engine::{
+use snipematerial_engine::{
     Session,
     core::{FunctionGraph, NodeId, Value},
     execute, formats, new_session,

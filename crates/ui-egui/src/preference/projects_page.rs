@@ -6,7 +6,7 @@ use craft_ui::display::{Shade, Text};
 use craft_ui::patterns::preferences::{GroupSpec, PageSpec, PrefValue, RowKind, RowSpec};
 use craft_ui::style::TypeRole;
 use egui::Ui;
-use materialcraft_engine::view_cmds::ENVIRONMENTS;
+use snipematerial_engine::view_cmds::ENVIRONMENTS;
 
 use super::edit_view;
 use super::preferences_page::{PROJECTS, PROJECTS_TITLE};

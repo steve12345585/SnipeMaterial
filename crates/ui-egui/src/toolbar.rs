@@ -6,7 +6,7 @@ use craft_ui::contract::{BodyCx, Show as _, ShowContainer as _};
 use craft_ui::display::{Shade, Spinner, Text};
 use egui::Ui;
 
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::i18n::tr;
 
 /// The toolbar's commands in their groups: each group is one strip, and the bar's gap parts the strips.
@@ -16,7 +16,7 @@ const GROUPS: [&[&str]; 3] = [&["ui.newGraph", "file.open", "file.save"], &["edi
 /// name and icon).
 /// Each button's icon, tooltip and enabled state come from its command, so a dialog that blocks a command disables
 /// its button.
-pub fn main_toolbar(_app: &mut MaterialCraftApp, ui: &mut Ui, _cx: &mut BodyCx<'_>) {
+pub fn main_toolbar(_app: &mut SnipeMaterialApp, ui: &mut Ui, _cx: &mut BodyCx<'_>) {
     Bar::new(tr("Main toolbar"), BarKind::Tool).show(ui, |ui, _| {
         for group in GROUPS {
             BarItems::new(group.iter().map(|&command| BarItem::new(command)).collect()).show(ui);
@@ -26,7 +26,7 @@ pub fn main_toolbar(_app: &mut MaterialCraftApp, ui: &mut Ui, _cx: &mut BodyCx<'
 
 /// The body of the shell's status slot: the engine state or the last status message, and the engine readout at the
 /// end.
-pub fn status_bar(app: &mut MaterialCraftApp, ui: &mut Ui, _cx: &mut BodyCx<'_>) {
+pub fn status_bar(app: &mut SnipeMaterialApp, ui: &mut Ui, _cx: &mut BodyCx<'_>) {
     let busy = !app.cooker.suspended && app.cooker.busy();
     let message = if app.cooker.suspended {
         StatusMessage::new(tr("Engine suspended: choose Suspend engine in the Tools menu again (Shift+Escape) to resume")).tone(Tone::Warn)
@@ -49,7 +49,7 @@ pub fn status_bar(app: &mut MaterialCraftApp, ui: &mut Ui, _cx: &mut BodyCx<'_>)
 }
 
 /// Engine threads, last compute time, preview size, cache size and version, in one line.
-fn readout(app: &MaterialCraftApp) -> String {
+fn readout(app: &SnipeMaterialApp) -> String {
     let cache = app.session.cache.lock().map(|c| c.bytes()).unwrap_or(0);
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
     let preview = app.session.preview_size.map_or_else(|| tr("full size").to_string(), |p| format!("{p} px"));
@@ -63,7 +63,7 @@ fn readout(app: &MaterialCraftApp) -> String {
         tr("Cache"),
         cache >> 20,
         tr("Version"),
-        materialcraft_engine::VERSION,
+        snipematerial_engine::VERSION,
     )
 }
 
@@ -73,14 +73,14 @@ mod tests {
     use egui_kittest::Harness;
     use egui_kittest::kittest::{By, NodeT, Queryable};
 
-    use crate::{MaterialCraftApp, state::UiState};
+    use crate::{SnipeMaterialApp, state::UiState};
 
-    fn harness(block: impl FnOnce(&mut MaterialCraftApp)) -> Harness<'static, MaterialCraftApp> {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::sample_session(), UiState::default());
+    fn harness(block: impl FnOnce(&mut SnipeMaterialApp)) -> Harness<'static, SnipeMaterialApp> {
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), UiState::default());
         app.ui.windows.home = false;
         block(&mut app);
         let mut harness = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |cc| {
-            MaterialCraftApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
+            SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
             app
         });
         harness.run_steps(3);
@@ -88,7 +88,7 @@ mod tests {
     }
 
     /// Whether the toolbar's button for `command`, found by the command's label, is disabled.
-    fn off(harness: &Harness<'static, MaterialCraftApp>, command: &str) -> bool {
+    fn off(harness: &Harness<'static, SnipeMaterialApp>, command: &str) -> bool {
         let label = craft_ui::runtime::commands::resolve(&harness.ctx, command).label.clone();
         let bar = harness.get(By::new().role(Role::Toolbar).label(super::tr("Main toolbar")));
         bar.get(By::new().role(Role::Button).label(&label)).accesskit_node().is_disabled()

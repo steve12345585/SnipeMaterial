@@ -49,7 +49,7 @@ use craft_ui::shell::WindowDialogs;
 use egui::{Pos2, ViewportId, pos2, vec2};
 use serde_json::{Map, Value, json};
 
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 
 /// Why `ui.screenshot {path}` is refused: the desktop app takes no automation root, so it has no folder it may
 /// write a capture to; captures come back inline.
@@ -72,7 +72,7 @@ fn err(e: impl std::fmt::Display) -> Value {
 /// The logic phase of the control channel: collects finished screenshots and runs every request the channel
 /// holds. The logic phase runs once per frame, before its passes, so a frame that runs a second pass takes no
 /// request twice.
-pub fn poll(app: &mut MaterialCraftApp, ctx: &egui::Context) {
+pub fn poll(app: &mut SnipeMaterialApp, ctx: &egui::Context) {
     let host = WindowHost::of(ctx);
     let settle = screenshot::settle_ms(ctx.global_style().animation_time);
     let mut ran = false;
@@ -100,7 +100,7 @@ pub fn poll(app: &mut MaterialCraftApp, ctx: &egui::Context) {
 /// issues the captures that are due, and answers the input waiters whose input the pass consumed. A pass egui runs
 /// again counts nothing toward settling, as its picture never shows; the input waiters are polled on every pass,
 /// as the framework reads which pass consumed the input from the host.
-pub(crate) fn ui_pass(app: &mut MaterialCraftApp, ctx: &egui::Context) {
+pub(crate) fn ui_pass(app: &mut SnipeMaterialApp, ctx: &egui::Context) {
     let host = WindowHost::of(ctx);
     if let Some(channel) = app.control.as_mut() {
         channel_pass(channel, ctx, &host);
@@ -128,7 +128,7 @@ fn channel_pass(channel: &mut craft_automation::ControlChannel, ctx: &egui::Cont
 /// The agent link's requests of this frame, each run under the agent folders' rules ([`dispatch_agent`]); whether
 /// any ran.
 #[cfg(not(target_arch = "wasm32"))]
-fn poll_agents(app: &mut MaterialCraftApp, ctx: &egui::Context, host: &WindowHost, settle: f64) -> bool {
+fn poll_agents(app: &mut SnipeMaterialApp, ctx: &egui::Context, host: &WindowHost, settle: f64) -> bool {
     let Some(agents) = app.agents.as_mut() else { return false };
     agents.sync(ctx);
     // Without a scope nothing an agent sends may run.
@@ -149,17 +149,17 @@ fn poll_agents(app: &mut MaterialCraftApp, ctx: &egui::Context, host: &WindowHos
 }
 
 #[cfg(target_arch = "wasm32")]
-fn poll_agents(_: &mut MaterialCraftApp, _: &egui::Context, _: &WindowHost, _: f64) -> bool {
+fn poll_agents(_: &mut SnipeMaterialApp, _: &egui::Context, _: &WindowHost, _: f64) -> bool {
     false
 }
 
 /// An agent's request through the agent link: the agent folders' file tools and the window's methods, with what could
 /// reach files outside the agent folders refused ([`handle_agent`]). The input it queues runs as agent-driven
-/// ([`MaterialCraftApp::agent_driven`]) until it has all run, and its window captures are fitted to what the agent
+/// ([`SnipeMaterialApp::agent_driven`]) until it has all run, and its window captures are fitted to what the agent
 /// link's server sends.
 #[cfg(not(target_arch = "wasm32"))]
 fn dispatch_agent(
-    app: &mut MaterialCraftApp,
+    app: &mut SnipeMaterialApp,
     ctx: &egui::Context,
     host: &WindowHost,
     request: &mut craft_automation::ControlRequest,
@@ -196,10 +196,10 @@ fn fitted_replies(reply: std::sync::mpsc::Sender<Value>) -> std::sync::mpsc::Sen
     fitted
 }
 
-/// An inline PNG reply (`result.base64`, `width`, `height`) downscaled to [`materialcraft_automation::budgets::MAX_PNG_SIDE`].
+/// An inline PNG reply (`result.base64`, `width`, `height`) downscaled to [`snipematerial_automation::budgets::MAX_PNG_SIDE`].
 #[cfg(not(target_arch = "wasm32"))]
 fn fit_capture(mut answer: Value) -> Value {
-    use materialcraft_automation::budgets::{MAX_PNG_SIDE, fit_png};
+    use snipematerial_automation::budgets::{MAX_PNG_SIDE, fit_png};
     let Some(png) = answer.pointer("/result/base64").and_then(Value::as_str).and_then(|b| base64::engine::general_purpose::STANDARD.decode(b).ok()) else {
         return answer;
     };
@@ -240,12 +240,12 @@ const NAMES_FILES: [&str; 3] = ["recent", "export", "exportDraft"];
 /// What only an agent's request has, or is refused: the agent folders, the file tools, and the refusals of what could
 /// reach files outside the agent folders. `None` for a request the window's methods take as they take the person's.
 #[cfg(not(target_arch = "wasm32"))]
-fn agent_only(app: &mut MaterialCraftApp, method: &str, params: &Value, scope: &crate::agents::AgentScope) -> Option<Value> {
+fn agent_only(app: &mut SnipeMaterialApp, method: &str, params: &Value, scope: &crate::agents::AgentScope) -> Option<Value> {
     let id = params.get("id").and_then(Value::as_str).unwrap_or_default();
     let refused = match method {
-        materialcraft_automation::agents::FOLDERS_METHOD => return Some(ok(materialcraft_automation::agents::folders_answer(&scope.folders))),
+        snipematerial_automation::agents::FOLDERS_METHOD => return Some(ok(snipematerial_automation::agents::folders_answer(&scope.folders))),
         m if AGENT_FILE_METHODS.contains(&m) => return Some(agent_files(app, m, params, scope).map_or_else(err, ok)),
-        "command.run" => materialcraft_automation::workspace::authorize_command(id, params.get("params").unwrap_or(&Value::Null)).err().map(|e| e.to_string()),
+        "command.run" => snipematerial_automation::workspace::authorize_command(id, params.get("params").unwrap_or(&Value::Null)).err().map(|e| e.to_string()),
         "ui.menu.invoke" if WRITES_OWN_FILE.contains(&id) => Some(format!(
             "`{id}` writes a package's own file, which may be outside the agent folders: use package_save with a path relative to the write folder (agent_folders)"
         )),
@@ -260,7 +260,7 @@ fn agent_only(app: &mut MaterialCraftApp, method: &str, params: &Value, scope: &
 /// An agent's request to the app's methods: what [`agent_only`] answers, else [`handle`] run as agent-driven. The
 /// input methods and window captures go through the agent link's channel instead ([`dispatch_agent`]).
 #[cfg(not(target_arch = "wasm32"))]
-pub fn handle_agent(app: &mut MaterialCraftApp, ctx: &egui::Context, method: &str, params: &Value, scope: &crate::agents::AgentScope) -> Value {
+pub fn handle_agent(app: &mut SnipeMaterialApp, ctx: &egui::Context, method: &str, params: &Value, scope: &crate::agents::AgentScope) -> Value {
     if let Some(reply) = agent_only(app, method, params, scope) {
         return reply;
     }
@@ -274,10 +274,10 @@ pub fn handle_agent(app: &mut MaterialCraftApp, ctx: &egui::Context, method: &st
 }
 
 /// A file tool's method on the window's package, with file access only below the agent folders: the
-/// headless session's own code ([`materialcraft_automation::Headless`]) runs on the window's session
+/// headless session's own code ([`snipematerial_automation::Headless`]) runs on the window's session
 /// for this one request.
 #[cfg(not(target_arch = "wasm32"))]
-fn agent_files(app: &mut MaterialCraftApp, method: &str, params: &Value, scope: &crate::agents::AgentScope) -> Result<Value, String> {
+fn agent_files(app: &mut SnipeMaterialApp, method: &str, params: &Value, scope: &crate::agents::AgentScope) -> Result<Value, String> {
     let mut params = params.clone();
     let rel = |folder: Option<&std::path::Path>, path: &str| relative_in(folder, std::path::Path::new(path));
     match method {
@@ -291,7 +291,7 @@ fn agent_files(app: &mut MaterialCraftApp, method: &str, params: &Value, scope: 
         // As File > Save As does: a file another open package uses is not written over
         "package.save" => {
             if let (Some(folder), Some(path)) = (scope.write_folder(), params.get("path").and_then(Value::as_str))
-                && let Ok(relative) = materialcraft_automation::workspace::relative_path(&materialcraft_engine::file_cmds::package_path(path))
+                && let Ok(relative) = snipematerial_automation::workspace::relative_path(&snipematerial_engine::file_cmds::package_path(path))
                 && another_package_uses(app, &folder.join(relative))
             {
                 return Err("another open package already uses this file: save to another name".into());
@@ -302,12 +302,12 @@ fn agent_files(app: &mut MaterialCraftApp, method: &str, params: &Value, scope: 
             // Only a path the workspace accepts (relative, inside the read folder) may name an open package; any other goes
             // to the confined open below, which refuses it
             if let (Some(folder), Some(path)) = (scope.read_folder(), params.get("path").and_then(Value::as_str))
-                && let Ok(relative) = materialcraft_automation::workspace::relative_path(path)
+                && let Ok(relative) = snipematerial_automation::workspace::relative_path(path)
             {
                 let full = folder.join(relative).display().to_string();
                 if let Some((document, ..)) = app.session.open_packages().into_iter().find(|entry| entry.2 == Some(full.as_str())) {
                     app.session.activate_document(document).map_err(|e| e.to_string())?;
-                    return Ok(materialcraft_engine::inspect::session(&app.session, None));
+                    return Ok(snipematerial_engine::inspect::session(&app.session, None));
                 }
             }
         }
@@ -315,9 +315,9 @@ fn agent_files(app: &mut MaterialCraftApp, method: &str, params: &Value, scope: 
     }
     // What the person typed into a graph or folder field that still has focus belongs in what the agent saves
     crate::edit_commit::flush_pending_text(app);
-    let spare = app.agent_spare.take().unwrap_or_else(|| materialcraft_engine::Session::new(Default::default()));
+    let spare = app.agent_spare.take().unwrap_or_else(|| snipematerial_engine::Session::new(Default::default()));
     let session = std::mem::replace(&mut app.session, spare);
-    let mut headless = materialcraft_automation::Headless::confined(session, scope.workspace.clone());
+    let mut headless = snipematerial_automation::Headless::confined(session, scope.workspace.clone());
     let result = headless.handle(method, &params);
     app.agent_spare = Some(std::mem::replace(&mut app.session, headless.into_session()));
     // Workspace paths are relative; the window keeps the file's real path, so Save and the title
@@ -345,7 +345,7 @@ fn agent_files(app: &mut MaterialCraftApp, method: &str, params: &Value, scope: 
 
 /// Whether an open package other than the active one has its file at `destination`.
 #[cfg(not(target_arch = "wasm32"))]
-fn another_package_uses(app: &MaterialCraftApp, destination: &std::path::Path) -> bool {
+fn another_package_uses(app: &SnipeMaterialApp, destination: &std::path::Path) -> bool {
     let same = |path: &str| {
         let path = std::path::Path::new(path);
         path == destination || std::fs::canonicalize(path).is_ok_and(|a| std::fs::canonicalize(destination).is_ok_and(|b| a == b))
@@ -365,12 +365,12 @@ fn relative_in(folder: Option<&std::path::Path>, path: &std::path::Path) -> Opti
 /// `AI-MCP` flag and whether agents may use the window now (the launcher's switch, or Let AI agents use this window
 /// without the flag); `null` without a link.
 #[cfg(not(target_arch = "wasm32"))]
-fn agents_state(app: &MaterialCraftApp) -> Value {
+fn agents_state(app: &SnipeMaterialApp) -> Value {
     app.agents.as_ref().map_or(Value::Null, crate::agents::Agents::inspect)
 }
 
 #[cfg(target_arch = "wasm32")]
-fn agents_state(_: &MaterialCraftApp) -> Value {
+fn agents_state(_: &SnipeMaterialApp) -> Value {
     Value::Null
 }
 
@@ -381,7 +381,7 @@ fn refuse_write(_path: &str, _png: &[u8]) -> Result<(), String> {
 
 /// The reply to one request: the framework's screenshot, input and dialog methods, `ui.input`, the app's table,
 /// then the control hooks.
-fn dispatch(app: &mut MaterialCraftApp, ctx: &egui::Context, host: &WindowHost, method: &str, params: &Value) -> Reply {
+fn dispatch(app: &mut SnipeMaterialApp, ctx: &egui::Context, host: &WindowHost, method: &str, params: &Value) -> Reply {
     // No canvas maps document points yet: a request in document coordinates is refused (`synthetic::NO_DOCUMENT`).
     let documents = |_: usize, _: Pos2| -> Option<Pos2> { None };
     match method {
@@ -649,12 +649,12 @@ fn merge_json(dst: &mut Value, patch: &Value) {
 
 /// Runs one method of the app's table and returns its `{ok, result}` or `{ok, error}` reply; a method the table
 /// does not have is an error. A panic inside the method is an error reply and resets the cook state.
-pub fn handle(app: &mut MaterialCraftApp, ctx: &egui::Context, method: &str, p: &Value) -> Value {
+pub fn handle(app: &mut SnipeMaterialApp, ctx: &egui::Context, method: &str, p: &Value) -> Value {
     app_method(app, ctx, method, p).unwrap_or_else(|| err(format!("unknown method `{method}`")))
 }
 
 /// [`handle`]'s table behind the panic guard; `None` for a method it does not have.
-fn app_method(app: &mut MaterialCraftApp, ctx: &egui::Context, method: &str, p: &Value) -> Option<Value> {
+fn app_method(app: &mut SnipeMaterialApp, ctx: &egui::Context, method: &str, p: &Value) -> Option<Value> {
     match crate::cook::guard("control request", || Ok(handle_inner(app, ctx, method, p))) {
         Ok(v) => v,
         Err(e) => {
@@ -664,7 +664,7 @@ fn app_method(app: &mut MaterialCraftApp, ctx: &egui::Context, method: &str, p: 
     }
 }
 
-fn handle_inner(app: &mut MaterialCraftApp, ctx: &egui::Context, method: &str, p: &Value) -> Option<Value> {
+fn handle_inner(app: &mut SnipeMaterialApp, ctx: &egui::Context, method: &str, p: &Value) -> Option<Value> {
     Some(match method {
         "ping" => ok(json!("pong")),
         "ui.resize" => {
@@ -688,7 +688,7 @@ fn handle_inner(app: &mut MaterialCraftApp, ctx: &egui::Context, method: &str, p
             }
 
             match crate::cook::guard("command request", || {
-                Ok(materialcraft_engine::commands::execute_request(&mut app.session, id, &params).map_err(|error| error.to_string()))
+                Ok(snipematerial_engine::commands::execute_request(&mut app.session, id, &params).map_err(|error| error.to_string()))
             }) {
                 Ok(Ok(v)) => {
                     app.sync_preferences_after_command(id);
@@ -702,7 +702,7 @@ fn handle_inner(app: &mut MaterialCraftApp, ctx: &egui::Context, method: &str, p
                 }
             }
         }
-        "command.list" => ok(materialcraft_engine::commands::list(&app.session, p.get("filter").and_then(Value::as_str))),
+        "command.list" => ok(snipematerial_engine::commands::list(&app.session, p.get("filter").and_then(Value::as_str))),
         "session.inspect" => {
             match crate::cook::guard("session.inspect", || {
                 app.session.cook_if_dirty();
@@ -710,7 +710,7 @@ fn handle_inner(app: &mut MaterialCraftApp, ctx: &egui::Context, method: &str, p
                     return Err(format!("invalid graph {}", app.session.graph));
                 }
 
-                Ok(materialcraft_engine::inspect::session(&app.session, None))
+                Ok(snipematerial_engine::inspect::session(&app.session, None))
             }) {
                 Ok(v) => ok(v),
                 Err(e) => {
@@ -797,7 +797,7 @@ fn handle_inner(app: &mut MaterialCraftApp, ctx: &egui::Context, method: &str, p
 
 /// `ui.inspect`: the framework's widget listing (when the window has an access tree), the app's state, then the
 /// control hooks' fields.
-fn inspect(app: &mut MaterialCraftApp, ctx: &egui::Context, p: &Value) -> Value {
+fn inspect(app: &mut SnipeMaterialApp, ctx: &egui::Context, p: &Value) -> Value {
     let mut reply = Map::new();
     let host = WindowHost::of(ctx);
     // A context that never presented a frame (a bare test context, the first frame) has no tree to list.
@@ -811,7 +811,7 @@ fn inspect(app: &mut MaterialCraftApp, ctx: &egui::Context, p: &Value) -> Value 
         }
     }
 
-    let shown: &MaterialCraftApp = app;
+    let shown: &SnipeMaterialApp = app;
     let rect = |r: egui::Rect| json!([r.min.x, r.min.y, r.width(), r.height()]);
     let target = crate::graph::editor_target::EditorTarget::resolve(shown);
     let (view, nodes, ports) = (shown.graph.view, &shown.graph.rects, &shown.graph.ports);
@@ -863,8 +863,8 @@ fn inspect(app: &mut MaterialCraftApp, ctx: &egui::Context, p: &Value) -> Value 
 }
 
 /// Give a programmatic command the same currently displayed bytes the toolbar or dialog uses
-fn displayed_command(app: &mut MaterialCraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Value {
-    use materialcraft_engine::DisplaySnapshot;
+fn displayed_command(app: &mut SnipeMaterialApp, ctx: &egui::Context, id: &str, params: &Value) -> Value {
+    use snipematerial_engine::DisplaySnapshot;
 
     let snapshot = match id {
         "view.3d.saveRender" => app.view3d.shown.as_ref().map(|(width, height, pixels)| DisplaySnapshot::render(*width, *height, pixels.clone())),
@@ -887,7 +887,7 @@ fn displayed_command(app: &mut MaterialCraftApp, ctx: &egui::Context, id: &str, 
 
     app.session.begin_display_handoff(snapshot);
     let result = crate::cook::guard("command request", || {
-        Ok(materialcraft_engine::commands::execute_request(&mut app.session, id, params).map_err(|error| error.to_string()))
+        Ok(snipematerial_engine::commands::execute_request(&mut app.session, id, params).map_err(|error| error.to_string()))
     });
     let output = app.session.finish_display_handoff();
     match result {
@@ -944,13 +944,13 @@ mod tests {
         assert!(parse_events(&vec![json!({"type": "text", "text": "a"}); 10_001]).is_err());
     }
 
-    fn app() -> MaterialCraftApp {
-        MaterialCraftApp::headless(materialcraft_engine::sample_session(), crate::state::UiState::default())
+    fn app() -> SnipeMaterialApp {
+        SnipeMaterialApp::headless(snipematerial_engine::sample_session(), crate::state::UiState::default())
     }
 
     /// Opens the unsaved-changes prompt as a user's Quit does: an edit leaves unsaved work, then the guard holds the
     /// quit for the prompt.
-    fn hold_quit(app: &mut MaterialCraftApp, ctx: &egui::Context) {
+    fn hold_quit(app: &mut SnipeMaterialApp, ctx: &egui::Context) {
         let edit = handle(app, ctx, "command.run", &json!({"id": "graph.rename", "params": {"name": "Held"}}));
         assert_eq!(edit["ok"], json!(true), "{edit}");
         assert!(app.session.modified);
@@ -959,7 +959,7 @@ mod tests {
     }
 
     /// `reply` is a refusal that names `blocker`, the one input is blocked behind.
-    fn assert_refused_behind(reply: &Value, blocker: crate::shell::modality::Blocker, app: &MaterialCraftApp, ctx: &egui::Context) {
+    fn assert_refused_behind(reply: &Value, blocker: crate::shell::modality::Blocker, app: &SnipeMaterialApp, ctx: &egui::Context) {
         assert_eq!(crate::shell::modality::Modality::capture(app, ctx), crate::shell::modality::Modality::Blocked(blocker));
         assert_eq!(reply["ok"], json!(false), "{reply}");
         assert!(reply["error"].as_str().is_some_and(|error| error.contains(blocker.name())), "{reply}");
@@ -1032,7 +1032,7 @@ mod tests {
     #[test]
     fn production_click_targets_pick_one_widget_in_reading_order() {
         let mut harness = egui_kittest::Harness::builder().with_size(vec2(1440.0, 900.0)).build_eframe(|cc| {
-            MaterialCraftApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
+            SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
             app()
         });
         WindowHost::of(&harness.ctx).keep_access_tree();
@@ -1093,8 +1093,8 @@ mod tests {
     #[test]
     fn ui_set_takes_an_accent_and_the_frame_shows_it() {
         let ctx = egui::Context::default();
-        MaterialCraftApp::install_headless_runtime(&ctx, None).expect("runtime");
-        let fill = |app: &mut MaterialCraftApp| {
+        SnipeMaterialApp::install_headless_runtime(&ctx, None).expect("runtime");
+        let fill = |app: &mut SnipeMaterialApp| {
             eframe::App::raw_input_hook(app, &ctx, &mut egui::RawInput::default());
             let mut seen = None;
             ctx.run_ui(egui::RawInput::default(), |ui| {
@@ -1139,7 +1139,7 @@ mod tests {
         assert_eq!(app.ui.prefs.library_cache.disk_mib, 256);
 
         let saved: crate::UiState = serde_json::from_value(serde_json::to_value(&app.ui).unwrap()).unwrap();
-        let mut restored = MaterialCraftApp::headless(materialcraft_engine::sample_session(), saved);
+        let mut restored = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), saved);
 
         assert_eq!(restored.session.library_cache_prefs, app.session.library_cache_prefs);
 
@@ -1188,12 +1188,12 @@ mod tests {
     }
 
     /// The whole app with a control channel attached, as `--control` attaches one, and the sender a client writes to.
-    fn channel_harness() -> (egui_kittest::Harness<'static, MaterialCraftApp>, std::sync::mpsc::Sender<craft_automation::ControlRequest>) {
+    fn channel_harness() -> (egui_kittest::Harness<'static, SnipeMaterialApp>, std::sync::mpsc::Sender<craft_automation::ControlRequest>) {
         let (tx, rx) = std::sync::mpsc::channel();
         let mut app = app();
         app.control = Some(craft_automation::ControlChannel::new(rx));
         let mut harness = egui_kittest::Harness::builder().with_size(vec2(1440.0, 900.0)).build_eframe(|cc| {
-            MaterialCraftApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
+            SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
             app
         });
         WindowHost::of(&harness.ctx).keep_access_tree();
@@ -1203,7 +1203,7 @@ mod tests {
 
     /// Sends one request through the channel and steps frames until its reply arrives.
     fn request(
-        harness: &mut egui_kittest::Harness<'static, MaterialCraftApp>,
+        harness: &mut egui_kittest::Harness<'static, SnipeMaterialApp>,
         tx: &std::sync::mpsc::Sender<craft_automation::ControlRequest>,
         method: &str,
         params: Value,
@@ -1293,7 +1293,7 @@ mod tests {
     /// (review on #347).
     #[test]
     fn an_agents_view_screenshot_is_downscaled() {
-        use materialcraft_automation::budgets::MAX_PNG_SIDE;
+        use snipematerial_automation::budgets::MAX_PNG_SIDE;
 
         let ctx = egui::Context::default();
         let host = WindowHost::of(&ctx);

@@ -1,7 +1,7 @@
 use super::ATOMIC;
 use crate::{CookContext, CookResult, NodeDefinition, node};
 use craft_texture::{Image, Kind};
-use materialcraft_core::OutputFormat;
+use snipematerial_core::OutputFormat;
 
 pub(super) fn definition() -> NodeDefinition {
     node("transformation", "Transformation 2D", ATOMIC)
@@ -130,7 +130,7 @@ fn reduce_mip(mut input: Image, levels: u32, mut source_format: OutputFormat, fo
 mod tests {
     use super::*;
     use crate::resolve_params;
-    use materialcraft_core::Value;
+    use snipematerial_core::Value;
     use std::collections::BTreeMap;
 
     #[test]

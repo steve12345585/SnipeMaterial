@@ -1,7 +1,7 @@
 //! The template cards of the New graph dialog and the home screen: a name, the kind of graph, and a description of
 //! what the template holds
 
-use materialcraft_engine::core::GraphKind;
+use snipematerial_engine::core::GraphKind;
 
 use crate::i18n::tr;
 
@@ -21,7 +21,7 @@ pub(crate) const FUNCTION_TEMPLATE: &str = "function";
 /// Every card: the material templates the engine has, then the function graph
 pub(crate) fn cards() -> Vec<TemplateCard> {
     let material =
-        materialcraft_engine::samples::TEMPLATES.iter().map(|(id, label)| TemplateCard { id, label, kind: GraphKind::Material, description: description(id) });
+        snipematerial_engine::samples::TEMPLATES.iter().map(|(id, label)| TemplateCard { id, label, kind: GraphKind::Material, description: description(id) });
     let function = TemplateCard { id: FUNCTION_TEMPLATE, label: "Function graph", kind: GraphKind::Function, description: description(FUNCTION_TEMPLATE) };
     material.chain(std::iter::once(function)).collect()
 }

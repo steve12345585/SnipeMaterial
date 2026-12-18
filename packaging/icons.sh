@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate every app icon from assets/app-icon/materialcraft.svg (the canonical artwork).
+# Regenerate every app icon from assets/app-icon/snipematerial.svg (the canonical artwork).
 #
 # Needs: resvg (cargo install resvg / brew install resvg) and cargo (for `cargo xtask ico|icns`).
 # The outputs are committed, so packaging never needs these tools.
@@ -8,8 +8,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIR="$ROOT/assets/app-icon"
-SVG="$DIR/materialcraft.svg"
-ID=ai.storyteller.materialcraft
+SVG="$DIR/snipematerial.svg"
+ID=com.snipebrowser.snipematerial
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -24,7 +24,7 @@ grep -q 'viewBox="-62.136' "$MAC" || { echo "error: $SVG has no 512 viewBox" >&2
 render() { resvg -w "$2" -h "$2" "$1" "$3" </dev/null; }
 
 # The full tile at 1024 px (docs, stores).
-render "$SVG" 1024 "$DIR/materialcraft-1024.png"
+render "$SVG" 1024 "$DIR/snipematerial-1024.png"
 
 # Linux hicolor theme (the 256 one is also the runtime window icon and the README icon).
 for s in 16 24 32 48 64 128 256 512; do
@@ -32,7 +32,7 @@ for s in 16 24 32 48 64 128 256 512; do
   render "$SVG" "$s" "$DIR/hicolor/${s}x${s}/apps/$ID.png"
 done
 mkdir -p "$DIR/hicolor/scalable/apps"
-cp "$DIR/materialcraft-small.svg" "$DIR/hicolor/scalable/apps/$ID.svg"
+cp "$DIR/snipematerial-small.svg" "$DIR/hicolor/scalable/apps/$ID.svg"
 
 xtask() { (cd "$ROOT" && cargo run -q -p xtask -- "$@"); }
 
@@ -42,7 +42,7 @@ for s in 16 20 24 32 40 48 64 128 256; do
   render "$SVG" "$s" "$TMP/ico-$s.png"
   ICO_PNGS+=("$TMP/ico-$s.png")
 done
-xtask ico "$DIR/materialcraft.ico" "${ICO_PNGS[@]}"
+xtask ico "$DIR/snipematerial.ico" "${ICO_PNGS[@]}"
 
 # macOS .icns (the same PNG slots iconutil writes).
 ICNS_PNGS=()
@@ -50,5 +50,5 @@ for s in 16 32 64 128 256 512 1024; do
   render "$MAC" "$s" "$TMP/icns-$s.png"
   ICNS_PNGS+=("$TMP/icns-$s.png")
 done
-xtask icns "$DIR/materialcraft.icns" "${ICNS_PNGS[@]}"
+xtask icns "$DIR/snipematerial.icns" "${ICNS_PNGS[@]}"
 echo "icons written to $DIR"

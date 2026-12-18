@@ -1,11 +1,11 @@
-use crate::{MaterialCraftApp, docking::Panel};
+use crate::{SnipeMaterialApp, docking::Panel};
 use craft_behavior::canvas::CanvasView;
 use craft_ui::canvas::{ViewCommands, ViewRequest};
 use egui::pos2;
 use serde_json::{Value, json};
 
 /// Reports whether a graph command is available for the active editor and its parameters.
-pub(crate) fn enabled(app: &MaterialCraftApp, command: &str, params: &Value) -> Option<bool> {
+pub(crate) fn enabled(app: &SnipeMaterialApp, command: &str, params: &Value) -> Option<bool> {
     let target = super::editor_target::EditorTarget::resolve(app);
     let refs = match target {
         super::editor_target::EditorTarget::Material => app.graph.selected_wire_refs(),
@@ -14,9 +14,9 @@ pub(crate) fn enabled(app: &MaterialCraftApp, command: &str, params: &Value) -> 
     };
     let selection_target = match target {
         super::editor_target::EditorTarget::Function => {
-            app.function_editor.as_ref().and_then(|editor| editor.command_target()).map(materialcraft_engine::SelectionTarget::Function)
+            app.function_editor.as_ref().and_then(|editor| editor.command_target()).map(snipematerial_engine::SelectionTarget::Function)
         }
-        super::editor_target::EditorTarget::Pattern => app.pattern_editor.as_ref().map(|editor| materialcraft_engine::SelectionTarget::Pattern(editor.node)),
+        super::editor_target::EditorTarget::Pattern => app.pattern_editor.as_ref().map(|editor| snipematerial_engine::SelectionTarget::Pattern(editor.node)),
         super::editor_target::EditorTarget::Material => None,
     };
     if let Some(enabled) = super::wire_actions::enabled(app, command, &refs, selection_target.as_ref()) {
@@ -45,7 +45,7 @@ pub(crate) fn enabled(app: &MaterialCraftApp, command: &str, params: &Value) -> 
 }
 
 /// Returns a canvas view centred on the next or previous pin.
-pub(crate) fn pin_target(app: &MaterialCraftApp, forward: bool) -> Option<CanvasView> {
+pub(crate) fn pin_target(app: &SnipeMaterialApp, forward: bool) -> Option<CanvasView> {
     let graph = app.graph.annotation_target.items(&app.session).ok()?;
     let view = crate::annotation::camera(app);
     let center = view.center;
@@ -67,7 +67,7 @@ pub(crate) fn pin_target(app: &MaterialCraftApp, forward: bool) -> Option<Canvas
 }
 
 /// Runs a graph action, including command parameters and editor-specific routing.
-pub(crate) fn invoke(app: &mut MaterialCraftApp, ctx: &egui::Context, command: &str, params: &Value) -> bool {
+pub(crate) fn invoke(app: &mut SnipeMaterialApp, ctx: &egui::Context, command: &str, params: &Value) -> bool {
     use super::editor_target::EditorTarget;
     let target = EditorTarget::resolve(app);
     match command {
@@ -104,7 +104,7 @@ pub(crate) fn invoke(app: &mut MaterialCraftApp, ctx: &egui::Context, command: &
                 EditorTarget::Material => super::navigation::add_node_near_selection(app, def),
                 EditorTarget::Function => crate::function::library::add_near_selection(app, def),
                 EditorTarget::Pattern => {
-                    let Some(kind) = materialcraft_engine::core::PatternNodeKind::ALL.into_iter().find(|kind| kind.native_id() == def) else { return false };
+                    let Some(kind) = snipematerial_engine::core::PatternNodeKind::ALL.into_iter().find(|kind| kind.native_id() == def) else { return false };
                     crate::pattern::library::add(app, kind);
                 }
             }
@@ -181,7 +181,7 @@ pub(crate) fn invoke(app: &mut MaterialCraftApp, ctx: &egui::Context, command: &
             }
             let Some(result) = app.run(command, Value::Null) else { return true };
             let Some(node) = result.get("node").and_then(Value::as_u64) else { return true };
-            let node = materialcraft_engine::core::NodeId(node);
+            let node = snipematerial_engine::core::NodeId(node);
             match result.get("kind").and_then(Value::as_str) {
                 Some("pattern") => {
                     app.function_editor = None;

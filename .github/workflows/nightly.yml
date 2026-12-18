@@ -1,4 +1,4 @@
-name: MaterialCraft unsigned nightly
+name: SnipeMaterial unsigned nightly
 
 # Enabled for automated daily scheduled runs (04:30 UTC) and supervised manual runs by the reviewed manual actors.
 on:
@@ -13,7 +13,7 @@ jobs:
   unsigned:
     # Actual context guards only; no inherited/platform secrets.
     if: >-
-      github.repository == 'storytold/materialcraft' &&
+      github.repository == 'steve12345585/SnipeMaterial' &&
       github.ref == 'refs/heads/main' && github.ref_type == 'branch' &&
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     # Maximum for the reusable workflow. Its compiler narrows to contents/actions read;
@@ -23,10 +23,10 @@ jobs:
       actions: read
       attestations: write
       id-token: write
-    uses: storytold/craft-common-actions/.github/workflows/nightly-unsigned.yml@main
+    uses: steve12345585/snipe-common-actions/.github/workflows/nightly-unsigned.yml@main
     with:
       tooling-revision: main
-      app-name: materialcraft
+      app-name: snipematerial
       manual-actors: '["bflatastic","dylanmtaylor","echelon","FredApps","skylartaylor"]'
       craft-fonts-ref: c1db6d1a8ed772191241c3d185e2104be84d8691
       # One producer run builds every listed platform for one all-or-nothing release. The pin is the

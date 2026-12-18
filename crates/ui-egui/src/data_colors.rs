@@ -7,7 +7,7 @@ use egui::Color32;
 /// The ink of the 2D and 3D viewports: lettering, axes, bounds, selection, light and grid. `accent` follows the
 /// theme's solid accent colour.
 #[derive(Clone, Debug, TokenGroup)]
-#[group(path = "materialcraft.viewport")]
+#[group(path = "snipematerial.viewport")]
 pub(crate) struct ViewportInk {
     /// Lettering over a picture.
     pub text: Rgba,
@@ -68,13 +68,13 @@ mod tests {
 
         // The runtime carries the root env the hook builds from the prefs; without it every pass reads the default theme.
         let ctx = egui::Context::default();
-        crate::MaterialCraftApp::install_headless_runtime(&ctx, None).expect("runtime");
+        crate::SnipeMaterialApp::install_headless_runtime(&ctx, None).expect("runtime");
 
         let mut keys = Vec::new();
         for (pair, mode) in crate::appearance::brightness_choices() {
             let mut ui_state = crate::UiState::default();
             ui_state.prefs.appearance = craft_theme::AppChoice::new(Some(pair.clone()), Some(mode), None);
-            let mut app = crate::MaterialCraftApp::headless(materialcraft_engine::sample_session(), ui_state);
+            let mut app = crate::SnipeMaterialApp::headless(snipematerial_engine::sample_session(), ui_state);
             eframe::App::raw_input_hook(&mut app, &ctx, &mut egui::RawInput::default());
 
             let (mut ratio, mut key) = (0.0, 0);

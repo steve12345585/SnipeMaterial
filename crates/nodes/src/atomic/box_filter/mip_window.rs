@@ -1,6 +1,6 @@
 use crate::{output_precision, texture_sampler};
 use craft_texture::Image;
-use materialcraft_core::OutputFormat;
+use snipematerial_core::OutputFormat;
 
 enum Read {
     Texel { level: usize, position: i64 },

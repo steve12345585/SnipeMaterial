@@ -24,7 +24,7 @@ pub mod export;
 pub mod function;
 pub mod graph;
 mod graph_drag_payload;
-use materialcraft_engine::graph_pixels;
+use snipematerial_engine::graph_pixels;
 mod help_links;
 mod history;
 mod home_screen;
@@ -76,14 +76,14 @@ mod view_lettering; // P3(views-w9): vw.A2
 /// update prompt shows
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
-    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.materialcraft.png")),
+    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/com.snipebrowser.snipematerial.png")),
     accent: Some([0x17, 0x8a, 0x9c]),
-    ..craft_update::app::App::new("materialcraft", "MaterialCraft", "Procedural material design", "storytold/materialcraft")
+    ..craft_update::app::App::new("snipematerial", "SnipeMaterial", "Procedural material design", "steve12345585/SnipeMaterial")
 };
 
-pub use material_craft_app::MaterialCraftApp;
+pub use material_craft_app::SnipeMaterialApp;
 pub use material_craft_app::StartOptions;
-pub use materialcraft_engine::eval::now_ms;
+pub use snipematerial_engine::eval::now_ms;
 pub use state::UiState;
 #[cfg(not(target_arch = "wasm32"))]
 pub use user_directory::user_dir;

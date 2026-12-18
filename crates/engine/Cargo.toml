@@ -1,6 +1,6 @@
 [package]
-name = "materialcraft-engine"
-description = "MaterialCraft session, command registry, inspection and sample materials"
+name = "snipematerial-engine"
+description = "SnipeMaterial session, command registry, inspection and sample materials"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,12 +10,12 @@ workspace = true
 
 [dependencies]
 craft-materialx = { workspace = true }
-materialcraft-core = { workspace = true }
+snipematerial-core = { workspace = true }
 craft-texture = { workspace = true }
-materialcraft-nodes = { workspace = true }
-materialcraft-eval = { workspace = true }
-materialcraft-formats = { workspace = true }
-materialcraft-geom = { workspace = true }
+snipematerial-nodes = { workspace = true }
+snipematerial-eval = { workspace = true }
+snipematerial-formats = { workspace = true }
+snipematerial-geom = { workspace = true }
 image = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

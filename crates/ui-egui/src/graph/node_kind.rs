@@ -6,10 +6,10 @@ use craft_ui::{
     primitives::{Draw, IconSpec, Priority, TextRun, ThumbRequest},
     style::{Corners, DataColor, StyleCx, SurfaceKind},
 };
-use materialcraft_engine::{core::Node, eval::Port};
+use snipematerial_engine::{core::Node, eval::Port};
 
 use crate::{
-    MaterialCraftApp,
+    SnipeMaterialApp,
     graph::node_colors::NodeColors,
     thumbs::{NodeFace, NodeThumb},
 };
@@ -115,10 +115,10 @@ impl NodeKind<()> for MaterialKind {
 
 impl MaterialKind {
     /// Build the graph face from a node and the evaluated port lists.
-    pub(crate) fn new(app: &MaterialCraftApp, ctx: &egui::Context, node: &Node, ins: Vec<Port>, outs: Vec<Port>) -> Self {
+    pub(crate) fn new(app: &SnipeMaterialApp, ctx: &egui::Context, node: &Node, ins: Vec<Port>, outs: Vec<Port>) -> Self {
         let preview = app.ui.prefs.thumbnails && super::node_style::shows_preview(&outs) && !app.graph.thumbnails_cleared;
         let result = app.session.cooked.nodes.get(&node.id);
-        let image = result.and_then(|r| r.outputs.first()).and_then(materialcraft_engine::eval::NodeOutput::as_image);
+        let image = result.and_then(|r| r.outputs.first()).and_then(snipematerial_engine::eval::NodeOutput::as_image);
         let thumbnail_side = NODE_W;
         let texture = image
             .filter(|_| preview)
@@ -144,7 +144,7 @@ impl MaterialKind {
                 }
             })
         });
-        let value = result.and_then(|r| r.outputs.first()).and_then(materialcraft_engine::eval::NodeOutput::as_value).map(super::value_text::value_text);
+        let value = result.and_then(|r| r.outputs.first()).and_then(snipematerial_engine::eval::NodeOutput::as_value).map(super::value_text::value_text);
         let status = result
             .map(|r| if r.error.is_some() { "warning".to_string() } else { "".to_string() })
             .filter(|s| !s.is_empty())
@@ -165,14 +165,14 @@ impl MaterialKind {
 }
 
 /// The localized description of a node definition or its limited preview.
-pub(crate) fn tooltip(app: &MaterialCraftApp, node: materialcraft_engine::core::NodeId) -> Option<String> {
+pub(crate) fn tooltip(app: &SnipeMaterialApp, node: snipematerial_engine::core::NodeId) -> Option<String> {
     let graph = app.session.graph().ok()?;
     let node = graph.node(node).ok()?;
     if let Some(error) = app.session.cooked.nodes.get(&node.id).and_then(|result| result.error.as_ref()) {
         return Some(error.clone());
     }
     let result = app.session.cooked.nodes.get(&node.id);
-    let image = result.and_then(|result| result.outputs.first()).and_then(materialcraft_engine::eval::NodeOutput::as_image);
+    let image = result.and_then(|result| result.outputs.first()).and_then(snipematerial_engine::eval::NodeOutput::as_image);
     if let (Some(image), Some(limit), Some(result)) = (image, app.session.preview_size, result)
         && let Some(graph) = app.session.graph().ok()
         && let [width, height] = graph.size_px()
@@ -188,6 +188,6 @@ pub(crate) fn tooltip(app: &MaterialCraftApp, node: materialcraft_engine::core::
         ));
     }
     // The hint names the node over its description.
-    let description = materialcraft_engine::nodes::find(&node.def).map(|definition| crate::i18n::tr(definition.description).to_string());
+    let description = snipematerial_engine::nodes::find(&node.def).map(|definition| crate::i18n::tr(definition.description).to_string());
     description.filter(|text| !text.is_empty()).map(|text| format!("{}\n{text}", super::node_style::node_label(node)))
 }

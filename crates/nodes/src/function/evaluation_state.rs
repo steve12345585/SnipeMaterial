@@ -1,5 +1,5 @@
 use super::evaluation_step::EvaluationStep;
-use materialcraft_core::Value;
+use snipematerial_core::Value;
 use std::collections::BTreeMap;
 
 /// Reusable execution storage for one worker
@@ -53,9 +53,9 @@ impl LoopCheckpoint {
                 continue;
             }
             let visible = state.variables.get(name);
-            materialcraft_core::ValueType::of(value)?;
+            snipematerial_core::ValueType::of(value)?;
             if let Some(visible) = visible {
-                materialcraft_core::ValueType::of(visible)?;
+                snipematerial_core::ValueType::of(visible)?;
             }
             writes.push((name.clone(), value.clone(), visible.cloned()));
         }

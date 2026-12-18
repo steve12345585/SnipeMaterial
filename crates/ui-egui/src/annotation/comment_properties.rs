@@ -1,9 +1,9 @@
 use super::frame_properties::text_row;
-use crate::{MaterialCraftApp, i18n::tr};
+use crate::{SnipeMaterialApp, i18n::tr};
 use egui::Ui;
 use serde_json::json;
 
-pub(super) fn show(app: &mut MaterialCraftApp, ui: &mut Ui, id: u64) {
+pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, id: u64) {
     let Some(text) = app
         .session
         .annotation_target

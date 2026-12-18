@@ -7,7 +7,7 @@ use craft_behavior::PixelSize;
 use craft_ui::canvas::{PixelRect, RasterSource};
 use craft_ui::primitives::Revision;
 use egui::{Color32, ColorImage};
-use materialcraft_engine::image::Image;
+use snipematerial_engine::image::Image;
 
 /// What lies under the image's transparent pixels in the texels themselves.
 pub(super) enum Backdrop<'a> {

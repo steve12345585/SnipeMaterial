@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- shared-mime-info definitions for SnipeMaterial's package format.
+     Installed to /usr/share/mime/packages/ (update-mime-database runs on install). -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-snipematerial">
+    <comment>SnipeMaterial package</comment>
+    <sub-class-of type="application/zip"/>
+    <icon name="com.snipebrowser.snipematerial"/>
+    <glob pattern="*.snipematerial" weight="60"/>
+    <glob pattern="*.mcraft" weight="50"/>
+  </mime-type>
+</mime-info>

@@ -14,7 +14,7 @@ const SNAP: &str = "graph.snapToGrid";
 const GRID_SIZE: &str = "graph.gridSize";
 
 fn grid_sizes() -> std::ops::RangeInclusive<i64> {
-    i64::from(materialcraft_engine::graph_grid::MIN_GRID_SIZE)..=i64::from(materialcraft_engine::graph_grid::MAX_GRID_SIZE)
+    i64::from(snipematerial_engine::graph_grid::MIN_GRID_SIZE)..=i64::from(snipematerial_engine::graph_grid::MAX_GRID_SIZE)
 }
 
 pub(super) fn page(prefs: &Prefs) -> PageSpec<'_> {

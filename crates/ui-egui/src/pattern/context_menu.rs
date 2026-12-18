@@ -6,14 +6,14 @@ use craft_ui::contract::{Bind, CollectionEvent, ShowContainer as _, Trigger};
 use craft_ui::graph::{AnnotationEvent, NodeGraphResponse};
 use craft_ui::menu::Menu;
 use egui::{Pos2, Ui};
-use materialcraft_engine::{SelectionTarget, core::PatternNodeKind};
+use snipematerial_engine::{SelectionTarget, core::PatternNodeKind};
 use serde_json::json;
 
 use super::PatternEditor;
 use crate::graph::{add_node_menu, edit_menu, wire_actions};
-use crate::{MaterialCraftApp, i18n::tr};
+use crate::{SnipeMaterialApp, i18n::tr};
 
-pub(super) fn show(app: &mut MaterialCraftApp, editor: &mut PatternEditor, ui: &mut Ui, graph: &NodeGraphResponse<()>, pointer: Option<Pos2>) {
+pub(super) fn show(app: &mut SnipeMaterialApp, editor: &mut PatternEditor, ui: &mut Ui, graph: &NodeGraphResponse<()>, pointer: Option<Pos2>) {
     let requested = graph
         .collection
         .events
@@ -40,7 +40,7 @@ pub(super) fn show(app: &mut MaterialCraftApp, editor: &mut PatternEditor, ui: &
     });
 }
 
-fn rows(app: &MaterialCraftApp, editor: &PatternEditor) -> Vec<Node> {
+fn rows(app: &SnipeMaterialApp, editor: &PatternEditor) -> Vec<Node> {
     let at = [editor.menu_at.x, editor.menu_at.y];
     let item = |command: &str, params: serde_json::Value, label: &str| Node::Item(Item::new(CommandRef::with_params(command, params), tr(label)));
     let kinds = PatternNodeKind::ALL.into_iter().filter(|kind| *kind != PatternNodeKind::Dot).map(|kind| (kind.native_id(), kind.label(), "FX-Map"));

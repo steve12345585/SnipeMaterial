@@ -5,7 +5,7 @@ use craft_ui::graph::{NodeHeader, NodeKind, NodeShape, PortDirection, PortSide};
 use craft_ui::primitives::{Draw, IconSpec, PaintShape};
 use craft_ui::style::{DataColor, StyleCx, rgba_color};
 use egui::{CornerRadius, Pos2, Rect, Vec2, pos2, vec2};
-use materialcraft_engine::core::{PatternNode, PatternNodeKind};
+use snipematerial_engine::core::{PatternNode, PatternNodeKind};
 
 use crate::graph::node_colors::NodeColors;
 use crate::i18n::tr;
@@ -51,7 +51,7 @@ impl FxMapKind {
 
     /// The `NODE_SIZE` square card or the 20 x 20 Dot at `pos`.
     pub(crate) fn rect(&self, pos: [f32; 2]) -> Rect {
-        let [x, y] = materialcraft_engine::graph_grid::snap_position(pos, None);
+        let [x, y] = snipematerial_engine::graph_grid::snap_position(pos, None);
         if self.kind == PatternNodeKind::Dot {
             Rect::from_center_size(pos2(x, y), Vec2::splat(DOT_SIZE))
         } else {

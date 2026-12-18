@@ -1,4 +1,4 @@
-use materialcraft_core::Value;
+use snipematerial_core::Value;
 
 /// The editor widget and range of a parameter
 #[derive(Clone, Debug)]

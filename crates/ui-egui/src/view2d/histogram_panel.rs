@@ -10,16 +10,16 @@ use craft_ui::pickers::Select;
 use craft_ui::sections::{HeaderAction, Panel};
 use craft_ui::style::TypeRole;
 use egui::Ui;
-use materialcraft_engine::HistogramChannel;
+use snipematerial_engine::HistogramChannel;
 use serde_json::{Value, json};
 
 use super::histogram::{BINS, Histogram, column, level};
 use super::shown::Shown;
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::i18n::{tr, trf};
 
 /// `weight` is the panel's share of the row it fills; the caller (views-w4) passes it and adds no container.
-pub(super) fn show(app: &mut MaterialCraftApp, ui: &mut Ui, shown: &Shown, weight: f32) {
+pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, shown: &Shown, weight: f32) {
     let channel = if shown.image.is_gray() { HistogramChannel::Luminance } else { app.session.view2d.histogram_channel };
     let histogram = counted(app, shown, channel);
     let bits = if app.session.view2d.histogram_bits == 0 { shown.histogram_bits() } else { app.session.view2d.histogram_bits };
@@ -100,7 +100,7 @@ fn fraction(level: f32) -> f32 {
 }
 
 /// The histogram of the shown image, counted once per image and channel
-fn counted(app: &mut MaterialCraftApp, shown: &Shown, channel: HistogramChannel) -> Histogram {
+fn counted(app: &mut SnipeMaterialApp, shown: &Shown, channel: HistogramChannel) -> Histogram {
     let key = shown.key ^ (channel as u64 + 1).wrapping_mul(0x5851_f42d_4c95_7f2d);
     match &app.view2d.histogram {
         Some((cached, histogram)) if *cached == key => histogram.clone(),

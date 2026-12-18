@@ -1,5 +1,5 @@
 use craft_texture::{Image, Limits, MAX_SIDE};
-use materialcraft_core::OutputFormat;
+use snipematerial_core::OutputFormat;
 use rayon::prelude::*;
 
 mod mip_window;

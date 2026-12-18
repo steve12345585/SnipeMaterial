@@ -1,6 +1,6 @@
 [package]
-name = "materialcraft-automation"
-description = "MaterialCraft automation: MCP server (rmcp), headless JSON-lines RPC and a bridge to the running app"
+name = "snipematerial-automation"
+description = "SnipeMaterial automation: MCP server (rmcp), headless JSON-lines RPC and a bridge to the running app"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,8 +9,8 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-materialcraft-engine = { workspace = true }
-materialcraft-render = { workspace = true }
+snipematerial-engine = { workspace = true }
+snipematerial-render = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 thiserror = { workspace = true }

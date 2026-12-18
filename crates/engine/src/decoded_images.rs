@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet};
 
 use craft_texture::Image;
-use materialcraft_nodes::BitmapColorSpace;
+use snipematerial_nodes::BitmapColorSpace;
 
 const DEFAULT_LIMIT_BYTES: usize = 128 << 20;
 const MAX_ENTRIES: usize = 128;

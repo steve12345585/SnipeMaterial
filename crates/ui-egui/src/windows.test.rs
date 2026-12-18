@@ -5,12 +5,12 @@ mod home_modality_tests {
     use craft_host::{PickRequest, ScriptedFiles};
     use egui_kittest::kittest::Queryable as _;
 
-    use crate::{MaterialCraftApp, state::UiState};
+    use crate::{SnipeMaterialApp, state::UiState};
 
     /// Home over a recent package, with a file pick waiting on the user, as the window draws it
-    fn home_behind_a_pick() -> (egui_kittest::Harness<'static, MaterialCraftApp>, Arc<ScriptedFiles>) {
+    fn home_behind_a_pick() -> (egui_kittest::Harness<'static, SnipeMaterialApp>, Arc<ScriptedFiles>) {
         let files = Arc::new(ScriptedFiles::held());
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::sample_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), UiState::default());
         app.host = Arc::new(app.host.with_files(files.clone()));
         app.ui.windows.home = true;
         app.ui.recent.push("recent.sbs".into());
@@ -18,9 +18,9 @@ mod home_modality_tests {
         let mut harness = egui_kittest::Harness::builder()
             .with_size(egui::vec2(1200.0, 800.0))
             .with_context_setup(|ctx| {
-                MaterialCraftApp::install_headless_runtime(ctx, None).expect("runtime");
+                SnipeMaterialApp::install_headless_runtime(ctx, None).expect("runtime");
             })
-            .build_ui_state(|ui, app: &mut MaterialCraftApp| crate::windows::show(app, ui), app);
+            .build_ui_state(|ui, app: &mut SnipeMaterialApp| crate::windows::show(app, ui), app);
         harness.run();
         (harness, files)
     }
@@ -48,13 +48,13 @@ mod home_modality_tests {
 
 #[cfg(test)]
 mod open_guard_tests {
-    use crate::{MaterialCraftApp, state::UiState};
+    use crate::{SnipeMaterialApp, state::UiState};
 
     #[test]
     fn a_failed_open_keeps_unsaved_work_without_a_discard_prompt() {
-        let mut s = materialcraft_engine::sample_session();
+        let mut s = snipematerial_engine::sample_session();
         s.modified = true;
-        let mut app = MaterialCraftApp::headless(s, UiState::default());
+        let mut app = SnipeMaterialApp::headless(s, UiState::default());
         let before = app.session.pkg.clone();
         crate::windows::open_path(&mut app, "does-not-exist.sbs");
         assert!(app.unsaved.is_none());
@@ -65,9 +65,9 @@ mod open_guard_tests {
 
     #[test]
     fn opening_a_path_over_a_clean_package_goes_straight_to_open() {
-        let mut s = materialcraft_engine::sample_session();
+        let mut s = snipematerial_engine::sample_session();
         s.modified = false;
-        let mut app = MaterialCraftApp::headless(s, UiState::default());
+        let mut app = SnipeMaterialApp::headless(s, UiState::default());
         crate::windows::open_path(&mut app, "does-not-exist.sbs");
         assert!(app.unsaved.is_none());
         assert!(app.toasts.iter().any(|toast| toast.error), "the open was attempted and its error reported");
@@ -76,16 +76,16 @@ mod open_guard_tests {
 
 #[cfg(test)]
 mod import_tests {
-    use crate::{MaterialCraftApp, state::UiState};
-    use materialcraft_engine::formats::{Depth, encode};
-    use materialcraft_engine::image::{Image, Kind};
+    use crate::{SnipeMaterialApp, state::UiState};
+    use snipematerial_engine::formats::{Depth, encode};
+    use snipematerial_engine::image::{Image, Kind};
 
     #[test]
     fn importing_a_bitmap_file_is_one_undo_entry() {
         let png = encode(&Image::filled(4, 4, Kind::Color, [0.5, 0.2, 0.1, 1.0]), "png", Depth::U8, true).unwrap();
         let path = std::env::temp_dir().join(format!("mc-import-{}.png", std::process::id()));
         std::fs::write(&path, png).unwrap();
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::sample_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), UiState::default());
         let base = app.session.history().len();
         crate::graph::import_bitmap_file(&mut app, &path.display().to_string());
         std::fs::remove_file(&path).ok();

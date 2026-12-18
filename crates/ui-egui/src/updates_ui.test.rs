@@ -7,17 +7,17 @@ use egui_kittest::kittest::Queryable as _;
 use super::*;
 use crate::menus;
 use crate::state::UiState;
-use materialcraft_engine::sample_session;
+use snipematerial_engine::sample_session;
 
 const COMMAND: &str = "ui.help.checkForUpdates";
 
 /// A pins file that does not exist: the tests do not read the launcher's real choices
 fn no_pins() -> std::path::PathBuf {
-    std::env::temp_dir().join("materialcraft-updates-test-missing").join("pins.json")
+    std::env::temp_dir().join("snipematerial-updates-test-missing").join("pins.json")
 }
 
-fn app() -> MaterialCraftApp {
-    let mut app = MaterialCraftApp::headless(sample_session(), UiState::default());
+fn app() -> SnipeMaterialApp {
+    let mut app = SnipeMaterialApp::headless(sample_session(), UiState::default());
     app.updates_rt.updater = Some(Updater::new(&crate::UPDATE_APP, "0.1.0").with_pins_path(no_pins()));
 
     app
@@ -25,7 +25,7 @@ fn app() -> MaterialCraftApp {
 
 /// An app whose checks answer "nothing newer" instead of asking GitHub; the receiver hears each
 /// check start, and the counter says how many did
-fn app_with_source() -> (MaterialCraftApp, Receiver<()>, Arc<AtomicUsize>) {
+fn app_with_source() -> (SnipeMaterialApp, Receiver<()>, Arc<AtomicUsize>) {
     let mut app = app();
     let (tx, rx) = channel();
     let calls = Arc::new(AtomicUsize::new(0));
@@ -43,8 +43,8 @@ fn release() -> craft_update::Release {
     craft_update::Release {
         tag: "v99.0.0".into(),
         version: craft_update::parse_version("99.0.0"),
-        name: "MaterialCraft 99.0.0".into(),
-        html_url: "https://github.com/storytold/materialcraft/releases/tag/v99.0.0".into(),
+        name: "SnipeMaterial 99.0.0".into(),
+        html_url: "https://github.com/steve12345585/SnipeMaterial/releases/tag/v99.0.0".into(),
         ..Default::default()
     }
 }
@@ -65,7 +65,7 @@ fn offer(updater: &mut Updater) {
     }
 }
 
-pub(super) fn open_prompt(app: &mut MaterialCraftApp) {
+pub(super) fn open_prompt(app: &mut SnipeMaterialApp) {
     app.updates_rt.updater = Some(Updater::new(&crate::UPDATE_APP, "0.1.0").with_pins_path(no_pins()));
     let Some(updater) = app.updates_rt.updater.as_mut() else { return };
     offer(updater);
@@ -73,10 +73,10 @@ pub(super) fn open_prompt(app: &mut MaterialCraftApp) {
 
 #[test]
 fn the_update_app_names_this_repository() {
-    assert_eq!(crate::UPDATE_APP.id, "materialcraft");
-    assert_eq!(crate::UPDATE_APP.name, "MaterialCraft");
-    assert_eq!(crate::UPDATE_APP.repo, "storytold/materialcraft");
-    assert_eq!(crate::UPDATE_APP.bundle_id(), "ai.storyteller.materialcraft");
+    assert_eq!(crate::UPDATE_APP.id, "snipematerial");
+    assert_eq!(crate::UPDATE_APP.name, "SnipeMaterial");
+    assert_eq!(crate::UPDATE_APP.repo, "steve12345585/SnipeMaterial");
+    assert_eq!(crate::UPDATE_APP.bundle_id(), "com.snipebrowser.snipematerial");
     assert!(crate::UPDATE_APP.icon_png.is_some());
 }
 
@@ -102,7 +102,7 @@ fn a_new_app_is_idle_and_does_not_check_at_start() {
 /// One whole desktop-sized frame of the app; the first one only installs the fonts. egui's default screen is 10000
 /// points square, where every library tile is in view and the headless app's inline jobs cook every library graph
 /// in one pass.
-fn frame(app: &mut MaterialCraftApp, ctx: &egui::Context) {
+fn frame(app: &mut SnipeMaterialApp, ctx: &egui::Context) {
     let mut raw = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1600.0, 960.0))), ..Default::default() };
     eframe::App::raw_input_hook(app, ctx, &mut raw);
     let mut output = ctx.run_ui(raw, |ui| {
@@ -117,7 +117,7 @@ fn frame(app: &mut MaterialCraftApp, ctx: &egui::Context) {
 fn the_menu_command_starts_a_check_on_the_next_frame() {
     let (mut app, checks, _) = app_with_source();
     let ctx = egui::Context::default();
-    MaterialCraftApp::install_headless_runtime(&ctx, None).expect("runtime");
+    SnipeMaterialApp::install_headless_runtime(&ctx, None).expect("runtime");
     frame(&mut app, &ctx);
     menus::invoke(&mut app, &ctx, COMMAND);
     assert!(app.updates_rt.check_requested);
@@ -151,7 +151,7 @@ fn the_check_at_start_runs_only_when_turned_on() {
 fn result_window_shows_every_status_but_idle() {
     let (mut app, _, _) = app_with_source();
     let ctx = egui::Context::default();
-    MaterialCraftApp::install_headless_runtime(&ctx, None).expect("runtime");
+    SnipeMaterialApp::install_headless_runtime(&ctx, None).expect("runtime");
     for source_status in ["upToDate", "failed"] {
         app.updates_rt.updater = Some(
             Updater::new(&crate::UPDATE_APP, "0.1.0")
@@ -173,7 +173,7 @@ fn an_offered_release_opens_the_prompt_over_the_window() {
     offer(app.updates_rt.updater.as_mut().unwrap());
 
     let ctx = egui::Context::default();
-    MaterialCraftApp::install_headless_runtime(&ctx, None).expect("runtime");
+    SnipeMaterialApp::install_headless_runtime(&ctx, None).expect("runtime");
     let host = craft_ui::shell::WindowDialogs::of(&ctx, &craft_ui::runtime::env::WindowKey::main());
     // The prompt waits in the window's startup queue, so the whole window draws.
     for _ in 0..3 {
@@ -184,9 +184,9 @@ fn an_offered_release_opens_the_prompt_over_the_window() {
 }
 
 /// The whole window around `app`, with the runtime installed, as the eframe driver runs it.
-fn window(app: MaterialCraftApp) -> egui_kittest::Harness<'static, MaterialCraftApp> {
+fn window(app: SnipeMaterialApp) -> egui_kittest::Harness<'static, SnipeMaterialApp> {
     let mut harness = egui_kittest::Harness::builder().with_size(egui::vec2(1600.0, 960.0)).build_eframe(|cc| {
-        MaterialCraftApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
+        SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
         app
     });
     harness.run_steps(4);
@@ -194,7 +194,7 @@ fn window(app: MaterialCraftApp) -> egui_kittest::Harness<'static, MaterialCraft
 }
 
 /// An app whose requested check runs until the returned sender goes away.
-fn app_with_a_running_check() -> (MaterialCraftApp, std::sync::mpsc::Sender<()>) {
+fn app_with_a_running_check() -> (SnipeMaterialApp, std::sync::mpsc::Sender<()>) {
     let mut app = app();
     let (release, wait) = channel::<()>();
     let wait = std::sync::Mutex::new(wait);

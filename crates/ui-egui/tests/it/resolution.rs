@@ -1,11 +1,11 @@
 //! Resolution changes must reach both material maps and the displayed image, and survive frames.
 use egui::vec2;
 use egui_kittest::{Harness, kittest::Queryable};
-use materialcraft_ui_egui::{MaterialCraftApp, UiState, control, view2d};
+use snipematerial_ui_egui::{SnipeMaterialApp, UiState, control, view2d};
 use serde_json::json;
 
-fn app() -> MaterialCraftApp {
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+fn app() -> SnipeMaterialApp {
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
     app.run("file.new", json!({"template": "empty", "size": 4096})).unwrap();
     let node = app.run("graph.node.add", json!({"def": "uniform", "params": {"color_mode": false}})).unwrap()["id"].as_u64().unwrap();
     app.run("graph.node.add", json!({"def": "output", "connectFrom": {"node": node}})).unwrap();
@@ -14,7 +14,7 @@ fn app() -> MaterialCraftApp {
     app
 }
 
-fn choose_4k(h: &mut Harness<'static, MaterialCraftApp>) {
+fn choose_4k(h: &mut Harness<'static, SnipeMaterialApp>) {
     h.get_by_label("Preview resolution").click();
     h.run();
     h.get_by_label("4096 px").click();
@@ -38,11 +38,11 @@ fn choose_4k(h: &mut Harness<'static, MaterialCraftApp>) {
 fn selecting_4k_cooks_and_displays_4k_material_maps() {
     let mut h = Harness::builder()
         .with_context_setup(|ctx| {
-            MaterialCraftApp::install_headless_runtime(ctx, None).expect("runtime");
+            SnipeMaterialApp::install_headless_runtime(ctx, None).expect("runtime");
         })
         .with_size(vec2(1200.0, 800.0))
         .build_ui_state(
-            |ui, app: &mut MaterialCraftApp| {
+            |ui, app: &mut SnipeMaterialApp| {
                 app.apply_prefs();
                 view2d::show(app, ui);
             },
@@ -60,11 +60,11 @@ fn selecting_4k_cooks_and_displays_4k_material_maps() {
 fn four_k_preview_refreshes_texture_after_size_change() {
     let mut h = Harness::builder()
         .with_context_setup(|ctx| {
-            MaterialCraftApp::install_headless_runtime(ctx, None).expect("runtime");
+            SnipeMaterialApp::install_headless_runtime(ctx, None).expect("runtime");
         })
         .with_size(vec2(1200.0, 800.0))
         .build_ui_state(
-            |ui, app: &mut MaterialCraftApp| {
+            |ui, app: &mut SnipeMaterialApp| {
                 app.apply_prefs();
                 view2d::show(app, ui);
             },

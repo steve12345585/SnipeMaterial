@@ -1,5 +1,5 @@
-use materialcraft_core::Value;
-use materialcraft_formats::sbs::{read_sbs, write_sbs};
+use snipematerial_core::Value;
+use snipematerial_formats::sbs::{read_sbs, write_sbs};
 
 #[test]
 fn native_hurst_constants_and_functions_survive_saving() {

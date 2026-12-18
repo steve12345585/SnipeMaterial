@@ -1,6 +1,6 @@
-use materialcraft_engine::View3d;
-use materialcraft_engine::geom::glam::Vec3;
-use materialcraft_engine::geom::view::PointLight;
+use snipematerial_engine::View3d;
+use snipematerial_engine::geom::glam::Vec3;
+use snipematerial_engine::geom::view::PointLight;
 
 use super::overlay_line::OverlayLine;
 use super::overlay_mark::OverlayMark;
@@ -153,7 +153,7 @@ impl Overlay {
 
     /// A mark where a point light that is switched on is, joined to the middle of the scene
     fn light(&mut self, sight: &Sight, light: &PointLight) {
-        let Some(lit) = materialcraft_render::Light::of(light) else { return };
+        let Some(lit) = snipematerial_render::Light::of(light) else { return };
 
         let position = sight.scene.center + Vec3::from(lit.position) * sight.scene.radius;
         self.line(sight, sight.scene.center, position, OverlayInk::Light, 1.0, 1.0);

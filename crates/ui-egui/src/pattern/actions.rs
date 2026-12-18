@@ -1,13 +1,13 @@
 use super::PatternEditor;
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 
-pub(crate) fn active(app: &MaterialCraftApp) -> bool {
+pub(crate) fn active(app: &SnipeMaterialApp) -> bool {
     app.pattern_editor.as_ref().is_some_and(|editor| {
         editor.graph == app.session.graph && app.session.graph().is_ok_and(|graph| graph.node(editor.node).is_ok_and(|node| node.def == "fx_map"))
     })
 }
 
-pub(crate) fn enabled(app: &MaterialCraftApp, command: &str) -> Option<bool> {
+pub(crate) fn enabled(app: &SnipeMaterialApp, command: &str) -> Option<bool> {
     if !active(app) {
         return None;
     }
@@ -40,7 +40,7 @@ pub(crate) fn enabled(app: &MaterialCraftApp, command: &str) -> Option<bool> {
     }
 }
 
-pub(crate) fn invoke(app: &mut MaterialCraftApp, command: &str) -> bool {
+pub(crate) fn invoke(app: &mut SnipeMaterialApp, command: &str) -> bool {
     let Some(allowed) = enabled(app, command) else { return false };
 
     if !allowed {
@@ -54,7 +54,7 @@ pub(crate) fn invoke(app: &mut MaterialCraftApp, command: &str) -> bool {
     true
 }
 
-pub(super) fn invoke_editor(app: &mut MaterialCraftApp, editor: &mut PatternEditor, command: &str) {
+pub(super) fn invoke_editor(app: &mut SnipeMaterialApp, editor: &mut PatternEditor, command: &str) {
     if app.session.annotation_selection.is_some() && matches!(command, "edit.delete" | "edit.deleteRelink") {
         app.run(command, serde_json::json!({}));
         return;
@@ -64,7 +64,7 @@ pub(super) fn invoke_editor(app: &mut MaterialCraftApp, editor: &mut PatternEdit
     }
     if command.starts_with("graph.wire.") || (command == "edit.delete" && !editor.selected_wires.items.is_empty()) {
         let command = if command == "edit.delete" { "graph.wire.delete" } else { command };
-        let target = Some(materialcraft_engine::SelectionTarget::Pattern(editor.node));
+        let target = Some(snipematerial_engine::SelectionTarget::Pattern(editor.node));
         let refs = editor.selected_wire_refs(app);
         crate::graph::wire_actions::edit(app, &refs, &mut editor.selected_wires, target, command);
         if command == "graph.wire.delete" {
@@ -84,7 +84,7 @@ pub(super) fn invoke_editor(app: &mut MaterialCraftApp, editor: &mut PatternEdit
 /// whose native id is `kind` at the graph point `at` and selects it; `{entry, at}` adds that library item (a comment,
 /// frame or pin) there and leaves no node selected. `ui.pattern.setRoot` with `{id}` makes that node the root. Returns
 /// whether it ran.
-pub(crate) fn invoke_ui(app: &mut MaterialCraftApp, command: &str, params: &serde_json::Value) -> bool {
+pub(crate) fn invoke_ui(app: &mut SnipeMaterialApp, command: &str, params: &serde_json::Value) -> bool {
     if !matches!(command, "ui.pattern.add" | "ui.pattern.setRoot") || !active(app) {
         return false;
     }
@@ -92,7 +92,7 @@ pub(crate) fn invoke_ui(app: &mut MaterialCraftApp, command: &str, params: &serd
     if command == "ui.pattern.setRoot" {
         let id = params.get("id").and_then(serde_json::Value::as_u64).and_then(|id| u32::try_from(id).ok());
         if let Some(id) = id {
-            editor.edit(app, materialcraft_engine::PatternEdit::Root { id }, false);
+            editor.edit(app, snipematerial_engine::PatternEdit::Root { id }, false);
         }
         app.pattern_editor = Some(editor);
         return id.is_some();
@@ -103,10 +103,10 @@ pub(crate) fn invoke_ui(app: &mut MaterialCraftApp, command: &str, params: &serd
     let kind = params
         .get("kind")
         .and_then(serde_json::Value::as_str)
-        .and_then(|id| materialcraft_engine::core::PatternNodeKind::ALL.into_iter().find(|kind| kind.native_id() == id));
+        .and_then(|id| snipematerial_engine::core::PatternNodeKind::ALL.into_iter().find(|kind| kind.native_id() == id));
     let ran = if let Some(kind) = kind {
         let snap = app.ui.prefs.snap_to_grid;
-        editor.edit(app, materialcraft_engine::PatternEdit::Add { kind, at, snap }, false);
+        editor.edit(app, snipematerial_engine::PatternEdit::Add { kind, at, snap }, false);
         true
     } else if let Some(entry) = params.get("entry").and_then(serde_json::Value::as_str) {
         app.run("library.add", serde_json::json!({"entry": entry, "at": at}));
@@ -119,17 +119,17 @@ pub(crate) fn invoke_ui(app: &mut MaterialCraftApp, command: &str, params: &serd
     ran
 }
 
-pub(super) fn editor_enabled(app: &MaterialCraftApp, editor: &PatternEditor, command: &str) -> Option<bool> {
+pub(super) fn editor_enabled(app: &SnipeMaterialApp, editor: &PatternEditor, command: &str) -> Option<bool> {
     if app.session.annotation_selection.is_some() && matches!(command, "edit.delete" | "edit.deleteRelink") {
         return Some(true);
     }
-    let target = materialcraft_engine::SelectionTarget::Pattern(editor.node);
+    let target = snipematerial_engine::SelectionTarget::Pattern(editor.node);
     if let Some(enabled) = crate::graph::wire_actions::enabled(app, command, &editor.selected_wire_refs(app), Some(&target)) {
         return Some(enabled && editor.current(app).is_some());
     }
-    materialcraft_engine::selection_commands::enabled_for(
+    snipematerial_engine::selection_commands::enabled_for(
         &app.session,
-        &materialcraft_engine::SelectionTarget::Pattern(editor.node),
+        &snipematerial_engine::SelectionTarget::Pattern(editor.node),
         &editor.selection,
         command,
     )

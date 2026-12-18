@@ -16,7 +16,7 @@ use crate::security::MAX_BATCH_STEPS;
 use crate::workspace::authorize_command;
 use crate::{AutomationError, BridgeClient, Headless, bad};
 
-/// Where one tool call runs, found once per call ([`MaterialCraftMcp::on`]). A call made of several
+/// Where one tool call runs, found once per call ([`SnipeMaterialMcp::on`]). A call made of several
 /// requests (a batch) keeps it, so a live session that finds the app gone halfway doesn't finish the
 /// call in another session.
 #[derive(Clone)]
@@ -30,7 +30,7 @@ enum On {
 }
 
 #[derive(Clone)]
-pub struct MaterialCraftMcp {
+pub struct SnipeMaterialMcp {
     backend: Arc<Backend>,
     tool_router: ToolRouter<Self>,
 }
@@ -75,7 +75,7 @@ fn params<T: Serialize>(p: &T) -> Value {
     serde_json::to_value(p).unwrap_or(Value::Null)
 }
 
-impl MaterialCraftMcp {
+impl SnipeMaterialMcp {
     pub fn headless(h: Headless) -> Self {
         Self::with_backend(Backend::Headless(Arc::new(Mutex::new(h))))
     }
@@ -91,7 +91,7 @@ impl MaterialCraftMcp {
     }
 
     pub fn with_backend(backend: Backend) -> Self {
-        MaterialCraftMcp { backend: Arc::new(backend), tool_router: Self::tool_router() }
+        SnipeMaterialMcp { backend: Arc::new(backend), tool_router: Self::tool_router() }
     }
 
     /// Serve MCP on stdin/stdout until the client disconnects
@@ -167,14 +167,14 @@ impl MaterialCraftMcp {
     fn no_window(&self, method: &str) -> String {
         match &*self.backend {
             Backend::Live(_) => format!(
-                "`{method}` needs the open MaterialCraft window, and this MCP session works without one: the ArtCraft Launcher's AI agents \
-                 switch doesn't let agents use MaterialCraft, or MaterialCraft was closed and Edit › Preferences › AI Agents › When \
-                 MaterialCraft Is Closed is set to work without a window (or `--when-closed headless`). The session stays without a window; \
-                 start a new MCP session once MaterialCraft is open (headless renders: view_render)"
+                "`{method}` needs the open SnipeMaterial window, and this MCP session works without one: the ArtCraft Launcher's AI agents \
+                 switch doesn't let agents use SnipeMaterial, or SnipeMaterial was closed and Edit › Preferences › AI Agents › When \
+                 SnipeMaterial Is Closed is set to work without a window (or `--when-closed headless`). The session stays without a window; \
+                 start a new MCP session once SnipeMaterial is open (headless renders: view_render)"
             ),
             _ => format!(
-                "`{method}` needs the open MaterialCraft window: turn on ArtCraft Launcher › Settings › AI agents for MaterialCraft and run \
-                 plain `materialcraft-cli mcp` (without --headless; headless renders: view_render)"
+                "`{method}` needs the open SnipeMaterial window: turn on ArtCraft Launcher › Settings › AI agents for SnipeMaterial and run \
+                 plain `snipematerial-cli mcp` (without --headless; headless renders: view_render)"
             ),
         }
     }
@@ -196,7 +196,7 @@ impl MaterialCraftMcp {
 // --------------------------------------------------------------------------------------------- Tools
 
 #[tool_router]
-impl MaterialCraftMcp {
+impl SnipeMaterialMcp {
     #[tool(description = "The whole session as JSON: package, graphs, the open graph's nodes (definition, parameters, base \
         parameters, ports, cook errors, timings, mean values), connections, frames, comments, pins, exposed inputs, views and history.")]
     async fn session_inspect(&self) -> Result<CallToolResult, McpError> {
@@ -340,10 +340,10 @@ impl MaterialCraftMcp {
         to_result(self.bridge_only("ui.input", params(&p)).await)
     }
 
-    #[tool(description = "Where MaterialCraft opens and saves files for agents. Put files MaterialCraft should open in read_folder \
+    #[tool(description = "Where SnipeMaterial opens and saves files for agents. Put files SnipeMaterial should open in read_folder \
         (or a folder below it) and find what it saves in write_folder; the file tools take forward-slash paths relative to them. \
-        Both are usually MaterialCraft's agent folder in Documents/ArtCraft/Agents; the person may have set others in Edit > \
-        Preferences > AI Agents. null means there is no such folder now. `confined` says that MaterialCraft refuses paths outside them.")]
+        Both are usually SnipeMaterial's agent folder in Documents/ArtCraft/Agents; the person may have set others in Edit > \
+        Preferences > AI Agents. null means there is no such folder now. `confined` says that SnipeMaterial refuses paths outside them.")]
     async fn agent_folders(&self) -> Result<CallToolResult, McpError> {
         to_result(self.folders().await)
     }
@@ -351,16 +351,16 @@ impl MaterialCraftMcp {
 
 #[tool_handler(
     router = self.tool_router,
-    name = "materialcraft",
-    instructions = "MaterialCraft procedural material designer. A package holds graphs of nodes; each graph's output nodes \
+    name = "snipematerial",
+    instructions = "SnipeMaterial procedural material designer. A package holds graphs of nodes; each graph's output nodes \
         (usages baseColor, normal, roughness, metallic, height, ambientOcclusion) make a PBR material. Start with graph_new \
         (templates: empty, pbr, atomics) or package_open, browse nodes with library_list, build with node_add / node_connect \
         / node_param (or command_run/command_batch for anything else: command_list), check your work with session_inspect and \
         view_render (3d, or 2d for one node), then package_save, outputs_export or material_export. Undo: command_run edit.undo. \
-        `agent_folders` tells where to put files for MaterialCraft and where it saves; with the open app the `ui_*` and \
+        `agent_folders` tells where to put files for SnipeMaterial and where it saves; with the open app the `ui_*` and \
         `view_screenshot` tools show its window."
 )]
-impl ServerHandler for MaterialCraftMcp {}
+impl ServerHandler for SnipeMaterialMcp {}
 
 #[cfg(test)]
 #[path = "live_tests.rs"]
@@ -373,7 +373,7 @@ mod tests {
 
     #[tokio::test(flavor = "multi_thread")]
     async fn a_panic_does_not_wedge_the_session() {
-        let mcp = MaterialCraftMcp::headless(Headless::new(materialcraft_engine::sample_session(), Filesystem::Denied));
+        let mcp = SnipeMaterialMcp::headless(Headless::new(snipematerial_engine::sample_session(), Filesystem::Denied));
         let Backend::Headless(h) = &*mcp.backend else { panic!("headless") };
         let h2 = h.clone();
         let _ = tokio::task::spawn_blocking(move || {
@@ -391,11 +391,11 @@ mod tests {
         std::fs::create_dir(&write_root).unwrap();
         let args = || Parameters(MaterialExportParams { path: "m".into(), graph: None });
 
-        let denied = MaterialCraftMcp::headless(Headless::new(materialcraft_engine::sample_session(), Filesystem::Denied));
+        let denied = SnipeMaterialMcp::headless(Headless::new(snipematerial_engine::sample_session(), Filesystem::Denied));
         assert_eq!(denied.material_export(args()).await.unwrap().is_error, Some(true));
 
         let ws = crate::AuthorizedWorkspace::new(None, Some(&write_root)).unwrap();
-        let mcp = MaterialCraftMcp::headless(Headless::new(materialcraft_engine::sample_session(), Filesystem::Workspace(ws)));
+        let mcp = SnipeMaterialMcp::headless(Headless::new(snipematerial_engine::sample_session(), Filesystem::Workspace(ws)));
         assert_eq!(mcp.material_export(args()).await.unwrap().is_error, Some(false));
         assert!(write_root.join("m.mcmat").is_file());
 
@@ -438,7 +438,7 @@ mod tests {
 
     #[test]
     fn tool_schemas_contain_no_boolean_sub_schemas() {
-        let tools = MaterialCraftMcp::tool_router().list_all();
+        let tools = SnipeMaterialMcp::tool_router().list_all();
         assert!(!tools.is_empty());
         let mut found = Vec::new();
         for tool in &tools {

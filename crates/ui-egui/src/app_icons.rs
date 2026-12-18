@@ -13,7 +13,7 @@ macro_rules! phosphor {
 
 /// The app's icons, drawn as drawn (Phosphor regular is a fill set).
 pub(crate) static APP_ICONS: AppIcons = AppIcons::new(
-    "materialcraft",
+    "snipematerial",
     None,
     phosphor![
         "flow-arrow",

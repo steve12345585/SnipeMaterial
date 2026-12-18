@@ -3,11 +3,11 @@
 use craft_menu::shortcuts::{DialogState, FixedRow, Options, ShortcutsDialog};
 use egui::Ui;
 
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::i18n::tr;
 
 /// Shows the app's keymap and its documented gesture shortcuts.
-pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui) {
+pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     if !app.ui.windows.shortcuts {
         app.shortcuts = None;
         return;

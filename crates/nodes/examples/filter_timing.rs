@@ -2,8 +2,8 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 use craft_texture::{Image, Kind};
-use materialcraft_core::{OutputFormat, Value};
-use materialcraft_nodes::{CookContext, find, resolve_params};
+use snipematerial_core::{OutputFormat, Value};
+use snipematerial_nodes::{CookContext, find, resolve_params};
 use std::{collections::BTreeMap, time::Instant};
 
 fn main() -> Result<(), String> {

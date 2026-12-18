@@ -20,7 +20,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             "Save a copy as...",
             [],
             None,
-            "{path} writes an SBS or MaterialCraft copy without changing the current path or saved state",
+            "{path} writes an SBS or SnipeMaterial copy without changing the current path or saved state",
             has_package,
             save_copy
         ),
@@ -48,7 +48,7 @@ fn reload(session: &mut Session, parameters: &Value) -> Result<Value> {
 
 fn read_package(path: &str) -> Result<Vec<u8>> {
     if path.starts_with("sbs://") {
-        return materialcraft_formats::sbs::library::read(path).map_err(|error| bad("file.reload", error));
+        return snipematerial_formats::sbs::library::read(path).map_err(|error| bad("file.reload", error));
     }
     #[cfg(not(target_arch = "wasm32"))]
     {

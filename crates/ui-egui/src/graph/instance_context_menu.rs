@@ -1,14 +1,14 @@
-use materialcraft_engine::core::NodeId;
+use snipematerial_engine::core::NodeId;
 use serde_json::{Value, json};
 
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 
 fn item(command: &str, label: &str, params: Value) -> craft_menu::Node {
     craft_menu::Node::Item(craft_menu::Item::new(craft_keymap::CommandRef::with_params(command, params), crate::i18n::tr(label)))
 }
 
 /// Builds context rows for a graph instance, including the selection commands supported there.
-pub(super) fn rows(app: &MaterialCraftApp, node: NodeId, at: egui::Pos2) -> Vec<craft_menu::Node> {
+pub(super) fn rows(app: &SnipeMaterialApp, node: NodeId, at: egui::Pos2) -> Vec<craft_menu::Node> {
     let mut rows = super::context_menu::instance_output_rows(app, node);
     rows.extend(crate::material_preview_menu::rows(app, app.session.graph, node));
     rows.extend([
@@ -21,7 +21,7 @@ pub(super) fn rows(app: &MaterialCraftApp, node: NodeId, at: egui::Pos2) -> Vec<
         craft_menu::Node::Separator,
     ]);
     let point = json!([at.x, at.y]);
-    let catalog = materialcraft_engine::nodes::catalog()
+    let catalog = snipematerial_engine::nodes::catalog()
         .iter()
         .filter(|definition| definition.id != "dot")
         .map(|definition| (definition.id, definition.label, if definition.id == "output" { "Output" } else { definition.category }));

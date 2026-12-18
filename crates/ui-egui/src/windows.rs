@@ -17,13 +17,13 @@ use egui::Ui;
 use serde_json::Value;
 use serde_json::json;
 
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::i18n::tr;
 
 /// Draws every open dialog and window of the main window, in a fixed order: New graph, Export, Preferences, About,
 /// Shortcuts, Home, Plug-in manager, the unsaved-changes prompt, Expose parameter, then the browser's Save package
 /// dialog or the update dialogs
-pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui) {
+pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     if app.ui.windows.new_graph {
         crate::new_graph_dialog::show(app, ui);
     }
@@ -55,7 +55,7 @@ pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui) {
 
 /// Help ▸ About: the version, with the build's commit on a Nightly, the app's links, and on a Nightly a way to report
 /// a problem
-fn about(app: &mut MaterialCraftApp, ui: &mut Ui) {
+fn about(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let identity = crate::os_window::identity();
     let nightly = identity == crate::os_window::LaunchIdentity::NightlyV1;
     let version = if nightly {
@@ -66,12 +66,12 @@ fn about(app: &mut MaterialCraftApp, ui: &mut Ui) {
         app.build_version.clone()
     };
     let mut links = vec![
-        AboutLink::new("getartcraft.com/apps/materialcraft", "https://getartcraft.com/apps/materialcraft"),
-        AboutLink::new("discord.gg/artcraft", "https://discord.gg/artcraft"),
+        AboutLink::new("snipebrowser.com", "https://snipebrowser.com"),
+        AboutLink::new("discord.gg/vs3eh5YhX", "https://discord.gg/vs3eh5YhX"),
     ];
     if nightly {
         // Opens only after a click. No diagnostics, paths or documents are sent automatically.
-        links.push(AboutLink::new(tr("Report a problem"), "https://github.com/storytold/materialcraft/issues/new"));
+        links.push(AboutLink::new(tr("Report a problem"), "https://github.com/steve12345585/SnipeMaterial/issues/new"));
     }
     let blurb =
         format!("{} {}", tr("Node-based procedural materials, built in pure Rust."), tr("An open-source Crafting App by the ArtCraft team and community."));
@@ -87,18 +87,18 @@ fn about(app: &mut MaterialCraftApp, ui: &mut Ui) {
 
 /// The Console panel: the session's log, oldest first, warnings in the warning tone, then each node failure in the
 /// danger tone and one line for the placeholder nodes
-pub fn console(app: &mut MaterialCraftApp, ui: &mut Ui) {
+pub fn console(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let mut lines: Vec<(EventLevel, String)> = app
         .session
         .log
         .iter()
-        .map(|line| (if line.starts_with(materialcraft_engine::WARNING_PREFIX) { EventLevel::Warning } else { EventLevel::Info }, line.clone()))
+        .map(|line| (if line.starts_with(snipematerial_engine::WARNING_PREFIX) { EventLevel::Warning } else { EventLevel::Info }, line.clone()))
         .collect();
     // Placeholders for missing SBS nodes are already listed in the warnings, so they get one line
     let (failed, placeholders) = app.session.cook_failures();
     lines.extend(failed.into_iter().map(|(id, error)| (EventLevel::Error, format!("node {}: {error}", id.0))));
     if placeholders > 0 {
-        let text = format!("{placeholders} {}", tr("placeholder node(s) stand in for nodes MaterialCraft doesn't have yet (see the warnings above)"));
+        let text = format!("{placeholders} {}", tr("placeholder node(s) stand in for nodes SnipeMaterial doesn't have yet (see the warnings above)"));
         lines.push((EventLevel::Warning, text));
     }
 
@@ -118,13 +118,13 @@ pub fn console(app: &mut MaterialCraftApp, ui: &mut Ui) {
 
 /// The History panel's footer: Undo and Redo, drawn by `docking.rs` through `DockPanels::footer`. Their enabled state
 /// comes from the command board, as the menu's does
-pub(crate) fn history_footer(_app: &mut MaterialCraftApp, ui: &mut Ui) {
+pub(crate) fn history_footer(_app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let _ = BarItems::new(vec![BarItem::new("edit.undo").display(ItemDisplay::IconText), BarItem::new("edit.redo").display(ItemDisplay::IconText)]).show(ui);
 }
 
 /// The History panel: one numbered row per undoable edit of the document, the newest current. Picking a row undoes
 /// back to it, once per newer row
-pub fn history(app: &mut MaterialCraftApp, ui: &mut Ui) {
+pub fn history(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let labels = app.session.document_history_labels(crate::history::document(app));
     let rows: Vec<HistoryRow> = labels.iter().enumerate().map(|(at, label)| HistoryRow::state(at as u64, format!("{}  {label}", at + 1))).collect();
     let current = rows.last().map(|row| row.key);
@@ -141,24 +141,24 @@ pub fn history(app: &mut MaterialCraftApp, ui: &mut Ui) {
 }
 
 /// Authoring and published material formats offered by File ▸ Open.
-pub const OPEN_EXTS: &[&str] = &["sbs", "mcraft", "mcmat"];
+pub const OPEN_EXTS: &[&str] = &["sbs", "snipematerial", "mcraft", "mcmat"];
 
 pub(crate) fn package_filters(open: bool, archive: bool) -> Vec<(&'static str, &'static [&'static str])> {
-    let mut filters: Vec<(&str, &[&str])> = vec![("SBS XML Package (*.sbs)", &["sbs"]), ("MaterialCraft Project (*.mcraft)", &["mcraft"])];
+    let mut filters: Vec<(&str, &[&str])> = vec![("SBS XML Package (*.sbs)", &["sbs"]), ("SnipeMaterial Project (*.snipematerial)", &["snipematerial", "mcraft"])];
     if archive {
         filters.reverse();
     }
     if open {
-        filters.push(("MaterialCraft Material (*.mcmat)", &["mcmat"]));
-        filters.insert(0, ("All formats (*.sbs *.mcraft *.mcmat)", OPEN_EXTS));
+        filters.push(("SnipeMaterial Material (*.mcmat)", &["mcmat"]));
+        filters.insert(0, ("All formats (*.sbs *.snipematerial *.mcraft *.mcmat)", OPEN_EXTS));
     }
     filters
 }
 
-/// The pick for opening a package, or for saving one as `archive` (a MaterialCraft Project) or SBS, whose typed name
+/// The pick for opening a package, or for saving one as `archive` (a SnipeMaterial Project) or SBS, whose typed name
 /// gets that format's extension
 pub(crate) fn package_dialog(open: bool, archive: bool) -> PickRequest {
-    let request = if open { PickRequest::open("document") } else { PickRequest::save("document").suggested_extension(if archive { "mcraft" } else { "sbs" }) };
+    let request = if open { PickRequest::open("document") } else { PickRequest::save("document").suggested_extension(if archive { "snipematerial" } else { "sbs" }) };
     // Browser SBS downloads wrap the XML and its resources in a transport ZIP, which opens as the package
     let download: Option<(&'static str, &'static [&'static str])> =
         (open && cfg!(target_arch = "wasm32")).then_some(("SBS Package Download (*.zip)", &["zip"][..]));
@@ -170,7 +170,7 @@ fn resource_dialog(vector: bool) -> PickRequest {
 }
 
 pub(crate) fn resource_filters(vector: bool) -> Vec<(String, &'static [&'static str])> {
-    use materialcraft_engine::formats::{BITMAP_FORMATS, VECTOR_FORMATS};
+    use snipematerial_engine::formats::{BITMAP_FORMATS, VECTOR_FORMATS};
     let formats = if vector { VECTOR_FORMATS } else { BITMAP_FORMATS };
     formats
         .iter()
@@ -182,12 +182,12 @@ pub(crate) fn resource_filters(vector: bool) -> Vec<(String, &'static [&'static 
 }
 
 /// Import an asset into the active package without creating a graph node.
-pub fn import_resource(app: &mut MaterialCraftApp, vector: bool) {
+pub fn import_resource(app: &mut SnipeMaterialApp, vector: bool) {
     import_resource_into(app, vector, "Resources");
 }
 
 /// Import an asset into `folder` of the active package, which the pick keeps as its target
-pub(crate) fn import_resource_into(app: &mut MaterialCraftApp, vector: bool, folder: &str) {
+pub(crate) fn import_resource_into(app: &mut SnipeMaterialApp, vector: bool, folder: &str) {
     if !app.session.has_package() {
         return;
     }
@@ -196,8 +196,8 @@ pub(crate) fn import_resource_into(app: &mut MaterialCraftApp, vector: bool, fol
     crate::native_dialogs::ask(app, resource_dialog(vector), then);
 }
 
-/// After a package opened with warnings (an SBS file using nodes MaterialCraft lacks, say), bring the Console forward
-pub fn after_open(app: &mut MaterialCraftApp) {
+/// After a package opened with warnings (an SBS file using nodes SnipeMaterial lacks, say), bring the Console forward
+pub fn after_open(app: &mut SnipeMaterialApp) {
     let warning_count = app.session.load_warnings.len();
     if warning_count > 0 {
         app.ui.dock.focus(crate::docking::Panel::Console);
@@ -206,7 +206,7 @@ pub fn after_open(app: &mut MaterialCraftApp) {
 }
 
 /// File menu actions that need a file dialog. Returns true when handled
-pub fn file_action(app: &mut MaterialCraftApp, id: &str) -> bool {
+pub fn file_action(app: &mut SnipeMaterialApp, id: &str) -> bool {
     if matches!(id, "file.save" | "file.saveAs" | "file.saveCopyAs" | "file.importBitmap" | "file.importVector") && !app.session.has_package() {
         return true;
     }
@@ -251,7 +251,7 @@ pub fn file_action(app: &mut MaterialCraftApp, id: &str) -> bool {
 
 /// File ▸ Save all: save every modified package with a file and say which still need Save as
 #[cfg(not(target_arch = "wasm32"))]
-fn save_all(app: &mut MaterialCraftApp) {
+fn save_all(app: &mut SnipeMaterialApp) {
     let Some(reply) = app.run("file.saveAll", json!({})) else { return };
 
     let saved = reply["saved"].as_array().into_iter().flatten();
@@ -280,18 +280,18 @@ fn save_all(app: &mut MaterialCraftApp) {
 }
 
 /// Whether File ▸ Save writes straight to the package's path (a package opened from a URL has none to write to)
-pub(crate) fn has_local_path(app: &MaterialCraftApp) -> bool {
+pub(crate) fn has_local_path(app: &SnipeMaterialApp) -> bool {
     app.session.path.as_ref().is_some_and(|path| !path.contains("://"))
 }
 
 /// Open a package from a path (recent list, command line)
 #[cfg(not(target_arch = "wasm32"))]
-pub fn open_path(app: &mut MaterialCraftApp, path: &str) {
+pub fn open_path(app: &mut SnipeMaterialApp, path: &str) {
     open_path_now(app, path);
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn open_path_now(app: &mut MaterialCraftApp, path: &str) {
+pub(crate) fn open_path_now(app: &mut SnipeMaterialApp, path: &str) {
     if app.run("file.open", json!({"path": path})).is_some() {
         app.ui.add_recent(path);
         app.ui.frame_all = true;

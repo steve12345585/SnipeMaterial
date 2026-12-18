@@ -2,7 +2,7 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 #[cfg(test)]
-extern crate self as materialcraft_engine;
+extern crate self as snipematerial_engine;
 
 mod decoded_images;
 mod display_snapshot;
@@ -83,7 +83,7 @@ pub mod wire_cmds;
 pub mod wire_swap;
 
 pub use commands::{CommandSpec, command_specs, execute, find};
-pub use materialcraft_geom::view::View3d;
+pub use snipematerial_geom::view::View3d;
 pub use session::{CameraPrefs, Session, WARNING_PREFIX};
 mod view3d_commands;
 mod view3d_state_file;
@@ -107,11 +107,11 @@ pub use export_request::ExportRequest;
 pub use export_size::ExportSize;
 
 pub use craft_texture as image;
-pub use materialcraft_core as core;
-pub use materialcraft_eval as eval;
-pub use materialcraft_formats as formats;
-pub use materialcraft_geom as geom;
-pub use materialcraft_nodes as nodes;
+pub use snipematerial_core as core;
+pub use snipematerial_eval as eval;
+pub use snipematerial_formats as formats;
+pub use snipematerial_geom as geom;
+pub use snipematerial_nodes as nodes;
 
 mod engine_error;
 pub use engine_error::EngineError;

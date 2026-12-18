@@ -1,6 +1,6 @@
 use crate::CookContext;
 use craft_texture::{Image, Kind};
-use materialcraft_core::OutputFormat;
+use snipematerial_core::OutputFormat;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum InputResize {

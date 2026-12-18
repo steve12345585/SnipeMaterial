@@ -6,7 +6,7 @@ use craft_ui::patterns::preferences::{GroupSpec, PageSpec, PrefValue, RowKind, R
 use egui::Ui;
 
 use super::preferences_page::{LIBRARY, LIBRARY_TITLE};
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::i18n::tr;
 use crate::state::Prefs;
 
@@ -19,12 +19,12 @@ const LIST: &str = "library.list";
 
 #[cfg(not(target_arch = "wasm32"))]
 fn disk_range() -> std::ops::RangeInclusive<i64> {
-    0..=i64::from(materialcraft_engine::LibraryCachePrefs::MAX_DISK_MIB)
+    0..=i64::from(snipematerial_engine::LibraryCachePrefs::MAX_DISK_MIB)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 fn previews_range() -> std::ops::RangeInclusive<i64> {
-    1..=i64::from(materialcraft_engine::LibraryCachePrefs::MAX_PREVIEWS)
+    1..=i64::from(snipematerial_engine::LibraryCachePrefs::MAX_PREVIEWS)
 }
 
 pub(super) fn page(prefs: &Prefs) -> PageSpec<'_> {
@@ -66,7 +66,7 @@ pub(super) fn set(prefs: &mut Prefs, key: &str, value: PrefValue) {
 }
 
 /// The Rebuild thumbnails button throws the stored previews away at once, not on Apply: it changes no preference.
-pub(super) fn custom_row(app: &mut MaterialCraftApp, ui: &mut Ui, key: &str) -> bool {
+pub(super) fn custom_row(app: &mut SnipeMaterialApp, ui: &mut Ui, key: &str) -> bool {
     if key == REBUILD && Button::new(tr("Rebuild thumbnails")).show(ui).clicked() {
         app.run("library.cache.clear", serde_json::json!({}));
     }

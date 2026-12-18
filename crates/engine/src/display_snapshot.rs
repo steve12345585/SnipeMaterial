@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use materialcraft_geom::Mesh;
+use snipematerial_geom::Mesh;
 
 use crate::Result;
 use crate::commands::bad;

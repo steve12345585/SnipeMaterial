@@ -1,9 +1,9 @@
 use craft_ui::contract::ShowContainer as _;
 use egui::{Pos2, Ui};
-use materialcraft_engine::core::NodeId;
+use snipematerial_engine::core::NodeId;
 use serde_json::{Value, json};
 
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 
 fn item(command: &str, label: &str, params: Value) -> craft_menu::Node {
     craft_menu::Node::Item(craft_menu::Item::new(craft_keymap::CommandRef::with_params(command, params), crate::i18n::tr(label)))
@@ -14,7 +14,7 @@ fn submenu(label: &str, children: Vec<craft_menu::Node>) -> craft_menu::Node {
 }
 
 /// Shows graph context rows from a collection context request or an empty canvas request.
-pub(super) fn show(app: &mut MaterialCraftApp, ui: &mut Ui, graph: &craft_ui::graph::NodeGraphResponse<()>, nodes: &[NodeId]) {
+pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, graph: &craft_ui::graph::NodeGraphResponse<()>, nodes: &[NodeId]) {
     let request = graph.collection.menu.as_ref();
     let event_at = graph.collection.events.iter().rev().find_map(|event| match event {
         craft_ui::contract::CollectionEvent::ContextMenu(request) => Some((Some(request.key), request.at)),
@@ -44,14 +44,14 @@ pub(super) fn show(app: &mut MaterialCraftApp, ui: &mut Ui, graph: &craft_ui::gr
     let _ = menu.show(ui, |ui, _| craft_menu::context::rows_with_icons(ui, &rows, super::add_node_menu::node_icon));
 }
 
-fn rows(app: &MaterialCraftApp, node: Option<NodeId>, at: Pos2) -> Vec<craft_menu::Node> {
+fn rows(app: &SnipeMaterialApp, node: Option<NodeId>, at: Pos2) -> Vec<craft_menu::Node> {
     let point = json!([at.x, at.y]);
     let mut rows = Vec::new();
     if node.is_some() {
         rows.push(item("graph.node.edit", "Edit graph", Value::Null));
         rows.push(craft_menu::Node::Separator);
     }
-    let entries = materialcraft_engine::nodes::catalog()
+    let entries = snipematerial_engine::nodes::catalog()
         .iter()
         .filter(|definition| definition.id != "dot")
         .map(|definition| (definition.id, definition.label, if definition.id == "output" { "Output" } else { definition.category }));
@@ -85,11 +85,11 @@ fn rows(app: &MaterialCraftApp, node: Option<NodeId>, at: Pos2) -> Vec<craft_men
     rows
 }
 
-pub(super) fn instance_output_rows(app: &MaterialCraftApp, node: NodeId) -> Vec<craft_menu::Node> {
+pub(super) fn instance_output_rows(app: &SnipeMaterialApp, node: NodeId) -> Vec<craft_menu::Node> {
     output_rows(app, Some(node))
 }
 
-fn output_rows(app: &MaterialCraftApp, node: Option<NodeId>) -> Vec<craft_menu::Node> {
+fn output_rows(app: &SnipeMaterialApp, node: Option<NodeId>) -> Vec<craft_menu::Node> {
     let Some(graph) = app.session.graph().ok() else { return Vec::new() };
     let targets: Vec<_> = graph
         .nodes
@@ -99,7 +99,7 @@ fn output_rows(app: &MaterialCraftApp, node: Option<NodeId>) -> Vec<craft_menu::
             if candidate.def == "output" {
                 return vec![(candidate.id, 0, super::node_label(candidate))];
             }
-            materialcraft_engine::eval::ports(&app.session.pkg, graph, candidate)
+            snipematerial_engine::eval::ports(&app.session.pkg, graph, candidate)
                 .1
                 .into_iter()
                 .enumerate()

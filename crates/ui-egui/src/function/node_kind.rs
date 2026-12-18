@@ -4,8 +4,8 @@ use craft_ui::graph::{NodeHeader, NodeKind, NodeShape, PortDirection};
 use craft_ui::primitives::{Draw, HAlign, PaintShape, TextRun};
 use craft_ui::style::{DataColor, StyleCx, TypeRole, rgba_color};
 use egui::{CornerRadius, Rect, Vec2, pos2, vec2};
-use materialcraft_engine::core::FunctionNode;
-use materialcraft_engine::nodes::function as functions;
+use snipematerial_engine::core::FunctionNode;
+use snipematerial_engine::nodes::function as functions;
 
 use super::node_face::{self, PADDING};
 use super::port_label::port_label;
@@ -144,7 +144,7 @@ impl NodeKind<()> for FunctionKind<'_> {
     }
 
     fn port_tone(&self, _port: usize, cx: &StyleCx<'_>) -> Option<DataColor> {
-        Some(DataColor::new(rgba_color(cx.token_group::<NodeColors>().port(materialcraft_engine::nodes::PortKind::Value))))
+        Some(DataColor::new(rgba_color(cx.token_group::<NodeColors>().port(snipematerial_engine::nodes::PortKind::Value))))
     }
 
     fn shape(&self) -> NodeShape {

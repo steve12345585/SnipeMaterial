@@ -1,5 +1,5 @@
 use craft_texture::{Image, Kind};
-use materialcraft_core::{Curve, FunctionGraph, Gradient, Value};
+use snipematerial_core::{Curve, FunctionGraph, Gradient, Value};
 use std::collections::BTreeMap;
 
 /// Graph inputs available to a cook, including any fixed by its enclosing instance.
@@ -33,9 +33,9 @@ pub struct CookContext<'a> {
     pub w: u32,
     pub h: u32,
     pub seed: u32,
-    pub format: materialcraft_core::OutputFormat,
+    pub format: snipematerial_core::OutputFormat,
     /// Storage precision of each image input, in the same order as inputs.
-    pub input_formats: &'a [materialcraft_core::OutputFormat],
+    pub input_formats: &'a [snipematerial_core::OutputFormat],
     pub tile: bool,
     /// By input port order; `None` = not connected
     pub inputs: &'a [Option<Image>],

@@ -60,10 +60,10 @@ impl Accent {
     }
 
     /// (accent, accent_strong) on dark panels and on light ones; the strong one fills buttons
-    /// with white lettering. Cyan is MaterialCraft's own; the others are VectorCraft's.
+    /// with white lettering. Cyan is SnipeMaterial's own; the others are VectorCraft's.
     pub(crate) fn colors(self, dark: bool) -> (Color32, Color32) {
         let (a, strong) = match (self, dark) {
-            // The app icon's teal (#178a9c, assets/app-icon/materialcraft.svg).
+            // The app icon's teal (#178a9c, assets/app-icon/snipematerial.svg).
             (Accent::Cyan, true) => (0x4cc6de, 0x178a9c),
             (Accent::Cyan, false) => (0x0e7489, 0x13788f),
             (Accent::Copper, true) => (0xe58a4e, 0xc2672b),

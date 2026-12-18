@@ -1,23 +1,25 @@
-//! SBS XML and its adjacent resources, either as files or a MaterialCraft ZIP.
+//! SBS XML and its adjacent resources, either as files or a SnipeMaterial ZIP.
 //! Both representations use the same clean-room SBS reader and writer.
 
 mod project_files;
 pub use project_files::ProjectFiles;
 
 use crate::{FormatError, Result, sbs};
-use materialcraft_core::{Package, Value};
+use snipematerial_core::{Package, Value};
 use std::collections::{BTreeMap, BTreeSet};
 #[cfg(not(target_arch = "wasm32"))]
 use std::io::Write;
 
-pub const EXT: &str = "mcraft";
+pub const EXT: &str = "snipematerial";
+/// MaterialCraft-era archive extension, still accepted on open.
+pub const LEGACY_EXT: &str = "mcraft";
 pub const SBS_ENTRY: &str = "package.sbs";
 /// Most members one archive may hold; a header count is checked before any member is read.
 const MAX_ENTRIES: usize = 100_000;
 /// Largest member read.
 const MAX_ENTRY_BYTES: u64 = 256 << 20;
 /// Most bytes all members may expand to together. Without a total, many individually allowed
-/// members could expand far past what one open should spend (audit: MaterialCraft #1).
+/// members could expand far past what one open should spend (audit: SnipeMaterial #1).
 const MAX_TOTAL_EXPANDED_BYTES: u64 = 1 << 30;
 
 fn bad(message: impl Into<String>) -> FormatError {
@@ -112,7 +114,7 @@ pub fn read(bytes: &[u8], identity: &str) -> Result<sbs::SbsRead> {
 
     let roots: Vec<_> = files.keys().filter(|name| !name.contains('/') && name.to_ascii_lowercase().ends_with(".sbs")).cloned().collect();
     if roots.len() != 1 {
-        return Err(bad("A MaterialCraft archive must contain exactly one SBS file at its root"));
+        return Err(bad("A SnipeMaterial archive must contain exactly one SBS file at its root"));
     }
 
     let root = roots.first().ok_or_else(|| bad("Missing SBS entry"))?.clone();

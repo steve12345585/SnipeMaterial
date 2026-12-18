@@ -1,5 +1,5 @@
 use crate::function::Program;
-use materialcraft_core::{Value, ValueType};
+use snipematerial_core::{Value, ValueType};
 use std::collections::BTreeMap;
 
 pub(super) fn declarations(program: &Program, names: &mut BTreeMap<String, ValueType>) {

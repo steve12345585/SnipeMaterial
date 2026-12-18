@@ -1,5 +1,5 @@
 use super::{WireRef, editor_target::EditorTarget};
-use crate::{MaterialCraftApp, i18n::tr};
+use crate::{SnipeMaterialApp, i18n::tr};
 use craft_behavior::Selection;
 use craft_keymap::CommandRef;
 use craft_menu::{Item, Node};
@@ -9,10 +9,10 @@ use serde_json::{Value, json};
 
 /// Runs an edit against the selected links and clears their selection after deletion.
 pub(crate) fn edit(
-    app: &mut MaterialCraftApp,
+    app: &mut SnipeMaterialApp,
     refs: &[WireRef],
     selection: &mut Selection<u64>,
-    target: Option<materialcraft_engine::SelectionTarget>,
+    target: Option<snipematerial_engine::SelectionTarget>,
     command: &str,
 ) -> bool {
     if refs.is_empty() || (command == "graph.wire.swap" && !can_swap(app, refs, target.as_ref())) {
@@ -24,22 +24,22 @@ pub(crate) fn edit(
     true
 }
 
-fn parameters(app: &MaterialCraftApp, wires: &[WireRef], target: Option<&materialcraft_engine::SelectionTarget>) -> Value {
+fn parameters(app: &SnipeMaterialApp, wires: &[WireRef], target: Option<&snipematerial_engine::SelectionTarget>) -> Value {
     let mut parameters = json!({"graph": app.session.graph, "wires": wires.iter().map(|(to, port)| json!({"to": to.0, "toPort": port})).collect::<Vec<_>>()});
     match target {
-        Some(materialcraft_engine::SelectionTarget::Function(target)) => parameters["function"] = json!(target),
-        Some(materialcraft_engine::SelectionTarget::Pattern(owner)) => parameters["pattern"] = json!(owner.0),
+        Some(snipematerial_engine::SelectionTarget::Function(target)) => parameters["function"] = json!(target),
+        Some(snipematerial_engine::SelectionTarget::Pattern(owner)) => parameters["pattern"] = json!(owner.0),
         None => {}
     }
     parameters
 }
 
-fn can_swap(app: &MaterialCraftApp, wires: &[WireRef], target: Option<&materialcraft_engine::SelectionTarget>) -> bool {
-    wires.len() == 2 && materialcraft_engine::wire_swap::available(&app.session, &parameters(app, wires, target))
+fn can_swap(app: &SnipeMaterialApp, wires: &[WireRef], target: Option<&snipematerial_engine::SelectionTarget>) -> bool {
+    wires.len() == 2 && snipematerial_engine::wire_swap::available(&app.session, &parameters(app, wires, target))
 }
 
 /// Reports whether a wire command can run for the current selection.
-pub(crate) fn enabled(app: &MaterialCraftApp, command: &str, refs: &[WireRef], target: Option<&materialcraft_engine::SelectionTarget>) -> Option<bool> {
+pub(crate) fn enabled(app: &SnipeMaterialApp, command: &str, refs: &[WireRef], target: Option<&snipematerial_engine::SelectionTarget>) -> Option<bool> {
     match command {
         "graph.wire.swap" => Some(can_swap(app, refs, target)),
         "graph.wire.delete" => Some(!refs.is_empty()),
@@ -48,12 +48,12 @@ pub(crate) fn enabled(app: &MaterialCraftApp, command: &str, refs: &[WireRef], t
     }
 }
 
-fn invoke_selected(app: &mut MaterialCraftApp, command: &str) -> bool {
+fn invoke_selected(app: &mut SnipeMaterialApp, command: &str) -> bool {
     match EditorTarget::resolve(app) {
         EditorTarget::Function => {
             let Some(mut editor) = app.function_editor.take() else { return false };
             let refs = editor.selected_wire_refs(app);
-            let target = editor.command_target().map(materialcraft_engine::SelectionTarget::Function);
+            let target = editor.command_target().map(snipematerial_engine::SelectionTarget::Function);
             let mut selection = std::mem::take(&mut editor.selected_wires);
             let handled = edit(app, &refs, &mut selection, target, command);
             editor.selected_wires = selection;
@@ -63,7 +63,7 @@ fn invoke_selected(app: &mut MaterialCraftApp, command: &str) -> bool {
         EditorTarget::Pattern => {
             let Some(mut editor) = app.pattern_editor.take() else { return false };
             let refs = editor.selected_wire_refs(app);
-            let target = Some(materialcraft_engine::SelectionTarget::Pattern(editor.node));
+            let target = Some(snipematerial_engine::SelectionTarget::Pattern(editor.node));
             let mut selection = std::mem::take(&mut editor.selected_wires);
             let handled = edit(app, &refs, &mut selection, target, command);
             editor.selected_wires = selection;
@@ -81,20 +81,20 @@ fn invoke_selected(app: &mut MaterialCraftApp, command: &str) -> bool {
 }
 
 /// Deletes the selected links in the active graph editor.
-pub fn delete_selected_wires(app: &mut MaterialCraftApp) -> bool {
+pub fn delete_selected_wires(app: &mut SnipeMaterialApp) -> bool {
     invoke_selected(app, "graph.wire.delete")
 }
 
 /// Swaps the sources of the selected links in the active graph editor.
-pub fn swap_selected_wires(app: &mut MaterialCraftApp) -> bool {
+pub fn swap_selected_wires(app: &mut SnipeMaterialApp) -> bool {
     invoke_selected(app, "graph.wire.swap")
 }
 
 /// Builds the swap command row when exactly two selected links of `target` (`None`: the material graph) can be swapped.
-pub(crate) fn swap_row(app: &MaterialCraftApp, target: Option<materialcraft_engine::SelectionTarget>) -> Option<Node> {
+pub(crate) fn swap_row(app: &SnipeMaterialApp, target: Option<snipematerial_engine::SelectionTarget>) -> Option<Node> {
     let refs = match &target {
-        Some(materialcraft_engine::SelectionTarget::Function(_)) => app.function_editor.as_ref()?.selected_wire_refs(app),
-        Some(materialcraft_engine::SelectionTarget::Pattern(_)) => app.pattern_editor.as_ref()?.selected_wire_refs(app),
+        Some(snipematerial_engine::SelectionTarget::Function(_)) => app.function_editor.as_ref()?.selected_wire_refs(app),
+        Some(snipematerial_engine::SelectionTarget::Pattern(_)) => app.pattern_editor.as_ref()?.selected_wire_refs(app),
         None => app.graph.selected_wire_refs(),
     };
     can_swap(app, &refs, target.as_ref()).then(|| Item::new(CommandRef::new("graph.wire.swap"), tr("Swap links")).into())
@@ -102,16 +102,16 @@ pub(crate) fn swap_row(app: &MaterialCraftApp, target: Option<materialcraft_engi
 
 /// Shows the context menu for a link, with actions routed through the command board. The selected links are the active
 /// editor's own, so the Delete row's label and count follow the graph the link is in.
-pub(crate) fn wire_menu(app: &mut MaterialCraftApp, ui: &mut egui::Ui, opener: &egui::Response, wire: WireRef, at: Pos2) {
+pub(crate) fn wire_menu(app: &mut SnipeMaterialApp, ui: &mut egui::Ui, opener: &egui::Response, wire: WireRef, at: Pos2) {
     let editor = EditorTarget::resolve(app);
     let (selected, target) = match editor {
         EditorTarget::Function => app.function_editor.as_ref().map_or_else(Default::default, |editor| {
-            (editor.selected_wire_refs(app), editor.command_target().map(materialcraft_engine::SelectionTarget::Function))
+            (editor.selected_wire_refs(app), editor.command_target().map(snipematerial_engine::SelectionTarget::Function))
         }),
         EditorTarget::Pattern => app
             .pattern_editor
             .as_ref()
-            .map_or_else(Default::default, |editor| (editor.selected_wire_refs(app), Some(materialcraft_engine::SelectionTarget::Pattern(editor.node)))),
+            .map_or_else(Default::default, |editor| (editor.selected_wire_refs(app), Some(snipematerial_engine::SelectionTarget::Pattern(editor.node)))),
         EditorTarget::Material => (app.graph.selected_wire_refs(), None),
     };
     let count = selected.len();

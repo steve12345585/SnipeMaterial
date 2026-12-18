@@ -10,7 +10,7 @@ use craft_ui::style::TypeRole;
 use egui::Ui;
 
 use super::Subject;
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::i18n::tr;
 
 /// The number of rows of the scene: the mesh, the material, three lights, the camera and the environment.
@@ -35,7 +35,7 @@ impl DisplayOrder<usize> for Rows {
 
 impl ItemSource<usize> for Rows {}
 
-pub(super) fn show(app: &mut MaterialCraftApp, ui: &mut Ui) {
+pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let inspected = super::inspected(app);
     let shader = tr(app.session.view3d.shader.label());
     // Icon, name and the part a click shows in the Properties panel; the mesh has none, a click selects it.

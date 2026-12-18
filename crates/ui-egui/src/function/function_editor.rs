@@ -1,11 +1,11 @@
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::graph::WireRef;
 use craft_behavior::Selection;
 use craft_behavior::canvas::CanvasView;
 use craft_ui::canvas::{ViewCommands, ViewRequest};
 use egui::Pos2;
-use materialcraft_engine::core::FunctionGraph;
-use materialcraft_engine::core::NodeId;
+use snipematerial_engine::core::FunctionGraph;
+use snipematerial_engine::core::NodeId;
 use serde_json::json;
 
 use super::FunctionTarget;
@@ -60,7 +60,7 @@ impl FunctionEditor {
     }
 
     /// The selected wires, as references, in the order they were picked; a wire no longer in the graph is left out.
-    pub(crate) fn selected_wire_refs(&self, app: &MaterialCraftApp) -> Vec<WireRef> {
+    pub(crate) fn selected_wire_refs(&self, app: &SnipeMaterialApp) -> Vec<WireRef> {
         let Some(graph) = self.current(app) else { return Vec::new() };
         let live: Vec<(u64, WireRef)> = wires(graph).map(|wire| (crate::graph::wire_id(&wire.wire), wire.wire)).collect();
         self.selected_wires.items.iter().filter_map(|id| live.iter().find(|(live, _)| live == id).map(|(_, wire)| wire.clone())).collect()
@@ -92,7 +92,7 @@ impl FunctionEditor {
         }
     }
 
-    pub(crate) fn current<'a>(&self, app: &'a MaterialCraftApp) -> Option<&'a FunctionGraph> {
+    pub(crate) fn current<'a>(&self, app: &'a SnipeMaterialApp) -> Option<&'a FunctionGraph> {
         if self.graph != app.session.graph {
             return None;
         }
@@ -100,8 +100,8 @@ impl FunctionEditor {
         self.command_target()?.current(&app.session).ok()
     }
 
-    pub(crate) fn command_target(&self) -> Option<materialcraft_engine::FunctionGraphTarget> {
-        use materialcraft_engine::FunctionGraphTarget;
+    pub(crate) fn command_target(&self) -> Option<snipematerial_engine::FunctionGraphTarget> {
+        use snipematerial_engine::FunctionGraphTarget;
         Some(match &self.target {
             FunctionTarget::Graph => FunctionGraphTarget::Graph,
             FunctionTarget::Parameter(parameter) => FunctionGraphTarget::Parameter { node: self.node?, parameter: parameter.clone() },
@@ -111,7 +111,7 @@ impl FunctionEditor {
         })
     }
 
-    pub(crate) fn edit(&mut self, app: &mut MaterialCraftApp, edit: materialcraft_engine::FunctionEdit, merge: bool) {
+    pub(crate) fn edit(&mut self, app: &mut SnipeMaterialApp, edit: snipematerial_engine::FunctionEdit, merge: bool) {
         if self.current(app).is_none() {
             return;
         }

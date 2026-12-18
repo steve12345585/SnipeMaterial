@@ -7,8 +7,8 @@ use std::io::{self, ErrorKind, Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use craft_atomic::{NewFilePermissions, WriteOptions};
-use materialcraft_engine::core::Package;
-use materialcraft_engine::formats::project::ProjectFiles;
+use snipematerial_engine::core::Package;
+use snipematerial_engine::formats::project::ProjectFiles;
 use sha2::{Digest, Sha256};
 
 const EXTENSION: &str = ".mcraft";
@@ -210,7 +210,7 @@ mod tests {
         assert!(first.join("99.mcraft").is_dir());
         assert!(second.join("1.mcraft").is_file());
         let archive = std::fs::read(first.join("6.mcraft")).unwrap();
-        assert!(materialcraft_engine::formats::project::read(&archive, "autosave.mcraft").is_ok());
+        assert!(snipematerial_engine::formats::project::read(&archive, "autosave.mcraft").is_ok());
     }
 
     #[test]
@@ -223,7 +223,7 @@ mod tests {
 
         assert!(occupied.is_dir());
         let bytes = std::fs::read(root.path().join("2.mcraft")).unwrap();
-        assert!(materialcraft_engine::formats::project::read(&bytes, "autosave.mcraft").is_ok());
+        assert!(snipematerial_engine::formats::project::read(&bytes, "autosave.mcraft").is_ok());
     }
 
     #[test]
@@ -238,7 +238,7 @@ mod tests {
                 scope.spawn(move || {
                     barrier.wait();
                     let mut package = Package::new("Same filename");
-                    package.graphs.push(materialcraft_engine::core::Graph::new(&format!("Graph {number}")));
+                    package.graphs.push(snipematerial_engine::core::Graph::new(&format!("Graph {number}")));
                     save(folder, &package, 4).unwrap();
                 });
             }
@@ -248,7 +248,7 @@ mod tests {
         for copy in copies(folder).unwrap() {
             let (_, filename) = copy.unwrap();
             let archive = std::fs::read(folder.join(filename)).unwrap();
-            names.push(materialcraft_engine::formats::project::read(&archive, "autosave.mcraft").unwrap().pkg.graphs[0].name.clone());
+            names.push(snipematerial_engine::formats::project::read(&archive, "autosave.mcraft").unwrap().pkg.graphs[0].name.clone());
         }
 
         names.sort_unstable();
@@ -273,7 +273,7 @@ mod tests {
         assert!(incomplete.is_file());
         assert!(embedded.is_file());
         let latest = std::fs::read(root.path().join("4.mcraft")).unwrap();
-        assert!(materialcraft_engine::formats::project::read(&latest, "autosave.mcraft").is_ok());
+        assert!(snipematerial_engine::formats::project::read(&latest, "autosave.mcraft").is_ok());
     }
 
     #[test]
@@ -311,7 +311,7 @@ mod tests {
 
     #[test]
     fn overlapping_processes_keep_one_complete_copy_when_a_write_fails() {
-        const CHILD_FOLDER: &str = "MATERIALCRAFT_AUTOSAVE_TEST_CHILD_FOLDER";
+        const CHILD_FOLDER: &str = "SNIPEMATERIAL_AUTOSAVE_TEST_CHILD_FOLDER";
         const LOCK_CHECKED: &str = "lock-checked";
         const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(5);
         if let Some(folder) = std::env::var_os(CHILD_FOLDER) {
@@ -357,6 +357,6 @@ mod tests {
         assert!(child_status.success());
         assert!(!first.exists());
         let archive = std::fs::read(second).unwrap();
-        assert_eq!(materialcraft_engine::formats::project::read(&archive, "autosave.mcraft").unwrap().pkg.name, "New");
+        assert_eq!(snipematerial_engine::formats::project::read(&archive, "autosave.mcraft").unwrap().pkg.name, "New");
     }
 }

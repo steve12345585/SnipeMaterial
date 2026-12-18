@@ -2,7 +2,7 @@ use crate::UiState;
 use crate::{
     appearance, commands, control, control_hooks, cook, docking, function, graph, i18n, now_ms, pattern, thumbs, toolbar, view2d, view3d, web_files, windows,
 };
-use materialcraft_engine::Session;
+use snipematerial_engine::Session;
 use serde_json::Value;
 use std::sync::Arc;
 
@@ -32,18 +32,18 @@ impl Default for StartOptions {
 }
 
 impl StartOptions {
-    /// The browser build's options: the settings live in localStorage under the `materialcraft/` key prefix, and
+    /// The browser build's options: the settings live in localStorage under the `snipematerial/` key prefix, and
     /// eframe's `"ui"` item is imported once. `Location::Auto` resolves to memory in a browser, which saves nothing.
     pub fn browser() -> Self {
         StartOptions {
-            settings: craft_settings::Location::Dir(std::path::PathBuf::from("materialcraft")),
+            settings: craft_settings::Location::Dir(std::path::PathBuf::from("snipematerial")),
             legacy_settings: Some(std::path::PathBuf::from("ui")),
             ..Default::default()
         }
     }
 }
 
-pub struct MaterialCraftApp {
+pub struct SnipeMaterialApp {
     pub session: Session,
     pub ui: UiState,
     /// The control port's requests, while the app was started with `--control`.
@@ -118,7 +118,7 @@ pub struct MaterialCraftApp {
     /// Embedded graph editors in the main graph panel
     pub pattern_editor: Option<pattern::PatternEditor>,
     pub function_editor: Option<function::FunctionEditor>,
-    pub(crate) inspected_graph: Option<materialcraft_engine::GraphTarget>,
+    pub(crate) inspected_graph: Option<snipematerial_engine::GraphTarget>,
     pub(crate) inspected_folder: Option<(u64, String)>,
     pub(crate) expose_parameter_dialog: Option<crate::properties::ExposeParameterDialog>,
     pub(crate) graph_parents: Vec<graph::graph_parent::GraphParent>,
@@ -137,11 +137,11 @@ pub struct MaterialCraftApp {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) material_export: crate::export::PublishJobs,
     /// Whether a node's width and height are linked, per graph and node
-    pub(crate) size_links: std::collections::HashMap<(usize, materialcraft_engine::core::NodeId), bool>,
+    pub(crate) size_links: std::collections::HashMap<(usize, snipematerial_engine::core::NodeId), bool>,
     /// The name typed for a new preset
     pub(crate) preset_name: String,
     /// The unapplied Function JSON text, by the graph, node and parameter it was typed for
-    pub(crate) function_json: std::collections::HashMap<(materialcraft_engine::GraphTarget, materialcraft_engine::core::NodeId, String), String>,
+    pub(crate) function_json: std::collections::HashMap<(snipematerial_engine::GraphTarget, snipematerial_engine::core::NodeId, String), String>,
     /// Attribute text typed and not committed yet
     pub(crate) pending_text: Option<crate::edit_commit::PendingText>,
     /// The Levels editor's histograms, per cook result and output port
@@ -158,7 +158,7 @@ pub struct MaterialCraftApp {
     pub at_exit: Option<Box<dyn FnOnce()>>,
 }
 
-impl MaterialCraftApp {
+impl SnipeMaterialApp {
     /// Installs the framework runtime on `ctx`: the app's root environment, fonts and window frame. Returns the
     /// installed font stack.
     pub fn install_runtime(ctx: &egui::Context, frame: Option<craft_window::policy::Decision>) -> Result<craft_ui::fonts::Stack, craft_ui::InstallError> {
@@ -208,12 +208,12 @@ impl MaterialCraftApp {
 
     /// The app in an eframe window: installs the runtime with `options.frame`, keeps the decision, and opens the
     /// settings store at `options.settings`, importing `options.legacy_settings` once.
-    pub fn new(cc: &eframe::CreationContext<'_>, session: Session, options: StartOptions) -> MaterialCraftApp {
+    pub fn new(cc: &eframe::CreationContext<'_>, session: Session, options: StartOptions) -> SnipeMaterialApp {
         let installed = Self::install_runtime(&cc.egui_ctx, options.frame.clone());
         let legacy = options.legacy_settings.into_iter().map(crate::settings::eframe_legacy).collect();
         let (settings, report) = craft_settings::SettingsStore::open_with(craft_settings::OpenOptions::new(options.settings).legacy(legacy));
         log::info!("settings loaded from {:?}", report.source);
-        let mut app = MaterialCraftApp::headless(session, settings.get().clone());
+        let mut app = SnipeMaterialApp::headless(session, settings.get().clone());
         app.settings = settings;
         app.frame = options.frame;
         app.ui.windows.home = app.ui.prefs.show_home;
@@ -257,20 +257,20 @@ impl MaterialCraftApp {
     /// The Host's services every app shares: the app's identity and icon (the update dialogs show both) and the
     /// translation catalog in the current language.
     fn host_builder() -> craft_host::HostBuilder {
-        craft_host::Host::builder(craft_host::AppInfo { id: "materialcraft", name: "MaterialCraft", version: materialcraft_engine::VERSION })
-            .icon_png(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.materialcraft.png"))
+        craft_host::Host::builder(craft_host::AppInfo { id: "snipematerial", name: "SnipeMaterial", version: snipematerial_engine::VERSION })
+            .icon_png(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/com.snipebrowser.snipematerial.png"))
             .i18n(i18n::host_i18n())
             .lang(i18n::lang())
     }
 
     /// An app without eframe (offscreen snapshots and tests): no runtime and no `Context`; jobs run inline and the
     /// settings live in memory. A test installs the runtime on its own context with [`Self::install_headless_runtime`].
-    pub fn headless(session: Session, mut ui: UiState) -> MaterialCraftApp {
+    pub fn headless(session: Session, mut ui: UiState) -> SnipeMaterialApp {
         ui.windows = crate::state::Windows::default();
         ui.frame_all = true;
         i18n::set_language(&ui.prefs.language);
         let catalog = commands::catalog(craft_keymap::Platform::current(), &session.library_entries(), session.library_generation());
-        let mut app = MaterialCraftApp {
+        let mut app = SnipeMaterialApp {
             session,
             ui,
             control: None,
@@ -331,7 +331,7 @@ impl MaterialCraftApp {
             pending_text: None,
             levels_histograms: Default::default(),
             system_clipboard: None,
-            build_version: materialcraft_engine::VERSION.to_owned(),
+            build_version: snipematerial_engine::VERSION.to_owned(),
             build_commit: String::new(),
             at_exit: None,
         };
@@ -342,7 +342,7 @@ impl MaterialCraftApp {
 
         // A session that has not touched its 3D view starts from the saved default
         if let Some(view) = &app.session.default_view3d
-            && app.session.view3d == materialcraft_engine::View3d::default()
+            && app.session.view3d == snipematerial_engine::View3d::default()
         {
             app.session.view3d = view.clone();
         }
@@ -354,19 +354,19 @@ impl MaterialCraftApp {
         self.ui.prefs.library_cache = self.ui.prefs.library_cache.sanitized();
         let library_cache = self.ui.prefs.library_cache;
         if self.session.library_cache_prefs != library_cache {
-            let _ = materialcraft_engine::execute(&mut self.session, "library.cache.configure", &serde_json::json!(library_cache));
+            let _ = snipematerial_engine::execute(&mut self.session, "library.cache.configure", &serde_json::json!(library_cache));
         }
 
         self.ui.prefs.history = self.ui.prefs.history.sanitized();
         let history = self.ui.prefs.history;
         if self.session.history_prefs != history {
-            let _ = materialcraft_engine::execute(&mut self.session, "session.history", &serde_json::json!(history));
+            let _ = snipematerial_engine::execute(&mut self.session, "session.history", &serde_json::json!(history));
         }
 
         self.ui.prefs.grid_size =
-            self.ui.prefs.grid_size.clamp(materialcraft_engine::graph_grid::MIN_GRID_SIZE, materialcraft_engine::graph_grid::MAX_GRID_SIZE);
+            self.ui.prefs.grid_size.clamp(snipematerial_engine::graph_grid::MIN_GRID_SIZE, snipematerial_engine::graph_grid::MAX_GRID_SIZE);
         if self.session.grid_size != self.ui.prefs.grid_size {
-            let _ = materialcraft_engine::execute(&mut self.session, "graph.grid.size", &serde_json::json!({"size": self.ui.prefs.grid_size}));
+            let _ = snipematerial_engine::execute(&mut self.session, "graph.grid.size", &serde_json::json!({"size": self.ui.prefs.grid_size}));
         }
 
         self.ui.recent.truncate(self.ui.prefs.recent_limit.clamp(1, crate::state::Prefs::MAX_RECENT));
@@ -392,7 +392,7 @@ impl MaterialCraftApp {
             size => Some(size.clamp(64, 8192)),
         };
         if self.session.preview_size != preview_size {
-            let _ = materialcraft_engine::execute(&mut self.session, "view.previewSize", &serde_json::json!({"size": preview_size.unwrap_or(0)}));
+            let _ = snipematerial_engine::execute(&mut self.session, "view.previewSize", &serde_json::json!({"size": preview_size.unwrap_or(0)}));
         }
 
         // A new `Arc` rebuilds the runtime's keymap, so only a change replaces it.
@@ -406,8 +406,8 @@ impl MaterialCraftApp {
         &mut self,
         id: &str,
         params: Value,
-        snapshot: materialcraft_engine::DisplaySnapshot,
-    ) -> (Option<Value>, Option<materialcraft_engine::DisplaySnapshot>) {
+        snapshot: snipematerial_engine::DisplaySnapshot,
+    ) -> (Option<Value>, Option<snipematerial_engine::DisplaySnapshot>) {
         self.session.begin_display_handoff(snapshot);
         let result = self.run(id, params);
         let output = self.session.finish_display_handoff();
@@ -426,7 +426,7 @@ impl MaterialCraftApp {
         // rule as for its command_run
         #[cfg(not(target_arch = "wasm32"))]
         if self.agent_driven()
-            && let Err(error) = materialcraft_automation::workspace::authorize_command(id, &params)
+            && let Err(error) = snipematerial_automation::workspace::authorize_command(id, &params)
         {
             self.toast(format!("{} ({id}): {error}", crate::i18n::tr("An AI agent can't do this")), true);
             return None;
@@ -490,7 +490,7 @@ impl MaterialCraftApp {
                 }
 
                 if matches!(id, "graph.pin.add" | "library.add")
-                    && let Some(materialcraft_engine::AnnotationSelection::Pin(pin)) = self.session.annotation_selection
+                    && let Some(snipematerial_engine::AnnotationSelection::Pin(pin)) = self.session.annotation_selection
                 {
                     self.graph.pin_description_focus = Some(pin);
                     self.inspected_folder = None;
@@ -501,11 +501,11 @@ impl MaterialCraftApp {
                 self.sync_preferences_after_command(id);
                 self.close_subgraph_after(id);
                 if id == "graph.node.function.edit"
-                    && let Ok(target) = serde_json::from_value::<materialcraft_engine::FunctionGraphTarget>(v["target"].clone())
+                    && let Ok(target) = serde_json::from_value::<snipematerial_engine::FunctionGraphTarget>(v["target"].clone())
                 {
                     let target = match target {
-                        materialcraft_engine::FunctionGraphTarget::Base { node, parameter } => Some((node, function::FunctionTarget::Base(parameter))),
-                        materialcraft_engine::FunctionGraphTarget::Dynamic { node, parameter } => Some((node, function::FunctionTarget::Dynamic(parameter))),
+                        snipematerial_engine::FunctionGraphTarget::Base { node, parameter } => Some((node, function::FunctionTarget::Base(parameter))),
+                        snipematerial_engine::FunctionGraphTarget::Dynamic { node, parameter } => Some((node, function::FunctionTarget::Dynamic(parameter))),
                         _ => None,
                     };
                     if let Some((node, target)) = target {
@@ -555,7 +555,7 @@ impl MaterialCraftApp {
             self.graph.cancel_gesture();
         }
         self.reconcile_editors();
-        if (materialcraft_engine::selection_commands::supports(command) || matches!(command, "edit.undo" | "edit.redo"))
+        if (snipematerial_engine::selection_commands::supports(command) || matches!(command, "edit.undo" | "edit.redo"))
             && let Some(editor) = &mut self.function_editor
             && matches!(editor.target, function::FunctionTarget::Graph)
         {
@@ -595,7 +595,7 @@ impl MaterialCraftApp {
     }
 }
 
-impl eframe::App for MaterialCraftApp {
+impl eframe::App for SnipeMaterialApp {
     fn auto_save_interval(&self) -> std::time::Duration {
         std::time::Duration::from_secs(if cfg!(target_arch = "wasm32") { 5 } else { 30 })
     }
@@ -652,7 +652,7 @@ impl eframe::App for MaterialCraftApp {
     }
 }
 
-impl MaterialCraftApp {
+impl SnipeMaterialApp {
     /// Per-frame logic before drawing, once per frame (eframe's `logic`, never a second pass): the control channel,
     /// picks and jobs, cooking, autosave, the fired commands, the clipboard and the notices.
     pub fn step(&mut self, ctx: &egui::Context) {
@@ -756,10 +756,10 @@ impl MaterialCraftApp {
         let veil = craft_ui::popover::DropVeil::new(i18n::tr("Drop files to open")).show_with_files(ui, |ui, _| {
             craft_ui::shell::AppShell::new(craft_ui::runtime::env::WindowKey::main())
                 // The bars read session state that has no version of its own, so they run every pass.
-                .title_bar(|_: &MaterialCraftApp| None, |ui, _, app: &mut MaterialCraftApp| title_bar(app, ui))
-                .options_bar(show_toolbar, |_: &MaterialCraftApp| None, |ui, cx, app: &mut MaterialCraftApp| toolbar::main_toolbar(app, ui, cx))
-                .status(true, |_: &MaterialCraftApp| None, |ui, cx, app: &mut MaterialCraftApp| toolbar::status_bar(app, ui, cx))
-                .body(|ui, _, app: &mut MaterialCraftApp| docking::show(app, ui))
+                .title_bar(|_: &SnipeMaterialApp| None, |ui, _, app: &mut SnipeMaterialApp| title_bar(app, ui))
+                .options_bar(show_toolbar, |_: &SnipeMaterialApp| None, |ui, cx, app: &mut SnipeMaterialApp| toolbar::main_toolbar(app, ui, cx))
+                .status(true, |_: &SnipeMaterialApp| None, |ui, cx, app: &mut SnipeMaterialApp| toolbar::status_bar(app, ui, cx))
+                .body(|ui, _, app: &mut SnipeMaterialApp| docking::show(app, ui))
                 .show(ui, &mut *self);
             windows::show(self, ui);
         });
@@ -778,7 +778,7 @@ impl MaterialCraftApp {
 }
 
 /// The app icon the title bar's mark shows (the window and update dialogs use the same file).
-const ICON_PNG: &[u8] = include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.materialcraft.png");
+const ICON_PNG: &[u8] = include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/com.snipebrowser.snipematerial.png");
 
 /// The icon's pixels; one transparent pixel if it can't be decoded, which a test rules out.
 fn icon_image() -> egui::ColorImage {
@@ -795,7 +795,7 @@ fn icon_image() -> egui::ColorImage {
 /// middle, the window buttons at the end where the app draws the frame. Under the system's frame the OS shows the
 /// icon and the title, so the bar shows the menus alone. Its Close asks the root window to close, so the
 /// unsaved-changes check runs as for the OS close button.
-fn title_bar(app: &mut MaterialCraftApp, ui: &mut egui::Ui) {
+fn title_bar(app: &mut SnipeMaterialApp, ui: &mut egui::Ui) {
     use craft_ui::contract::Show as _;
     let menu = &app.menu;
     let native = matches!(craft_ui::runtime::windows::WindowHost::of(ui.ctx()).frame(), craft_ui::shell::Frame::Native);

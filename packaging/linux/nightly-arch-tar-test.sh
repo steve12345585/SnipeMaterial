@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Validate the staged Arch launcher without building or opening MaterialCraft.
+# Validate the staged Arch launcher without building or opening SnipeMaterial.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -7,16 +7,16 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 stage="$work/source"
 dst="$work/dist"
-base=materialcraft-0.0.1-nightly.1-linux-x86_64
+base=snipematerial-0.0.1-nightly.1-linux-x86_64
 mkdir -p "$stage/bin" "$dst" "$work/extract"
 
 # A local argv recorder stands in for the compiled binaries. It never opens a UI.
-cat >"$stage/bin/materialcraft" <<'RECORDER'
+cat >"$stage/bin/snipematerial" <<'RECORDER'
 #!/bin/sh
 printf '<%s>\n' "$@"
 RECORDER
-chmod 755 "$stage/bin/materialcraft"
-cp "$stage/bin/materialcraft" "$stage/bin/materialcraft-cli"
+chmod 755 "$stage/bin/snipematerial"
+cp "$stage/bin/snipematerial" "$stage/bin/snipematerial-cli"
 
 bash "$HERE/nightly-arch-tar.sh" "$stage" "$work/stage" "$dst" "$base"
 tar -xzf "$dst/$base.tar.gz" -C "$work/extract"
@@ -25,16 +25,16 @@ bin="$work/extract/$base/bin"
 mkdir -p "$work/installed"
 cp -R "$bin" "$work/installed/bin"
 bin="$work/installed/bin"
-mv "$bin/materialcraft" "$bin/materialcraft-nightly"
-mv "$bin/materialcraft-cli" "$bin/materialcraft-nightly-cli"
+mv "$bin/snipematerial" "$bin/snipematerial-nightly"
+mv "$bin/snipematerial-cli" "$bin/snipematerial-nightly-cli"
 
-test ! -e "$stage/bin/.materialcraft-nightly"
-cmp "$stage/bin/materialcraft" "$bin/.materialcraft-nightly/materialcraft"
-cmp "$stage/bin/materialcraft-cli" "$bin/materialcraft-nightly-cli"
+test ! -e "$stage/bin/.snipematerial-nightly"
+cmp "$stage/bin/snipematerial" "$bin/.snipematerial-nightly/snipematerial"
+cmp "$stage/bin/snipematerial-cli" "$bin/snipematerial-nightly-cli"
 expect() {
   expected="$1"
   shift
-  actual=$(PATH="$bin:$PATH" materialcraft-nightly "$@")
+  actual=$(PATH="$bin:$PATH" snipematerial-nightly "$@")
   if [[ "$actual" != "$expected" ]]; then
     printf 'expected:\n%s\nactual:\n%s\n' "$expected" "$actual" >&2
     exit 1
@@ -48,8 +48,8 @@ launch() {
   for file in "$@"; do printf '<%s>\n' "$file"; done
 }
 export XDG_DATA_HOME="$work/xdg with space"
-expect "$(launch "$XDG_DATA_HOME/materialcraft-nightly")"
-expect "$(launch "$XDG_DATA_HOME/materialcraft-nightly" 'material with spaces.mcraft' '--other-name.mcraft')" \
+expect "$(launch "$XDG_DATA_HOME/snipematerial-nightly")"
+expect "$(launch "$XDG_DATA_HOME/snipematerial-nightly" 'material with spaces.mcraft' '--other-name.mcraft')" \
   'material with spaces.mcraft' '--other-name.mcraft'
 # A version query answers with the plain argument, so it needs no profile at all.
 expect '<--version>' --version
@@ -60,6 +60,6 @@ expect "$(printf '<--launch-profile>\n<nightly-v1>\n<--profile-root>\n<%s>\n<--v
 expect "$(printf '<--profile-root>\n<%s>\n<--launch-profile>\n<nightly-v1>\n<--version>\n' "$work/launcher root")" \
   --profile-root "$work/launcher root" --launch-profile nightly-v1 --version
 # A caller-written `--` is stripped, never doubled: the app receives exactly one.
-expect "$(launch "$XDG_DATA_HOME/materialcraft-nightly" 'after the delimiter.mcraft')" -- 'after the delimiter.mcraft'
+expect "$(launch "$XDG_DATA_HOME/snipematerial-nightly" 'after the delimiter.mcraft')" -- 'after the delimiter.mcraft'
 
 echo "PASS: Arch Nightly handoff starts the flavor's profile and preserves launch arguments"

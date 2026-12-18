@@ -2,12 +2,12 @@ mod comment_properties;
 mod frame_properties;
 mod pin_properties;
 
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use craft_behavior::canvas::CanvasView;
 use egui::Ui;
-use materialcraft_engine::AnnotationSelection;
+use snipematerial_engine::AnnotationSelection;
 
-pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui, selection: AnnotationSelection) {
+pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, selection: AnnotationSelection) {
     match selection {
         AnnotationSelection::Frame(id) => frame_properties::show(app, ui, id),
         AnnotationSelection::Comment(id) => comment_properties::show(app, ui, id),
@@ -16,8 +16,8 @@ pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui, selection: Annotatio
 }
 
 /// Resolve the destination before an editor is temporarily borrowed for drawing.
-pub(crate) fn target(app: &MaterialCraftApp) -> materialcraft_engine::AnnotationTarget {
-    use materialcraft_engine::{AnnotationTarget, FunctionGraphTarget};
+pub(crate) fn target(app: &SnipeMaterialApp) -> snipematerial_engine::AnnotationTarget {
+    use snipematerial_engine::{AnnotationTarget, FunctionGraphTarget};
     if let Some(target) = app.function_editor.as_ref().and_then(|editor| editor.command_target()) {
         return match target {
             FunctionGraphTarget::Graph => AnnotationTarget::Graph,
@@ -32,7 +32,7 @@ pub(crate) fn target(app: &MaterialCraftApp) -> materialcraft_engine::Annotation
     AnnotationTarget::Graph
 }
 
-pub(crate) fn activate(app: &mut MaterialCraftApp, target: materialcraft_engine::AnnotationTarget) {
+pub(crate) fn activate(app: &mut SnipeMaterialApp, target: snipematerial_engine::AnnotationTarget) {
     if app.graph.annotation_target != target {
         app.session.annotation_selection = None;
         // Also closes the search, which adds to the editor it opened over; the canvas calls this every pass, so only a
@@ -43,7 +43,7 @@ pub(crate) fn activate(app: &mut MaterialCraftApp, target: materialcraft_engine:
 }
 
 /// Sets the active editor's live view: the Function or FX-Map editor's own, else the material graph's saved camera.
-pub(crate) fn set_camera(app: &mut MaterialCraftApp, view: CanvasView) {
+pub(crate) fn set_camera(app: &mut SnipeMaterialApp, view: CanvasView) {
     if let Some(editor) = &mut app.function_editor {
         editor.view = view;
     } else if let Some(editor) = &mut app.pattern_editor {
@@ -54,7 +54,7 @@ pub(crate) fn set_camera(app: &mut MaterialCraftApp, view: CanvasView) {
 }
 
 /// Read the active editor's live view without replacing the parent graph's saved camera.
-pub(crate) fn camera(app: &MaterialCraftApp) -> CanvasView {
+pub(crate) fn camera(app: &SnipeMaterialApp) -> CanvasView {
     if let Some(editor) = &app.function_editor {
         editor.view
     } else if let Some(editor) = &app.pattern_editor {

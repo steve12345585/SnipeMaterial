@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Build and package MaterialCraft for FreeBSD:
+# Build and package SnipeMaterial for FreeBSD:
 #
-#   $DIST/materialcraft-<version>-freebsd-x86_64.tar.gz   a /usr/local-style tree:
-#       materialcraft-<version>-freebsd-x86_64/{bin, share/applications, share/icons, share/mime,
-#       share/metainfo, share/doc/materialcraft}
+#   $DIST/snipematerial-<version>-freebsd-x86_64.tar.gz   a /usr/local-style tree:
+#       snipematerial-<version>-freebsd-x86_64/{bin, share/applications, share/icons, share/mime,
+#       share/metainfo, share/doc/snipematerial}
 #
 # Install by copying the tree's contents into /usr/local:
-#   tar -xzf materialcraft-<version>-freebsd-x86_64.tar.gz --strip-components 1 -C /usr/local
+#   tar -xzf snipematerial-<version>-freebsd-x86_64.tar.gz --strip-components 1 -C /usr/local
 #
 # Usage: packaging/freebsd/package.sh [--skip-build] [--dry-run]
 #   --dry-run   stage the tree from stub binaries and list it, without building (works on any OS)
@@ -16,7 +16,7 @@ set -euo pipefail
 # shellcheck source=../env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/../env.sh"
 LINUX="$ROOT/packaging/linux"
-APP_ID=ai.storyteller.materialcraft
+APP_ID=com.snipebrowser.snipematerial
 
 SKIP_BUILD=0
 DRY_RUN=0
@@ -48,14 +48,14 @@ if [[ "$DRY_RUN" = 0 ]] && [[ "$(uname -s)" != FreeBSD ]]; then
   echo "error: build on FreeBSD (or pass --dry-run to check the tree layout)" >&2
   exit 2
 fi
-BASENAME="materialcraft-$VERSION-freebsd-$ARCH"
+BASENAME="snipematerial-$VERSION-freebsd-$ARCH"
 
-echo "==> MaterialCraft $VERSION for FreeBSD $ARCH"
+echo "==> SnipeMaterial $VERSION for FreeBSD $ARCH"
 
 # The release VM has 12 GB; full parallelism on the biggest crates runs it out of memory.
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}"
 if [[ "$SKIP_BUILD" = 0 ]]; then
-  (cd "$ROOT" && cargo build --release --locked -p materialcraft -p materialcraft-cli)
+  (cd "$ROOT" && cargo build --release --locked -p snipematerial -p snipematerial-cli)
 fi
 WORK="$CARGO_TARGET_DIR/freebsd-package"
 STAGE="$WORK/$BASENAME"
@@ -69,7 +69,7 @@ if [[ "$DRY_RUN" = 1 ]]; then
   BIN="$WORK/stub-bin"
   OUT_DIR="$WORK"
   mkdir -p "$BIN"
-  for b in materialcraft materialcraft-cli; do
+  for b in snipematerial snipematerial-cli; do
     printf '#!/bin/sh\necho "%s %s (dry-run stub)"\n' "$b" "$VERSION" >"$BIN/$b"
     chmod 755 "$BIN/$b"
   done
@@ -78,20 +78,20 @@ fi
 # ---- stage a /usr/local-style tree --------------------------------------------------------------
 # FreeBSD's install(1) has no -D: create the directories first.
 mkdir -p "$STAGE/bin" "$STAGE/share/applications" "$STAGE/share/mime/packages" \
-  "$STAGE/share/metainfo" "$STAGE/share/icons" "$STAGE/share/doc/materialcraft"
-install -m 755 "$BIN/materialcraft" "$BIN/materialcraft-cli" "$STAGE/bin/"
-strip "$STAGE/bin/materialcraft" "$STAGE/bin/materialcraft-cli" 2>/dev/null || true
+  "$STAGE/share/metainfo" "$STAGE/share/icons" "$STAGE/share/doc/snipematerial"
+install -m 755 "$BIN/snipematerial" "$BIN/snipematerial-cli" "$STAGE/bin/"
+strip "$STAGE/bin/snipematerial" "$STAGE/bin/snipematerial-cli" 2>/dev/null || true
 # The desktop entry, MIME type, metainfo and icons are the freedesktop files Linux ships.
 install -m 644 "$LINUX/$APP_ID.desktop" "$STAGE/share/applications/$APP_ID.desktop"
 install -m 644 "$LINUX/$APP_ID.mime.xml" "$STAGE/share/mime/packages/$APP_ID.xml"
-sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$MATERIALCRAFT_BUILD_DATE/g" \
+sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$SNIPEMATERIAL_BUILD_DATE/g" \
   "$LINUX/$APP_ID.metainfo.xml.in" >"$STAGE/share/metainfo/$APP_ID.metainfo.xml"
 cp -R "$ROOT/assets/app-icon/hicolor" "$STAGE/share/icons/"
-copy_docs "$STAGE/share/doc/materialcraft"
+copy_docs "$STAGE/share/doc/snipematerial"
 
-for f in bin/materialcraft bin/materialcraft-cli "share/applications/$APP_ID.desktop" \
+for f in bin/snipematerial bin/snipematerial-cli "share/applications/$APP_ID.desktop" \
   "share/icons/hicolor/256x256/apps/$APP_ID.png" "share/icons/hicolor/scalable/apps/$APP_ID.svg" \
-  share/doc/materialcraft/LICENSE-MIT share/doc/materialcraft/LICENSE-APACHE; do
+  share/doc/snipematerial/LICENSE-MIT share/doc/snipematerial/LICENSE-APACHE; do
   if [[ ! -e "$STAGE/$f" ]]; then echo "error: $f is missing from the package" >&2; exit 1; fi
 done
 
@@ -101,7 +101,7 @@ tar -C "$WORK" -czf "$OUT_DIR/$BASENAME.tar.gz" "$BASENAME"
 echo "wrote $OUT_DIR/$BASENAME.tar.gz"
 
 if [[ -z "${CARGO_BUILD_TARGET:-}" ]] || [[ "$DRY_RUN" = 1 ]]; then
-  "$STAGE/bin/materialcraft-cli" --version
+  "$STAGE/bin/snipematerial-cli" --version
 fi
 if [[ "$DRY_RUN" = 1 ]]; then
   echo "==> dry run: tarball contents"

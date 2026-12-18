@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use craft_keymap::{Chord, Overrides, Platform};
-use materialcraft_engine::LibraryEntry;
+use snipematerial_engine::LibraryEntry;
 
 /// The library categories whose entries can have a creation shortcut
 pub(crate) const CATEGORIES: [&str; 2] = ["Atomic nodes", "Graph items"];
