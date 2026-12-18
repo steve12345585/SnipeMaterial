@@ -129,7 +129,7 @@ for releases to fail on an unavailable fallback. Without the optional input, bui
 a missing font produces a repairable resource and a load warning. A checkout with the Latin
 catalog is required (for example craft-fonts revision `c1db6d1a8ed772191241c3d185e2104be84d8691`).
 The [asset attribution](../ATTRIBUTION.md) credits the bundled `.sbs` packages, including nested
-materials, to the ArtCraft Team and the SnipeMaterial contributors. It records the maintainer's
+materials, to the Snipe Team and the SnipeMaterial contributors. It records the maintainer's
 authorship confirmation for the collection and credits the accompanying resources separately.
 Bitmap/SVG references into another package import only the requested resource declarations,
 resolving asset paths beside that owner. These become local resource snapshots with distinct

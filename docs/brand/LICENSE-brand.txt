@@ -7,7 +7,7 @@ nothing in that license, in NOTICE or in any other file of this repository grant
 them.
 
 This repository is a fork of MaterialCraft (https://github.com/storytold/materialcraft). The
-ArtCraft name, wordmark and marks remain trademarks of the ArtCraft Team; they are not shipped
+Snipe name, wordmark and marks remain trademarks of the Snipe Team; they are not shipped
 in this directory and no right to them is granted or implied here.
 
 Permission

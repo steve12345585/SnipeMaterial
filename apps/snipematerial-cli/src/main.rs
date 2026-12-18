@@ -46,9 +46,9 @@ USAGE:
       raises the surface; --hq is a beauty render with a finer mesh, ambient occlusion and a key light.
   snipematerial-cli mcp [--headless] [--when-closed launch|headless|error] [--read-root <dir>] [--write-root <dir>]
       MCP server on stdio. While agents may use SnipeMaterial (Edit > Preferences > AI Agents > Let AI agents use this window;
-      with the suite's AI-MCP flag, ArtCraft Launcher > Settings > AI agents instead),
+      with the suite's AI-MCP flag, Snipe Hub > Settings > AI agents instead),
       each tool call goes to the open window, found by itself: no port or token to configure. Its files are opened and saved only in the agent folders of Edit > Preferences
-      > AI Agents (Documents/ArtCraft/Agents/SnipeMaterial by default; the roots do not change them,
+      > AI Agents (Documents/Snipe/Agents/SnipeMaterial by default; the roots do not change them,
       they replace them only in a session without a window). While SnipeMaterial is closed, that page's choice (or --when-closed) decides: open it, work
       without a window, or report an error. Otherwise, and with --headless, a session without a window,
       with file access only below the roots. --automation-read-root / --automation-write-root are the
@@ -415,7 +415,7 @@ fn run(cmd: &str, a: &Args) -> Result<(), String> {
 }
 
 /// What `--bridge` says on stderr while it still works.
-const BRIDGE_DEPRECATED: &str = "snipematerial-cli: `mcp --bridge` is deprecated and goes away in the next release: turn on Edit > Preferences > AI Agents > Let AI agents use this window in SnipeMaterial (with the suite's AI-MCP flag, ArtCraft Launcher > Settings > AI agents instead) and run plain `snipematerial-cli mcp`, which finds the open window by itself";
+const BRIDGE_DEPRECATED: &str = "snipematerial-cli: `mcp --bridge` is deprecated and goes away in the next release: turn on Edit > Preferences > AI Agents > Let AI agents use this window in SnipeMaterial (with the suite's AI-MCP flag, Snipe Hub > Settings > AI agents instead) and run plain `snipematerial-cli mcp`, which finds the open window by itself";
 
 /// How `mcp` serves.
 #[derive(Debug, PartialEq)]

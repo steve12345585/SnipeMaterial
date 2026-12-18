@@ -74,7 +74,7 @@ fn about(app: &mut SnipeMaterialApp, ui: &mut Ui) {
         links.push(AboutLink::new(tr("Report a problem"), "https://github.com/steve12345585/SnipeMaterial/issues/new"));
     }
     let blurb =
-        format!("{} {}", tr("Node-based procedural materials, built in pure Rust."), tr("An open-source Crafting App by the ArtCraft team and community."));
+        format!("{} {}", tr("Node-based procedural materials, built in pure Rust."), tr("An open-source Crafting App by the Snipe team and community."));
     let info = AboutInfo::new(crate::os_window::name_for(identity), blurb, version).links(links).built_with("MIT OR Apache-2.0");
 
     let mut open = true;

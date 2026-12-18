@@ -47,7 +47,7 @@ absolute path of the binary as the command. Two setups:
 
 **The open window.** In SnipeMaterial turn on Edit › Preferences › AI Agents › Let AI agents use this window
 (off by default; Allow Agent Control below it must stay on, as it is by default; with the suite's
-`AI-MCP` flag, ArtCraft Launcher › Settings › AI agents instead), and register plain `mcp` (no arguments besides it):
+`AI-MCP` flag, Snipe Hub › Settings › AI agents instead), and register plain `mcp` (no arguments besides it):
 
 ```json
 { "mcpServers": { "snipematerial": { "command": "/path/to/snipematerial-cli", "args": ["mcp"] } } }
@@ -503,9 +503,9 @@ The named profiles choose their own file names and formats. Use `--format` and `
 
 While Edit › Preferences › AI Agents › Let AI agents use this window is on ([Set up MCP](#set-up-mcp)),
 plain `mcp` (without `--headless`) sends tool calls to the open window, whose files are confined
-to the agent folders (`Documents/ArtCraft/Agents/SnipeMaterial`; the CLI's roots do not change them);
+to the agent folders (`Documents/Snipe/Agents/SnipeMaterial`; the CLI's roots do not change them);
 `agent_folders` names them. Only the person changes these settings. With the suite's `AI-MCP` flag
-(not on for users) the ArtCraft Launcher's switch decides instead of Let AI agents use this window, and the
+(not on for users) the Snipe Hub's switch decides instead of Let AI agents use this window, and the
 page also sets the folders and what happens while SnipeMaterial is closed. In the window:
 
 - The path tools (`package_open`, `package_save`, `bitmap_import`, `outputs_export`,

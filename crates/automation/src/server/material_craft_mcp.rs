@@ -167,13 +167,13 @@ impl SnipeMaterialMcp {
     fn no_window(&self, method: &str) -> String {
         match &*self.backend {
             Backend::Live(_) => format!(
-                "`{method}` needs the open SnipeMaterial window, and this MCP session works without one: the ArtCraft Launcher's AI agents \
+                "`{method}` needs the open SnipeMaterial window, and this MCP session works without one: the Snipe Hub's AI agents \
                  switch doesn't let agents use SnipeMaterial, or SnipeMaterial was closed and Edit › Preferences › AI Agents › When \
                  SnipeMaterial Is Closed is set to work without a window (or `--when-closed headless`). The session stays without a window; \
                  start a new MCP session once SnipeMaterial is open (headless renders: view_render)"
             ),
             _ => format!(
-                "`{method}` needs the open SnipeMaterial window: turn on ArtCraft Launcher › Settings › AI agents for SnipeMaterial and run \
+                "`{method}` needs the open SnipeMaterial window: turn on Snipe Hub › Settings › AI agents for SnipeMaterial and run \
                  plain `snipematerial-cli mcp` (without --headless; headless renders: view_render)"
             ),
         }
@@ -342,7 +342,7 @@ impl SnipeMaterialMcp {
 
     #[tool(description = "Where SnipeMaterial opens and saves files for agents. Put files SnipeMaterial should open in read_folder \
         (or a folder below it) and find what it saves in write_folder; the file tools take forward-slash paths relative to them. \
-        Both are usually SnipeMaterial's agent folder in Documents/ArtCraft/Agents; the person may have set others in Edit > \
+        Both are usually SnipeMaterial's agent folder in Documents/Snipe/Agents; the person may have set others in Edit > \
         Preferences > AI Agents. null means there is no such folder now. `confined` says that SnipeMaterial refuses paths outside them.")]
     async fn agent_folders(&self) -> Result<CallToolResult, McpError> {
         to_result(self.folders().await)

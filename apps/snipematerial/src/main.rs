@@ -2,7 +2,7 @@
 //! Usage: `snipematerial [package.sbs] [--control <port>] [--empty] [--version]`
 //!
 //! A Nightly build self-isolates into `craft_nightly::canonical_profile_root("snipematerial")`
-//! on direct launch, and also accepts ArtCraft Launcher's protocol:
+//! on direct launch, and also accepts Snipe Hub's protocol:
 //! `snipematerial --launch-profile nightly-v1 --profile-root <abs> -- [files…]`, answering
 //! `… --version` before any profile, window or logging work.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -232,7 +232,7 @@ fn settings_location() -> craft_settings::Location {
 }
 
 /// Agents in the open window: while agents may use SnipeMaterial (with the suite's `AI-MCP` flag the
-/// ArtCraft Launcher's switch, Settings › AI agents; without it Edit › Preferences › AI Agents › Let AI agents use this window),
+/// Snipe Hub's switch, Settings › AI agents; without it Edit › Preferences › AI Agents › Let AI agents use this window),
 /// the agent link serves the control channel for `snipematerial-cli mcp` and publishes
 /// `agent-connection.json` in the settings folder `dir` (`snipematerial_ui_egui::agents`), with the
 /// agent settings Edit › Preferences › AI Agents saves there. `--control` manages its own server for

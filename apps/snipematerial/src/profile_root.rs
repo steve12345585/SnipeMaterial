@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use craft_nightly::AppProfileSpec;
 
-/// Canonical lowercase app identifier shared with ArtCraft Launcher.
+/// Canonical lowercase app identifier shared with Snipe Hub.
 pub const APP_ID: &str = "snipematerial";
 
 /// The private recovery folder inside the nightly profile (the same name the stable app's autosave

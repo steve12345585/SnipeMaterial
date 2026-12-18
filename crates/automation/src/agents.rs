@@ -1,4 +1,4 @@
-//! Agents in the open window: SnipeMaterial's side of the ArtCraft Launcher's switch.
+//! Agents in the open window: SnipeMaterial's side of the Snipe Hub's switch.
 //!
 //! While agents may use SnipeMaterial ([`allowed_now`]: with the suite's `AI-MCP` flag the
 //! launcher's *Settings › AI agents* switch, without it Edit › Preferences › AI Agents › Let AI agents use this window),
@@ -25,9 +25,9 @@ use serde_json::{Value, json};
 
 use crate::{AuthorizedWorkspace, AutomationError};
 
-/// The id the ArtCraft Launcher's app list names SnipeMaterial by (its catalog id).
+/// The id the Snipe Hub's app list names SnipeMaterial by (its catalog id).
 pub const LAUNCHER_APP_ID: &str = "snipematerial";
-/// The app's name in messages and its default agent folder (`Documents/ArtCraft/Agents/SnipeMaterial`).
+/// The app's name in messages and its default agent folder (`Documents/Snipe/Agents/SnipeMaterial`).
 pub const APP_NAME: &str = "SnipeMaterial";
 /// The desktop app's file name beside the CLI (without `.exe`).
 pub const APP_EXE: &str = "snipematerial";
@@ -98,7 +98,7 @@ pub struct AgentPrefs {
     /// Without the suite's `AI-MCP` flag, agents may use the open window: it serves the agent link
     /// for plain `snipematerial-cli mcp`, and starts or stops it at once when this changes. Off by
     /// default; Edit › Preferences › AI Agents shows it as Let AI agents use this window. With the flag the
-    /// ArtCraft Launcher's switch decides instead.
+    /// Snipe Hub's switch decides instead.
     pub connect_agents: bool,
 }
 

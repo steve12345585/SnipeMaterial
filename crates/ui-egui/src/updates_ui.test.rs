@@ -254,14 +254,14 @@ fn shortcuts_wait_while_the_prompt_is_open() {
 
 #[test]
 fn a_nightly_build_has_no_updater_and_points_at_the_launcher() {
-    // The Nightly channel never constructs the updater: its installs belong to ArtCraft Launcher.
+    // The Nightly channel never constructs the updater: its installs belong to Snipe Hub.
     let mut app = app();
     app.updates_rt.updater = None;
     assert!(!app.updates_enabled());
     let ctx = egui::Context::default();
     menus::invoke(&mut app, &ctx, COMMAND);
     assert!(!app.updates_rt.check_requested, "no check may start without an updater");
-    assert_eq!(app.status, crate::i18n::tr("Updates are managed by ArtCraft Launcher"));
+    assert_eq!(app.status, crate::i18n::tr("Updates are managed by Snipe Hub"));
     // A frame without an updater must not panic or touch the pins file.
     tick(&mut app, &ctx);
 }

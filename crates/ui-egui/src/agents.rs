@@ -1,5 +1,5 @@
 //! Agents in the open window. While agents may use SnipeMaterial (with the suite's `AI-MCP` flag the
-//! ArtCraft Launcher's switch, Settings › AI agents; without it Edit › Preferences › AI Agents › Let
+//! Snipe Hub's switch, Settings › AI agents; without it Edit › Preferences › AI Agents › Let
 //! AI agents use this window), the window serves its control channel on loopback for them, with a token kept
 //! in its settings folder, and publishes where in `agent-connection.json` beside it;
 //! `snipematerial-cli mcp` reads that file on every tool call. When the switch turns off, the server
@@ -7,7 +7,7 @@
 //! framework's (`craft_automation::agents`, `craft_automation::ui::agents`); SnipeMaterial runs the
 //! requests through its own control methods ([`crate::control`]) and holds them to the agent
 //! folders: the folders set in Edit › Preferences › AI Agents, or
-//! `Documents/ArtCraft/Agents/SnipeMaterial` for an empty one ([`AgentScope`]).
+//! `Documents/Snipe/Agents/SnipeMaterial` for an empty one ([`AgentScope`]).
 //!
 //! `snipematerial --control` manages its own server for the whole run instead; the AI Agents page
 //! then says the launch options manage the connection.

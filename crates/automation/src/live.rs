@@ -1,5 +1,5 @@
 //! Plain `snipematerial-cli mcp`: tools go to the open SnipeMaterial window while agents may use it
-//! ([`agents::allowed_now`]: with the suite's `AI-MCP` flag the ArtCraft Launcher's switch, without
+//! ([`agents::allowed_now`]: with the suite's `AI-MCP` flag the Snipe Hub's switch, without
 //! it Edit › Preferences › AI Agents › Let AI agents use this window), found through the connection file
 //! the app publishes in its settings folder, and otherwise to a session without a window, as `mcp`
 //! always did (`--headless` forces that). The file is read again on every tool call, so the app may
@@ -42,7 +42,7 @@ pub struct LiveConfig {
     /// Whether the person lets agents use the open app, given its saved agent settings
     /// ([`agents::allowed_now`]); tests replace it.
     pub allowed: fn(&agents::AgentPrefs) -> bool,
-    /// The default agent folder for an empty folder setting (`Documents/ArtCraft/Agents/SnipeMaterial`);
+    /// The default agent folder for an empty folder setting (`Documents/Snipe/Agents/SnipeMaterial`);
     /// tests replace it.
     pub default_folder: Option<PathBuf>,
 }

@@ -2,7 +2,7 @@
   <a href="https://snipebrowser.com/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/brand/snipe-logo-white.png">
-      <img alt="ArtCraft" src="docs/brand/snipe-logo.png" width="200">
+      <img alt="Snipe" src="docs/brand/snipe-logo.png" width="200">
     </picture>
   </a>
 </p>
@@ -20,7 +20,7 @@
 <p align="center">
   Build procedural materials from primitives and functions in a node graph, watch them
   update live in 2D and on a 3D model, and export the maps for any engine. It runs natively on
-  macOS, Windows, Linux and FreeBSD, and in the browser via WebAssembly. Built by the ArtCraft team.
+  macOS, Windows, Linux and FreeBSD, and in the browser via WebAssembly. Built by the Snipe team.
 </p>
 
 <p align="center">
@@ -35,12 +35,12 @@
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/vs3eh5YhX"><img alt="Join the ArtCraft community on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
+  <a href="https://discord.gg/vs3eh5YhX"><img alt="Join the Snipe community on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
 </p>
 
 <p align="center">
   <a href="https://snipebrowser.com"><b>SnipeMaterial on snipebrowser.com</b></a> ·
-  <a href="https://snipebrowser.com/">ArtCraft</a> ·
+  <a href="https://snipebrowser.com/">Snipe</a> ·
   <a href="https://snipebrowser.com">All Crafting Apps</a>
 </p>
 
@@ -52,7 +52,7 @@
 </p>
 
 > [!NOTE]
-> **ArtCraft is a community of artists from all walks of life.** Painters, sculptors, game
+> **Snipe is a community of artists from all walks of life.** Painters, sculptors, game
 > artists, material and texture artists, photographers, filmmakers, illustrators, designers,
 > hobbyists, and people who picked up a stylus last week. If you make things, you belong here.
 > **[Come say hi on Discord](https://discord.gg/vs3eh5YhX).**
@@ -172,9 +172,9 @@ Use the absolute path of the installed binary (or of `target/release/snipemateri
 `cargo build --release -p snipematerial-cli`). There are two setups:
 
 - **The open window:** in SnipeMaterial, turn on **Edit ▸ Preferences ▸ AI Agents ▸ Let AI agents use this window**
-  (with the suite's AI-MCP flag, **ArtCraft Launcher ▸ Settings ▸ AI agents** instead), and register plain `mcp`. Agents then work in the window you have open, found by
+  (with the suite's AI-MCP flag, **Snipe Hub ▸ Settings ▸ AI agents** instead), and register plain `mcp`. Agents then work in the window you have open, found by
   itself (no port or token to configure), and open and save files only in the agent folders
-  (`Documents/ArtCraft/Agents/SnipeMaterial` by default). While Let AI agents use this window is off, the
+  (`Documents/Snipe/Agents/SnipeMaterial` by default). While Let AI agents use this window is off, the
   same entry works without a window; a session that started that way stays without a window until
   your agent tool restarts the server, also after you turn the setting on.
 
@@ -272,7 +272,7 @@ Current prebuilt FreeBSD release packages require FreeBSD 15.1 or later. They ar
 ## The Crafting Apps
 
 SnipeMaterial is one of the **Crafting Apps**: free, open-source creative tools from the
-[ArtCraft](https://snipebrowser.com/) team, each written from scratch in Rust and each able to
+[Snipe](https://snipebrowser.com/) team, each written from scratch in Rust and each able to
 stand on its own.
 
 | | App | What it's for | Code | Learn more |
@@ -288,12 +288,12 @@ stand on its own.
 | <img src="https://raw.githubusercontent.com/storytold/designcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.designcraft.png" alt="" width="32" height="32"> | **DesignCraft** | Page layout and publishing | [GitHub](https://github.com/storytold/designcraft) | [Website](https://snipebrowser.com) |
 | <img src="https://raw.githubusercontent.com/storytold/gridcraft/main/assets/app-icon/hicolor/64x64/apps/ai.storyteller.gridcraft.png" alt="" width="32" height="32"> | **GridCraft** | Spreadsheets and data | [GitHub](https://github.com/storytold/gridcraft) | [Website](https://snipebrowser.com) |
 
-And [**ArtCraft**](https://snipebrowser.com/) itself, our AI image and video studio for artists who want real control.
+And [**Snipe**](https://snipebrowser.com/) itself, our AI image and video studio for artists who want real control.
 
 <br>
 
 <p align="center">
-  <a href="https://discord.gg/vs3eh5YhX"><img alt="Join the ArtCraft community on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
+  <a href="https://discord.gg/vs3eh5YhX"><img alt="Join the Snipe community on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
 </p>
 
 <h3 align="center">Come make things with us</h3>
@@ -319,7 +319,7 @@ And [**ArtCraft**](https://snipebrowser.com/) itself, our AI image and video stu
 ## License and credits
 
 SnipeMaterial is dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
-Copyright (c) 2026 ArtCraft Team and the SnipeMaterial contributors. Required notices are in [NOTICE](NOTICE).
+Copyright (c) 2026 Snipe Team and the SnipeMaterial contributors. Required notices are in [NOTICE](NOTICE).
 
 Bundled icons, images and other assets keep their own open licenses; each one is listed with its
 author, source and license in [ATTRIBUTION.md](ATTRIBUTION.md).
@@ -332,16 +332,16 @@ material workflow and is not affiliated with any other software vendor.
 The app icon (an engraved rhino on SnipeMaterial teal `#178a9c`) is original artwork made for this
 project by its owner; its files and notes are in [`assets/app-icon/`](assets/app-icon/).
 
-The ArtCraft name, wordmark and logos in [`docs/brand/`](docs/brand/) are trademarks of the
-ArtCraft Team and are not covered by this license. They may be used only unmodified, and only as
+The Snipe name, wordmark and logos in [`docs/brand/`](docs/brand/) are trademarks of the
+Snipe Team and are not covered by this license. They may be used only unmodified, and only as
 part of this repository and SnipeMaterial, under [`docs/brand/LICENSE-brand.txt`](docs/brand/LICENSE-brand.txt).
 Forks and modified versions must remove them.
 
 <p align="center">
-  <a href="https://discord.gg/vs3eh5YhX"><img alt="Join the ArtCraft community on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
+  <a href="https://discord.gg/vs3eh5YhX"><img alt="Join the Snipe community on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="40"></a>
 </p>
 
 <p align="center">
-  <a href="https://snipebrowser.com/"><img alt="ArtCraft" src="docs/brand/snipe-mark.png" width="28"></a><br>
-  <sub>Made by the <a href="https://snipebrowser.com/">ArtCraft</a> team and community.</sub>
+  <a href="https://snipebrowser.com/"><img alt="Snipe" src="docs/brand/snipe-mark.png" width="28"></a><br>
+  <sub>Made by the <a href="https://snipebrowser.com/">Snipe</a> team and community.</sub>
 </p>

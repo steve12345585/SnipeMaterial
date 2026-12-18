@@ -8,7 +8,7 @@ use std::sync::{Arc, LazyLock};
 use crate::i18n::{self, tr};
 use crate::state::Prefs;
 
-/// The suite's themes as PhotoCraft offers them: Pro for the darkest and the lightest brightness level, ArtCraft (the
+/// The suite's themes as PhotoCraft offers them: Pro for the darkest and the lightest brightness level, Snipe (the
 /// suite default, PhotoCraft's default dark) for medium dark and the app's default, Pro Light Gray for medium light.
 const PRO: &str = "craft.pro";
 const ARTCRAFT: &str = "craft.artcraft";
@@ -26,7 +26,7 @@ fn app_sizes() -> &'static Arc<AppSizes> {
     &SIZES
 }
 
-/// What SnipeMaterial shows where the suite has chosen nothing: the ArtCraft theme in both slots, dark, compact.
+/// What SnipeMaterial shows where the suite has chosen nothing: the Snipe theme in both slots, dark, compact.
 pub(crate) fn app_defaults() -> AppDefaults {
     AppDefaults {
         theme: ThemePair::same(theme(ARTCRAFT)),

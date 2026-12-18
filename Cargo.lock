@@ -2327,7 +2327,7 @@ dependencies = [
 
 [[package]]
 name = "egui-phosphor"
-version = "0.14.0"
+version = "0.5.3"
 dependencies = [
  "egui",
 ]
@@ -6249,7 +6249,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "craft-atomic",
  "craft-automation",
@@ -6276,7 +6276,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial-automation"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "base64 0.22.1",
  "cap-std",
@@ -6299,7 +6299,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial-cli"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "serde_json",
  "snipematerial-automation",
@@ -6311,7 +6311,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial-core"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "serde",
  "serde_json",
@@ -6320,7 +6320,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial-engine"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "craft-materialx",
  "craft-texture",
@@ -6340,7 +6340,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial-eval"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "craft-texture",
  "half",
@@ -6352,7 +6352,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial-formats"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "base64 0.22.1",
  "craft-atomic",
@@ -6382,7 +6382,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial-geom"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "glam 0.30.10",
  "mikktspace",
@@ -6394,7 +6394,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial-nodes"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "craft-font-catalog",
  "craft-texture",
@@ -6410,7 +6410,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial-render"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "craft-texture",
  "rayon",
@@ -6420,7 +6420,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial-ui-egui"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "base64 0.22.1",
  "craft-atomic",
@@ -6466,7 +6466,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial-web"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "eframe",
  "js-sys",
@@ -8117,7 +8117,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "serde_json",
 ]
@@ -8535,4 +8535,5 @@ source = "git+https://github.com/steve12345585/snipe-libs?rev=58ec84fbcff4e92afb
 name = "vello_cpu"
 version = "0.0.8"
 source = "git+https://github.com/steve12345585/snipe-libs?rev=58ec84fbcff4e92afb72cd27483ea1526528db48#58ec84fbcff4e92afb72cd27483ea1526528db48"
+
 

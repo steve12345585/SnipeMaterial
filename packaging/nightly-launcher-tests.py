@@ -116,7 +116,7 @@ class Launcher(unittest.TestCase):
                 # A version query is asked in the Launcher's own form, so the GUI answers first.
                 for flag in ("--version", "-V"):
                     self.assertEqual(self.recording(installed, flag, env=env), [*tokens, "--version"])
-                # The ArtCraft Launcher names its own profile and per-install root: passed unchanged.
+                # The Snipe Hub names its own profile and per-install root: passed unchanged.
                 launcher_argv = ["--launch-profile", "nightly-v1", "--profile-root", str(self.root / "launcher root"), "--", "graph.mcraft"]
                 self.assertEqual(self.recording(installed, *launcher_argv, env=env), launcher_argv)
 

@@ -205,7 +205,7 @@ pub const CATALOG: &[Row] = &[
     it("Help", "Troubleshooting...", "ui.help.troubleshooting", None),
     sep("Help"),
     it("Help", "All Craft apps...", "ui.help.apps", None),
-    it("Help", "ArtCraft website...", "ui.help.website", None),
+    it("Help", "Snipe website...", "ui.help.website", None),
     sep("Help"),
     it("Help", "Home screen...", "ui.home", None),
     it("Help", "What's new...", "ui.help.news", None),

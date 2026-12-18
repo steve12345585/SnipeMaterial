@@ -4,7 +4,7 @@
 //! SnipeMaterial automation: the headless session ([`Headless`]), the MCP server
 //! ([`SnipeMaterialMcp`]), the JSON-lines server ([`rpc`]) and the client of the app's control
 //! channel ([`BridgeClient`]). [`agents`] and [`live`]: agents in the open window through the
-//! ArtCraft Launcher's switch; plain `snipematerial-cli mcp` finds the window by itself.
+//! Snipe Hub's switch; plain `snipematerial-cli mcp` finds the window by itself.
 
 pub mod agents;
 pub mod bridge;

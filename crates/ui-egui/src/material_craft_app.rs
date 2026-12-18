@@ -51,7 +51,7 @@ pub struct SnipeMaterialApp {
     /// The control port's listening socket, held while the channel serves.
     #[cfg(not(target_arch = "wasm32"))]
     pub control_listener: Option<craft_automation::server::Listening>,
-    /// Agents in the open window through the ArtCraft Launcher's switch (set by the host)
+    /// Agents in the open window through the Snipe Hub's switch (set by the host)
     #[cfg(not(target_arch = "wasm32"))]
     pub agents: Option<crate::agents::Agents>,
     /// An agent's request is running ([`crate::control`]); what it starts may not reach files
