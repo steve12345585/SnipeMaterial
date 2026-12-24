@@ -2327,7 +2327,7 @@ dependencies = [
 
 [[package]]
 name = "egui-phosphor"
-version = "0.5.3"
+version = "0.14.0"
 dependencies = [
  "egui",
 ]
@@ -8535,5 +8535,4 @@ source = "git+https://github.com/steve12345585/snipe-libs?rev=58ec84fbcff4e92afb
 name = "vello_cpu"
 version = "0.0.8"
 source = "git+https://github.com/steve12345585/snipe-libs?rev=58ec84fbcff4e92afb72cd27483ea1526528db48#58ec84fbcff4e92afb72cd27483ea1526528db48"
-
 
