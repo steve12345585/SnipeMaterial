@@ -72,6 +72,8 @@ if [[ "$SKIP_BUILD" = 0 ]]; then
   (cd "$ROOT" && cargo build --release -p snipematerial -p snipematerial-cli ${CROSS_TARGET:+--target "$CROSS_TARGET"})
 fi
 BIN="$CARGO_TARGET_DIR/${CROSS_TARGET:+$CROSS_TARGET/}release"
+# Host-built: the example is run here, so a cross build finds it in the host's release directory.
+HOST_BIN="$CARGO_TARGET_DIR/release"
 WORK="$CARGO_TARGET_DIR/linux-package"
 STAGE="$WORK/root"
 rm -rf "$WORK"
@@ -188,7 +190,11 @@ WRAPPER
   # shellcheck disable=SC2016
   [[ -d "$NFPM_STAGE/usr/lib" ]] || DROP_LIB_TREE='\|^  - src: \${STAGE}/usr/lib/|,+2d;'
   # shellcheck disable=SC2016
-  sed "${DROP_LIB_TREE}s|\${STAGE}|$NFPM_STAGE|g;s|\${NFPM_BIN}|$NFPM_BIN|g;s|\${NFPM_CLI}|$NFPM_CLI|g" "$HERE/nfpm.yaml" >"$WORK/nfpm.yaml"
+  # The zsh link into Debian's vendor-completions is for the stable CLI's completion; a Nightly has none.
+  DROP_ZSH_LINK=
+  # shellcheck disable=SC2016
+  [[ "$IS_NIGHTLY" != 1 ]] || DROP_ZSH_LINK='\|^  - src: /usr/share/zsh/site-functions/_materialcraft-cli|,+3d;'
+  sed "${DROP_LIB_TREE}${DROP_ZSH_LINK}s|\${STAGE}|$NFPM_STAGE|g;s|\${NFPM_BIN}|$NFPM_BIN|g;s|\${NFPM_CLI}|$NFPM_CLI|g" "$HERE/nfpm.yaml" >"$WORK/nfpm.yaml"
   # The riscv64 cross sysroot is Ubuntu 24.04, whose glibc floor is 2.39.
   if [[ "$ARCH" = riscv64 ]]; then sed -i "s/libc6 (>= 2.35)/libc6 (>= 2.39)/" "$WORK/nfpm.yaml"; fi
   for fmt in deb rpm; do

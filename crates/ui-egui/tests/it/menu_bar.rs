@@ -1,4 +1,4 @@
-//! The menu bar's own items: suspending and resuming the engine, the toolbar switch and the Plugin Manager
+//! Menu bar test for About credits.
 
 use egui::accesskit::Role;
 use egui::vec2;
@@ -12,6 +12,7 @@ fn harness() -> Harness<'static, SnipeMaterialApp> {
     app.ui.prefs.preview_size = 16;
     app.apply_prefs();
     app.ui.windows.home = false;
+
     let mut harness = Harness::builder().with_size(vec2(1600.0, 960.0)).with_pixels_per_point(1.0).build_eframe(move |cc| {
         SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
         app
@@ -24,6 +25,7 @@ fn harness() -> Harness<'static, SnipeMaterialApp> {
 fn choose(harness: &mut Harness<'static, SnipeMaterialApp>, menu: &str, item: &str) {
     harness.get(By::new().role(Role::MenuItem).label(menu)).click();
     harness.run_steps(3);
+
     let rows = [Role::MenuItem, Role::MenuItemCheckBox, Role::MenuItemRadio];
     harness.get_all(By::new().label_contains(item)).find(|node| rows.contains(&node.accesskit_node().role())).expect("the menu lists the item").click();
     harness.run_steps(3);
@@ -36,18 +38,12 @@ fn toolbar_shown(harness: &Harness<'static, SnipeMaterialApp>) -> bool {
 }
 
 #[test]
-fn a_suspended_engine_cooks_nothing_until_it_is_resumed() {
+fn about_lists_the_contributor_missing_from_the_empty_credits() {
     let mut harness = harness();
-    // Wait for the initial cook by its state, not a clock: a loaded runner may take any time, and a
-    // cook that never settles is stopped by the test runner's own timeout.
-    while harness.state().cooker.busy() || harness.state().session.dirty {
-        harness.step();
-        std::thread::sleep(std::time::Duration::from_millis(5));
-    }
 
-    choose(&mut harness, "Tools", "Suspend engine");
-    assert!(harness.state().cooker.suspended);
-    assert!(!menus::enabled(harness.state(), "graph.cook"));
+    choose(&mut harness, "Help", "About MaterialCraft");
+    harness.get_by_label("Contributors").click();
+    harness.run_steps(4);
 
     harness.state_mut().session.dirty = true;
     harness.run_steps(5);

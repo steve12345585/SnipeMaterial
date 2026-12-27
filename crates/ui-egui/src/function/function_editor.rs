@@ -10,6 +10,7 @@ use serde_json::json;
 
 use super::FunctionTarget;
 
+#[derive(Clone)]
 pub struct FunctionEditor {
     pub node: Option<NodeId>,
     pub graph: usize,

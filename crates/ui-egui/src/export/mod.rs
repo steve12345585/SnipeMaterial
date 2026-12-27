@@ -1,6 +1,8 @@
 //! Export graph outputs, bake MaterialX textures, or publish a procedural MCMAT.
 
 mod export_format;
+#[cfg(not(target_arch = "wasm32"))]
+mod export_jobs;
 mod export_settings;
 #[cfg(test)]
 mod export_tests;
@@ -8,6 +10,8 @@ mod material_export_settings;
 mod material_tab;
 mod outputs;
 mod texture_depth;
+#[cfg(not(target_arch = "wasm32"))]
+mod worker_start;
 
 pub use export_format::ExportFormat;
 pub use export_settings::{BatchExportSettings, ExportSettings, ExportTab, output_key};
@@ -16,6 +20,11 @@ pub use texture_depth::TextureDepth;
 
 use std::borrow::Cow;
 use std::collections::BTreeSet;
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
 
 use craft_behavior::{SelectionChange, keyed};
 use craft_ui::buttons::Button;
@@ -59,6 +68,28 @@ pub(crate) fn open(app: &mut SnipeMaterialApp, tab: ExportTab) {
     app.ui.windows.export = true;
 }
 
+/// Tools > Reexport outputs: the open graph's outputs again with the saved export settings, or the Export window on
+/// its first tab while none are saved.
+pub(crate) fn reexport(app: &mut MaterialCraftApp) {
+    let settings = app.ui.export.clone();
+    let has_destination = !settings.destination.trim().is_empty();
+    let saved = settings.saved.unwrap_or(has_destination);
+    if !saved || (!cfg!(target_arch = "wasm32") && !has_destination) {
+        open(app, ExportTab::FromGraph);
+        return;
+    }
+
+    // As the window's Export: its destination may lie outside the folders an agent may write to
+    if app.agent_driven() {
+        app.toast(tr("An AI agent can't export from this window: it writes outside the agent folders"), true);
+        return;
+    }
+
+    crate::edit_commit::flush_pending_text(app);
+    let graph = app.session.graph;
+    export_images(app, &settings, &[graph], Value::Null);
+}
+
 /// Draw the window on a copy of the saved settings: Save settings and Export keep it, Close drops it
 pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let mut open = true;
@@ -66,15 +97,17 @@ pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let export_label = match app.ui.export_tab {
         ExportTab::FromGraph => "Export outputs",
         ExportTab::Batch => "Start export",
-        ExportTab::MaterialX | ExportTab::Mcmat => "Export",
+        ExportTab::MaterialX => "Export MaterialX",
+        ExportTab::Mcmat => "Export",
     };
+
     // Export and Save settings keep the window open: Export closes it only when the export went through
     let buttons = [
         FooterButton::new(tr(export_label), DialogRole::Accept).stays_open(true),
         FooterButton::new(tr("Save settings"), DialogRole::Other).stays_open(true),
         FooterButton::new(tr("Close"), DialogRole::Cancel),
     ];
-    let shown = Dialog::new(tr("Export")).id_salt("export").opened(Bind::bound(&mut open)).buttons(buttons).show(ui, |ui, _| {
+    let shown = Dialog::new(tr("Export outputs")).id_salt("export").opened(Bind::bound(&mut open)).buttons(buttons).show(ui, |ui, _| {
         tabs(ui, &mut app.ui.export_tab);
         let tab = app.ui.export_tab;
         match tab {
@@ -87,23 +120,28 @@ pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let mut close = false;
     match shown.output.picked {
         Some(EXPORT_BUTTON) => {
+            draft.saved = Some(true);
             app.ui.export = draft.clone();
             close = export(app, &draft);
         }
         Some(SAVE_BUTTON) => {
+            draft.saved = Some(true);
             app.ui.export = draft.clone();
             app.toast(tr("Export settings saved"), false);
         }
         _ => {}
     }
+
     let browse = shown.inner.unwrap_or(false) && open && !close;
     let root = draft.material.root.clone();
+
     // Any close drops the draft: the next opening starts from the saved settings
     if open && !close {
         app.ui.export_draft = Some(draft);
     } else {
         app.ui.windows.export = false;
     }
+
     // The pick answers into the draft, which is back in the app by now
     #[cfg(not(target_arch = "wasm32"))]
     {
@@ -163,11 +201,12 @@ fn batch(app: &mut SnipeMaterialApp, ui: &mut Ui, settings: &mut ExportSettings)
     let size = &mut settings.batch;
     let (mut width, mut height, mut linked) = (size.width, size.height, size.linked);
     Row::new().show(ui, |ui, _| {
-        Text::new(format!("{}:", tr("Output size"))).shade(Shade::Muted).show(ui);
+        Text::new(format!("{}:", tr("Output Size"))).shade(Shade::Muted).show(ui);
         let _ = Select::new(tr("Output width"), Bind::bound(&mut width), &sizes).show(ui);
         let _ = link_toggle(tr("Link width and height"), Bind::bound(&mut linked)).show(ui);
         let _ = Select::new(tr("Output height"), Bind::bound(&mut height), &sizes).show(ui);
     });
+
     // The graph's own size applies to both sides, and linked sides follow the one that changed
     if width != size.width {
         height = if linked || width == 0 || height == 0 { width } else { height };
@@ -257,6 +296,7 @@ fn export(app: &mut SnipeMaterialApp, settings: &ExportSettings) -> bool {
         app.toast(tr("An AI agent can't export from this window: it writes outside the agent folders"), true);
         return false;
     }
+    crate::edit_commit::flush_pending_text(app);
     match app.ui.export_tab {
         ExportTab::MaterialX | ExportTab::Mcmat => publish(app, settings),
         ExportTab::FromGraph => {
@@ -307,12 +347,24 @@ fn export_images(app: &mut SnipeMaterialApp, settings: &ExportSettings, graphs: 
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let mut files = 0;
-        for request in requests {
-            let Some(result) = app.run("file.export", request) else { return false };
-            files += result["files"].as_array().map_or(0, Vec::len);
+        if app.material_export.busy() {
+            app.toast(tr("An export is running"), true);
+            return false;
         }
-        app.toast(format!("{} {files} {}", tr("Exported"), tr("files")), false);
+        app.material_export.submit(&app.session, move |session| {
+            let mut count = 0;
+            for request in requests {
+                match materialcraft_engine::execute(session, "file.export", &request) {
+                    Ok(result) => count += result["files"].as_array().map_or(0, Vec::len),
+                    Err(error) if count > 0 => {
+                        return Err(crate::i18n::trf("Exported {count} files. {error}", &[("count", &count), ("error", &error)]));
+                    }
+                    Err(error) => return Err(error.to_string()),
+                }
+            }
+            Ok(crate::i18n::trf("Exported {count} files", &[("count", &count)]))
+        });
+        app.toast(tr("Exporting images"), false);
         true
     }
 }
@@ -354,7 +406,7 @@ fn publish(app: &mut SnipeMaterialApp, settings: &ExportSettings) -> bool {
     #[cfg(not(target_arch = "wasm32"))]
     {
         if app.material_export.busy() {
-            app.toast(tr("A material export is running"), true);
+            app.toast(tr("An export is running"), true);
             return false;
         }
 
@@ -363,9 +415,9 @@ fn publish(app: &mut SnipeMaterialApp, settings: &ExportSettings) -> bool {
             return false;
         }
 
-        let package = app.session.pkg.clone();
-        let environment = app.session.environment;
-        app.material_export.submit(command, params, package, environment);
+        app.material_export.submit(&app.session, move |session| {
+            materialcraft_engine::execute(session, command, &params).map(|report| material_export_message(&report)).map_err(|error| error.to_string())
+        });
         app.toast(tr("Exporting material"), false);
         true
     }
@@ -404,15 +456,39 @@ fn publish(app: &mut SnipeMaterialApp, settings: &ExportSettings) -> bool {
     }
 }
 
-/// Toast each material export that finished since the last pass
+/// The layered PSD panel's export: `file.exportPsd` on a copy of the session, off the UI thread, reported as the
+/// image exports are; false when another export still runs.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn export_psd(app: &mut MaterialCraftApp, request: Value) -> bool {
+    if app.material_export.busy() {
+        app.toast(tr("An export is running"), true);
+        return false;
+    }
+
+    app.material_export.submit(&app.session, move |session| {
+        let done = materialcraft_engine::execute(session, "file.exportPsd", &request).map_err(|error| error.to_string())?;
+        let count = done["layers"].as_u64().unwrap_or(0);
+        let path = done["path"].as_str().unwrap_or_default().to_string();
+        Ok(crate::i18n::trf("Exported a layered PSD with {count} layer(s) to {path}", &[("count", &count), ("path", &path)]))
+    });
+    true
+}
+
+/// Report each export that finished since the last pass
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn poll(app: &mut SnipeMaterialApp) {
     // A refused worker spawn leaves the export queued with no lane; without this `busy()` refuses every later export
     app.material_export.queue.resume();
     while let Some(done) = app.material_export.queue.try_recv() {
         match done.result {
-            Ok(report) => app.toast(material_export_message(&report), false),
-            Err(error) => app.toast(error, true),
+            Ok(message) => app.toast(message, false),
+            Err(error) => {
+                if app.material_export.quit_after_export {
+                    app.material_export.quit_after_export = false;
+                    app.quit_confirmed = false;
+                }
+                app.toast(error, true);
+            }
         }
     }
 }
@@ -421,7 +497,10 @@ pub(crate) fn poll(app: &mut SnipeMaterialApp) {
 /// `JobQueue`, and `poll` drains the results into toasts.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) struct PublishJobs {
-    queue: craft_host::queue::JobQueue<(), Result<Value, String>>,
+    queue: craft_host::queue::JobQueue<(), Result<String, String>>,
+    refused: Arc<AtomicBool>,
+    warned: bool,
+    pub(crate) quit_after_export: bool,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -468,8 +547,8 @@ pub(crate) const RETRY_AFTER: std::time::Duration = std::time::Duration::from_mi
 /// The outcome of `job`; a panic in it is an error to toast, as the queue would otherwise file no result and the
 /// export would vanish without a word.
 #[cfg(not(target_arch = "wasm32"))]
-fn reported(job: impl FnOnce() -> Result<Value, String>) -> Result<Value, String> {
-    std::panic::catch_unwind(std::panic::AssertUnwindSafe(job)).unwrap_or_else(|_| Err(tr("The material export stopped unexpectedly").to_string()))
+fn reported(job: impl FnOnce() -> Result<String, String>) -> Result<String, String> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(job)).unwrap_or_else(|_| Err(tr("The export stopped unexpectedly").to_string()))
 }
 
 /// Keep native and browser exports explicit about omitted shader connections.

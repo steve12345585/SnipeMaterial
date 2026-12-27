@@ -34,3 +34,13 @@ fn grayscale_conversion(context: &CookContext) -> CookResult {
         [value, 0.0, 0.0, 0.0]
     })])
 }
+
+pub(super) fn controls(context: &CookContext<'_>) -> ([f32; 4], bool, f32) {
+    let weights = context
+        .value("weights")
+        .and_then(materialcraft_core::Value::as_vec4)
+        .unwrap_or_else(|| [context.f("red"), context.f("green"), context.f("blue"), context.f("alpha")]);
+    let flatten = context.b("flatten_alpha");
+    let matte = context.f("matte");
+    (weights, flatten, matte)
+}

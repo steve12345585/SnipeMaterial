@@ -1,4 +1,4 @@
-//! The node library. Every SBS package in the library folder (`assets/sbs`, or the bundled copies)
+//! The node library. Every MaterialCraft or SBS package in the library folder (`assets/sbs`, or the bundled copies)
 //! is loaded once per process and lends its graphs: function graphs go under Functions (sorted by
 //! their classification tags, with folder fallbacks), other graphs under the category their
 //! attributes name (`library_category`); graphs marked hidden stay out. Native nodes, function operations,
@@ -10,6 +10,7 @@ mod library_canvas;
 mod library_entry;
 mod library_item;
 mod library_placement;
+mod library_source;
 pub use library_canvas::LibraryCanvas;
 pub use library_entry::LibraryEntry;
 pub use library_item::LibraryItem;
@@ -18,14 +19,14 @@ use library_placement::LibraryPlacement;
 use snipematerial_core::{Package, PatternNodeKind};
 use snipematerial_formats::sbs::{LayoutItem, library};
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 /// The library tree in display order: top-level categories and their sub-categories. The UI adds
 /// Favorites above it
 pub const CATEGORIES: &[(&str, &[&str])] = &[
     ("Graph items", &[]),
     ("Atomic nodes", &[]),
-    ("FxMap nodes", &[]),
+    ("FX-Map nodes", &[]),
     ("Function nodes", &["Constant", "Vector", "Variables", "Samplers", "Cast", "Operator", "Logical", "Comparison", "Function", "Control"]),
     ("Texture generators", &["Noises", "Patterns"]),
     ("Filters", &["Adjustments", "Blending", "Blurs", "Channels", "Effects", "Normal map", "Tiling", "Transforms"]),
@@ -114,38 +115,64 @@ pub struct NodeLibrary {
     pub layouts: Vec<String>,
     pub warnings: Vec<String>,
     placements: Vec<LibraryPlacement>,
+    sources: BTreeMap<String, library_source::LibrarySource>,
+    layout_sources: BTreeMap<String, ([u8; 32], std::ops::Range<usize>)>,
+    pub(crate) preview_revisions: crate::preview_fingerprint::PreviewRevisions,
 }
 
-static SHARED: Mutex<Option<Arc<NodeLibrary>>> = Mutex::new(None);
+mod shared_library;
+use shared_library::SharedLibrary;
+
+static SHARED: std::sync::LazyLock<SharedLibrary> = std::sync::LazyLock::new(SharedLibrary::default);
 
 impl NodeLibrary {
     /// The process's library, loaded on first use
     pub fn shared() -> Arc<NodeLibrary> {
-        let mut shared = SHARED.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        shared.get_or_insert_with(|| Arc::new(Self::load(&library::files()))).clone()
+        SHARED.get(false, |_| Self::load(&library::files()))
     }
 
     /// Read the library folder again (after packages were added or changed on disk)
     pub fn reload() -> Arc<NodeLibrary> {
-        let library = Arc::new(Self::load(&library::files()));
-        *SHARED.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(library.clone());
-        library
+        SHARED.get(true, |previous| Self::load_with_previous(&library::files(), previous))
     }
 
-    /// Load `files` (`sbs://` paths)
+    /// Load the supplied library paths in their declared order.
     pub fn load(files: &[String]) -> NodeLibrary {
+        Self::load_with_previous(files, None)
+    }
+
+    fn load_with_previous(files: &[String], previous: Option<&Self>) -> NodeLibrary {
         let mut out = NodeLibrary::default();
         let mut seen = BTreeSet::new();
-        for uri in files {
-            if !seen.insert(uri) {
-                continue;
-            }
+        let unique: Vec<_> = files.iter().filter(|uri| seen.insert(*uri)).collect();
+        let read_package = library::package_reader();
+        let load = |uri: &String| library_source::load(uri, previous, &read_package);
 
-            let bytes = match library::read(uri) {
-                Ok(bytes) => bytes,
-                Err(error) => {
-                    out.warnings.push(format!("Library package {uri}: {error}"));
-                    continue;
+        #[cfg(not(target_arch = "wasm32"))]
+        let loaded: Vec<_> = {
+            use rayon::prelude::*;
+
+            // Use a separate pool so a cook worker can wait for the library safely
+            const MAX_PARSERS: usize = 8;
+            let workers = std::thread::available_parallelism().map_or(1, usize::from).min(unique.len()).min(MAX_PARSERS);
+            if workers > 1
+                && let Ok(pool) = rayon::ThreadPoolBuilder::new().num_threads(workers).build()
+            {
+                pool.install(|| unique.par_iter().map(|uri| load(uri)).collect())
+            } else {
+                unique.iter().map(|uri| load(uri)).collect()
+            }
+        };
+        #[cfg(target_arch = "wasm32")]
+        let loaded = unique.iter().map(|uri| load(uri));
+
+        for (uri, result) in unique.iter().copied().zip(loaded) {
+            match result {
+                Ok(library_source::Loaded::Package(package, source)) => {
+                    out.warnings.extend(source.warnings.iter().cloned());
+                    out.packages.extend(source.dependencies.clone());
+                    out.sources.insert(uri.clone(), source);
+                    out.packages.insert(uri.clone(), package);
                 }
             };
 
@@ -226,6 +253,7 @@ impl NodeLibrary {
                     return;
                 }
             }
+
             out.push(entry);
         };
 
@@ -235,6 +263,13 @@ impl NodeLibrary {
         }
 
         push(&mut out, entry("node:dot".into(), "Dot node", "Graph items", "A reroute point for wires.", LibraryItem::Node { def: "dot".into() }, None));
+        for (_, filename) in materialcraft_geom::view::ENVIRONMENTS {
+            let item = LibraryItem::Environment { file: (*filename).into() };
+            push(
+                &mut out,
+                entry(format!("environment:{filename}"), filename, "3D view/HDRI environments", "Drop onto the 3D view to set its environment.", item, None),
+            );
+        }
 
         for placement in &self.placements {
             if let LayoutItem::Instance { package, graph, .. } | LayoutItem::FunctionInstance { package, graph } = &placement.item {
@@ -272,7 +307,7 @@ impl NodeLibrary {
 
         for kind in PatternNodeKind::ALL.into_iter().filter(|kind| *kind != PatternNodeKind::Dot) {
             let id = format!("pattern:{}", kind.native_id());
-            push(&mut out, entry(id, kind.label(), "FxMap nodes", "", LibraryItem::Pattern { kind }, None));
+            push(&mut out, entry(id, kind.label(), "FX-Map nodes", "", LibraryItem::Pattern { kind }, None));
         }
 
         for (path, package) in dependencies.iter().filter(|(path, _)| path.starts_with("sbs://")) {

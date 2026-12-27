@@ -41,9 +41,10 @@ fn can_swap(app: &SnipeMaterialApp, wires: &[WireRef], target: Option<&snipemate
 /// Reports whether a wire command can run for the current selection.
 pub(crate) fn enabled(app: &SnipeMaterialApp, command: &str, refs: &[WireRef], target: Option<&snipematerial_engine::SelectionTarget>) -> Option<bool> {
     match command {
-        "graph.wire.swap" => Some(can_swap(app, refs, target)),
-        "graph.wire.delete" => Some(!refs.is_empty()),
-        "edit.delete" if !refs.is_empty() => Some(true),
+        "graph.wire.swap" => Some(can_swap(app, &refs(), target)),
+        "graph.wire.delete" => Some(!refs().is_empty()),
+        "edit.deleteRelink" if matches!(target, Some(materialcraft_engine::SelectionTarget::Pattern(_))) => None,
+        "edit.delete" | "edit.deleteRelink" => (!refs().is_empty()).then_some(true),
         _ => None,
     }
 }
@@ -119,14 +120,14 @@ pub(crate) fn wire_menu(app: &mut SnipeMaterialApp, ui: &mut egui::Ui, opener: &
     let delete_label = if count >= 2 { tr("Delete selected links") } else { tr("Delete link") };
     let mut rows = Vec::new();
     // Only the material graph takes a reroute dot; the other editors refuse `graph.*` commands they do not list.
-    if editor == EditorTarget::Material {
+    if target.is_none() {
         rows.push(
             Item::new(CommandRef::with_params("graph.wire.insertDot", json!({"to": wire.0.0, "toPort": wire.1, "at": [at.x, at.y]})), tr("Insert reroute dot"))
                 .into(),
         );
     }
-    if can_swap(app, &wires, target.as_ref()) {
-        rows.push(Item::new(CommandRef::new("graph.wire.swap"), tr("Swap links")).into());
+    if let Some(row) = swap_row(app, selected, target) {
+        rows.push(row);
     }
     rows.push(Item::new(CommandRef::new("graph.wire.delete"), delete_label).into());
     Menu::context(tr("Link"), opener).show(ui, |ui, _| {

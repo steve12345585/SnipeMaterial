@@ -69,7 +69,7 @@ impl MaterialOptions {
                 {
                     options.input_formats.insert(id.clone(), format);
                 }
-                remaining = remaining.checked_sub(std::mem::size_of_val(image.data())).ok_or_else(|| invalid("decoded image inputs exceed 1 GiB".into()))?;
+                remaining = remaining.checked_sub(image.float_plane_bytes()).ok_or_else(|| invalid("decoded image inputs exceed 1 GiB".into()))?;
                 options.inputs.insert(id.clone(), image);
             }
         }
@@ -78,20 +78,26 @@ impl MaterialOptions {
     }
 
     pub(crate) fn cook(&self, session: &Session, index: usize, selected: Option<&[String]>, max_size: Option<u32>) -> Result<Cooked> {
+        self.cook_with_probes(session, index, selected, max_size, &[])
+    }
+
+    fn cook_with_probes(&self, session: &Session, index: usize, selected: Option<&[String]>, max_size: Option<u32>, probes: &[NodeId]) -> Result<Cooked> {
         let graph = session.pkg.graph(index)?;
-        let roots = graph
+        let mut roots: Vec<_> = graph
             .nodes
             .iter()
             .filter(|node| node.def == "output")
             .filter(|node| selected.is_none_or(|ids| ids.contains(&snipematerial_eval::identifier(node))))
             .map(|node| node.id)
             .collect();
+        let required = (!probes.is_empty()).then(|| GraphIndex::new(graph).required_nodes(&roots));
+        roots.extend_from_slice(probes);
         let mut package = Cow::Borrowed(&session.pkg);
         if let Some(size) = self.size {
             let graph = package.to_mut().graph_mut(index)?;
             let basis = match size {
                 ExportSize::LargerSide(_) => {
-                    // Size expressions must see the same exposed values as the export cook.
+                    // Size expressions must see the same exposed values as the export cook
                     graph.inputs.extend(self.values.clone());
                     snipematerial_eval::graph_output_size(graph, session.environment).map_err(|error| bad("material.cook", error))?.map(u32::ilog2)
                 }
@@ -111,8 +117,11 @@ impl MaterialOptions {
         }
 
         let decoder = session.resource_decoder();
-        let mut options = Options::new(&decoder);
-        options.environment = session.environment;
+        let mut options = session.evaluation_options(&decoder);
+
+        // Fresh sampling shares first-preview keys without reusing edited mip levels
+        let fresh_sampling = materialcraft_eval::PreviewSampling::default();
+        options.previous_sampling = Some(&fresh_sampling);
         options.max_size = max_size;
         options.only = Some(roots);
         options.inputs.clone_from(&self.inputs);
@@ -124,6 +133,33 @@ impl MaterialOptions {
             return Err(bad("material.cook", format!("graph `{}`, node {}: {error}", graph.sbs_path(), id.0)));
         }
 
+        Ok(cooked)
+    }
+
+    pub(crate) fn cook_outputs(&self, session: &Session, request: &crate::ExportRequest) -> Result<Cooked> {
+        let graph = session.pkg.graph(request.graph)?;
+        let probes = request.filename_probes(graph, |id, usage| materialcraft_formats::output_name(&request.pattern, &graph.name, id, usage));
+        self.cook_output_images(session, request.graph, request.outputs.as_deref(), &probes)
+    }
+
+    pub(crate) fn cook_output_images(&self, session: &Session, index: usize, selected: Option<&[String]>, probes: &[NodeId]) -> Result<Cooked> {
+        let mut cooked = self.cook_with_probes(session, index, selected, None, probes)?;
+        let graph = session.pkg.graph(index)?;
+        if let Some(ids) = selected {
+            for node in graph.nodes.iter().filter(|node| node.def == "output" && cooked.image(node.id, 0).is_none()) {
+                let id = materialcraft_eval::identifier(node);
+                if ids.contains(&id) {
+                    return Err(bad("file.export", format!("selected output `{id}` produced no image")));
+                }
+            }
+        }
+
+        // Profile encoders need upstream parameters but only output images
+        for node in graph.nodes.iter().filter(|node| node.def != "output") {
+            if let Some(result) = cooked.nodes.get_mut(&node.id) {
+                result.outputs = Default::default();
+            }
+        }
         Ok(cooked)
     }
 }

@@ -181,9 +181,6 @@ fn save_with(folder: &Path, keep: u32, write: impl FnOnce(&mut File) -> io::Resu
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::Write;
-    use std::process::Command;
-    use std::time::{Duration, Instant};
 
     #[test]
     fn retention_keeps_distinct_packages_and_ignores_directories() {

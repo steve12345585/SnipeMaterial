@@ -1,10 +1,6 @@
 pub use craft_sbs::SBS_EXT;
 pub(super) use craft_sbs::{MAX_XML_NODES, SELF_DEPENDENCY};
 
-pub(crate) const MAX_GRAPHS: usize = 4096;
-
-pub(crate) const MAX_NODES: usize = 100_000;
-
 pub(super) const UPDATER_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub(super) const MAX_WARNINGS: usize = 600;

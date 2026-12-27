@@ -14,6 +14,7 @@ pub(super) fn evaluate(
     random: &mut crate::random::FunctionRandom,
     context: &EvaluationContext<'_>,
     bindings: Option<(&CallBindings<'_>, &BTreeMap<String, Value>)>,
+    sample: Option<&super::ValueImageSampler<'_>>,
 ) -> Result<Value, String> {
     let op = instruction.definition.id;
     let first = || arguments.first().ok_or("missing first operand");
@@ -190,9 +191,7 @@ pub(super) fn evaluate(
 
             if op == "samplecol" {
                 Value::Float4(pixel)
-            } else if (uniform_sampler || context.scope == super::FunctionScope::PixelProcessor)
-                && image.is_some_and(|texture| texture.kind() == craft_texture::Kind::Color)
-            {
+            } else if (uniform_sampler || context.scope == super::FunctionScope::PixelProcessor) && kind == Some(craft_texture::Kind::Color) {
                 Value::Float(((pixel[1] + pixel[2]) + pixel[0]) * (1.0 / 3.0))
             } else {
                 Value::Float(pixel[0])

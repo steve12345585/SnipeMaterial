@@ -30,7 +30,7 @@ fn opening_packages_preserves_the_existing_unsaved_document() {
     crate::web_files::load(&mut app, "second.sbs", bytes("Second"), false);
     assert!(app.unsaved.is_none());
     assert_eq!(app.session.open_packages().len(), 3);
-    let result = crate::control::handle(&mut app, &egui::Context::default(), "ui.set", &serde_json::json!({"prefs": {"thumbnails": false}}));
+    let result = crate::control::handle(&mut app, &egui::Context::default(), "ui.set", &serde_json::json!({"prefs": {"snapToGrid": false}}));
     assert_eq!(result["ok"], true);
     app.run("package.activate", serde_json::json!({"document": 0})).unwrap();
     assert!(app.session.modified);
@@ -96,6 +96,57 @@ fn closing_one_package_only_prompts_for_that_packages_edits() {
     assert!(app.unsaved.is_none());
     assert_eq!(app.session.document_id, third);
     assert_eq!(app.session.open_packages().len(), 1);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn agent_command_cannot_discard_a_single_package() {
+    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+    app.session.modified = true;
+    let scope = crate::agents::AgentScope::new(craft_control::agents::AgentFolders::default(), None).unwrap();
+    let before = app.session.inspect_documents();
+
+    let reply = crate::control::handle_agent(
+        &mut app,
+        &egui::Context::default(),
+        "command.run",
+        &serde_json::json!({"id": "package.close", "params": {"discard": true}}),
+        &scope,
+    );
+
+    assert_eq!(reply["ok"], false);
+    assert!(reply["error"].as_str().is_some_and(|error| error.contains("discarding a single package")));
+    assert_eq!(app.session.inspect_documents(), before);
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn agent_input_can_close_a_clean_package() {
+    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+    let document = app.session.document_id;
+    app.agent_input = true;
+
+    guard(&mut app, Guarded::Package { document, reload: false });
+
+    assert!(!app.session.has_package());
+    assert!(app.unsaved.is_none());
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn refused_agent_discard_stops_the_close_guard() {
+    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+    app.session.modified = true;
+    let before = app.session.inspect_documents();
+    guard(&mut app, Guarded::Menu { id: "ui.closeAll".into() });
+    let mut harness = prompt(app);
+    harness.state_mut().agent_input = true;
+
+    answer(&mut harness, "Don't Save");
+
+    let app = harness.state();
+    assert_eq!(app.session.inspect_documents(), before);
+    assert!(app.unsaved.is_none());
 }
 
 /// Close All asks to close, not to quit (review on #347): the prompt's words follow the scope.

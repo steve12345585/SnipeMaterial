@@ -1,6 +1,10 @@
-//! The read-only Shortcuts list.
+//! Help ▸ Shortcuts. Keep edits in the dialog until OK, just as Preferences stages them.
 
-use craft_menu::shortcuts::{DialogState, FixedRow, Options, ShortcutsDialog};
+use std::collections::BTreeMap;
+use std::sync::OnceLock;
+
+use craft_keymap::{CommandDef, Keymap};
+use craft_menu::shortcuts::{DialogState, FixedRow, Options, Outcome, ShortcutsDialog};
 use egui::Ui;
 
 use crate::SnipeMaterialApp;
@@ -12,33 +16,58 @@ pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
         app.shortcuts = None;
         return;
     }
-    let ctx = ui.ctx().clone();
-    let Some(keymap) = craft_ui::runtime::commands::keymap(&ctx) else {
-        app.shortcuts = None;
-        app.ui.windows.shortcuts = false;
-        return;
-    };
-    let state = app.shortcuts.get_or_insert_with(DialogState::new);
-    let mut keymap = (*keymap).clone();
-    let mut options = Options::default();
-    options.title = Some(tr("Shortcuts").to_owned());
-    options.editable = false;
-    options.summary = false;
-    options.fixed = [
-        ("Graph", "Node search (over the graph)", "Space / Tab"),
-        ("Graph", "Frame all / the selection", "F"),
-        ("Graph", "Zoom the graph and the views", "Wheel"),
-        ("Graph", "Pan the graph", "Middle drag"),
-        ("Graph", "Show in the 2D view", "Double-click node"),
-        ("Graph", "Disable selection", "Shift+D"),
-        ("3D View", "Pan the camera", "Middle drag / Alt+drag (3D view)"),
-        ("3D View", "Turn the environment", "Shift+drag (3D view)"),
-    ]
-    .into_iter()
-    .map(|(group, label, keys)| FixedRow::new(tr(group), tr(label), keys))
-    .collect();
-    let _ = ShortcutsDialog::new(&mut keymap).options(&options).show(ui, state);
-    if !state.is_open() {
+    !def.defaults.is_empty()
+        || id.starts_with("view2d.channel.")
+        || id.starts_with("view3d.tool.")
+        || matches!(id, "window.quit" | "edit.pasteWithoutLinks" | "edit.selectNone" | "graph.selectUpstream" | "graph.selectDownstream")
+        || id == "graph.align" && def.command.params.get("mode").is_some()
+        || (crate::node_shortcuts::creation(id).is_none() && !matches!(id, "ui.quit" | "ui.view.graph") && action_menu(id).is_some())
+}
+
+/// Shared reference rows, translated by the view that presents them.
+pub(crate) fn fixed() -> impl Iterator<Item = (&'static str, &'static str, &'static str)> {
+    [("Navigation", "Zoom the graph and the views", "Wheel")].into_iter()
+}
+
+impl Editor {
+    fn new(map: Keymap, prefs: &crate::state::Prefs) -> Self {
+        let mut options = Options::default();
+        options.title = Some(tr("Shortcuts").to_owned());
+        options.allow_keep = false;
+        options.summary = false;
+        options.backspace_clears = true;
+        options.visible = Some(|def| application_action(def) || crate::node_shortcuts::creation(&def.command.id).is_some());
+        options.fixed = fixed().map(|(group, label, keys)| FixedRow::new(tr(group), tr(label), tr(keys))).collect();
+        for (group, actions) in crate::gesture::Gesture::GROUPS {
+            for &action in actions {
+                let bindings = action.bindings(prefs);
+                let keys = if bindings.is_empty() {
+                    tr("Unassigned").into()
+                } else {
+                    bindings.iter().map(|binding| binding.display(map.platform())).collect::<Vec<_>>().join(", ")
+                };
+                options.fixed.push(FixedRow::new(tr(group), tr(action.label()), keys));
+            }
+        }
+        Self { state: DialogState::new(), base: map.overrides().clone(), map, options }
+    }
+}
+
+pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui) {
+    if app.shortcuts.is_none() {
+        let Some(map) = craft_ui::runtime::commands::keymap(ui.ctx()) else {
+            app.ui.windows.shortcuts = false;
+            return;
+        };
+        app.shortcuts = Some(Editor::new((*map).clone(), &app.ui.prefs));
+    }
+    let Some(editor) = app.shortcuts.as_mut() else { return };
+    let out = ShortcutsDialog::new(&mut editor.map).options(&editor.options).show(ui, &mut editor.state);
+    if matches!(out.outcome, Some(Outcome::Ok)) {
+        app.ui.shortcut_overrides = crate::preferences::merge_shortcuts(&editor.base, editor.map.overrides(), &app.ui.shortcut_overrides);
+        app.apply_prefs();
+    }
+    if app.shortcuts.as_ref().is_some_and(|editor| !editor.state.is_open()) {
         app.shortcuts = None;
         app.ui.windows.shortcuts = false;
     }

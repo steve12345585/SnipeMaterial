@@ -41,10 +41,10 @@ pub(crate) struct CookedInstance {
     pub sampling: Option<(std::sync::Arc<crate::PreviewSampling>, u64)>,
 }
 
-pub(crate) fn cook_instance(
-    package: &Package,
-    graph_index: usize,
-    node: &Node,
+pub(crate) async fn cook_instance<'a>(
+    package: &'a Package,
+    calls: &crate::graph_calls::GraphCalls<'a>,
+    node: &'a Node,
     input_ports: &[Port],
     output_ports: &[Port],
     inputs: &[Option<(&NodeOutput, crate::ResolvedBaseParameters)>],
@@ -52,21 +52,11 @@ pub(crate) fn cook_instance(
     params: &BTreeMap<String, Value>,
     fixed: &[String],
     base: crate::resolved_base_parameters::ResolvedBaseParameters,
-    options: &Options,
-    cache: &Mutex<Cache>,
-    previous: Option<&crate::PreviewSampling>,
+    options: &Options<'a>,
+    previous: Option<&'a crate::PreviewSampling>,
 ) -> Result<CookedInstance, String> {
-    if options.depth >= MAX_DEPTH {
-        return Err("graph instances nest too deep (does a graph use itself?)".into());
-    }
-
     let registry = options.registry.unwrap_or(package);
     let (source, source_graph_index, source_graph) = resolve(registry, package, node).ok_or("the instanced graph does not exist")?;
-    let identity = std::ptr::from_ref(source_graph) as usize;
-    if package.graphs.get(graph_index).is_some_and(|graph| std::ptr::eq(graph, source_graph)) || options.graph_stack.contains(&identity) {
-        return Err(format!("graph `{}` uses itself through a graph instance", source_graph.name));
-    }
-
     if source_graph.function.is_some() || !source_graph.nodes.iter().any(|node| node.def == "output") {
         return Err("the referenced graph must be a main graph with an output".into());
     }
@@ -89,10 +79,9 @@ pub(crate) fn cook_instance(
     source_options.registry = Some(registry);
     source_options.resource_root = Some(root_resource);
     source_options.max_size = options.max_size;
+    source_options.preserve_preview_lookups = options.preserve_preview_lookups;
     source_options.cancel = options.cancel;
-    source_options.depth = options.depth + 1;
-    source_options.graph_stack = options.graph_stack.clone();
-    source_options.graph_stack.push(identity);
+    source_options.depth = options.depth.saturating_add(1);
     source_options.only = Some(source_graph.nodes.iter().filter(|node| node.def == "output").map(|node| node.id).collect());
     source_options.overrides = params.iter().filter(|(k, _)| source_graph.exposed.iter().any(|e| &e.id == *k)).map(|(k, v)| (k.clone(), v.clone())).collect();
     for exposed in &source_graph.exposed {
@@ -102,7 +91,7 @@ pub(crate) fn cook_instance(
         }
     }
     for ((port, input), &key) in input_ports.iter().zip(inputs).zip(input_keys) {
-        // A stored argument drives its bridge even when the same port has a wire.
+        // A stored argument drives its bridge even when the same port has a wire
         if let Some(expected) = port.value_type
             && (node.params.contains_key(&port.id) || node.bindings.contains_key(&port.id) || node.functions.contains_key(&port.id))
             && let Some(value) = params.get(&port.id)
@@ -110,11 +99,20 @@ pub(crate) fn cook_instance(
             if snipematerial_core::ValueType::of(value) != Some(expected) {
                 return Err(format!("input `{}` requires {}", port.id, expected.label()));
             }
+
             source_options.overrides.insert(port.id.clone(), value.clone());
             source_options.literal_inputs.retain(|name| name != &port.id);
             continue;
         }
+
         let Some((output, source_base)) = input else { continue };
+        if matches!(output, NodeOutput::Device(_)) {
+            source_options.device_inputs.insert(port.id.clone(), ((*output).clone(), key));
+            source_options.input_formats.insert(port.id.clone(), source_base.format);
+            source_options.input_bases.insert(port.id.clone(), *source_base);
+            continue;
+        }
+
         if let Some((image, texture_format)) = output.texture(source_base.format) {
             source_options.inputs.insert(port.id.clone(), image.clone());
             source_options.input_formats.insert(port.id.clone(), texture_format);
@@ -130,7 +128,7 @@ pub(crate) fn cook_instance(
             source_options.literal_inputs.retain(|name| name != &port.id);
         }
     }
-    let cooked = cook(source, source_graph_index, &source_options, cache);
+    let cooked = calls.child(source, source_graph_index, source_graph, source_options).await?;
     if cooked.cancelled {
         return Err("cancelled".into());
     }
@@ -153,7 +151,8 @@ pub(crate) fn cook_instance(
             if cooked.preview_sampling.is_some() {
                 keys.push(result.key);
             }
-            // Images carry their source properties across the boundary. The caller owns the random seed.
+
+            // Keep the source image properties and the caller’s seed
             let port_base = crate::ResolvedBaseParameters { seed: base.seed, ..result.base };
             Ok((output.clone(), port_base))
         })

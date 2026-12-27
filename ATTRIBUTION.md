@@ -41,6 +41,26 @@ images, materials, sample graphs, presets, environments) may ever be added.
 | `assets/sbs/resources/scratched_metal.png` | Scratched metal texture | Nick Rose | Original artwork supplied by the contributor; [artist website](https://www.artstation.com/nrose3d) | CC0-1.0 ([license](assets/sbs/resources/LICENSE_NICK_ROSE.txt)) |
 | `assets/sbs/resources/moss01_bmp.bmp` | Moss texture | Nick Rose | Original artwork supplied by the contributor; [artist website](https://www.artstation.com/nrose3d) | CC0-1.0 ([license](assets/sbs/resources/LICENSE_NICK_ROSE.txt)) |
 | `assets/sbs/resources/perm.png` | Horizontal Bar Noise | Nick Rose | Original artwork supplied by the contributor; [artist website](https://www.artstation.com/nrose3d) | CC0-1.0 ([license](assets/sbs/resources/LICENSE_NICK_ROSE.txt)) |
+| `assets/icons/ball-on-ground.svg` | Ball on ground | MaterialCraft contributors | Original viewport artwork drawn for MaterialCraft (confirmed by the maintainer) | MIT OR Apache-2.0 |
+| `assets/icons/boxed-cube.svg` | Boxed cube | MaterialCraft contributors | Original viewport artwork drawn for MaterialCraft (confirmed by the maintainer) | MIT OR Apache-2.0 |
+| `assets/icons/clear-cube.svg` | Clear cube | MaterialCraft contributors | Original viewport artwork drawn for MaterialCraft (confirmed by the maintainer) | MIT OR Apache-2.0 |
+| `assets/icons/color-layers.svg` | Color layers | MaterialCraft contributors | Original viewport artwork drawn for MaterialCraft (confirmed by the maintainer) | MIT OR Apache-2.0 |
+| `assets/icons/floor-grid.svg` | Floor grid | MaterialCraft contributors | Original viewport artwork drawn for MaterialCraft (confirmed by the maintainer) | MIT OR Apache-2.0 |
+| `assets/icons/wire-quad.svg` | Wire quad | MaterialCraft contributors | Original viewport artwork drawn for MaterialCraft (confirmed by the maintainer) | MIT OR Apache-2.0 |
+
+## Mesh import test fixtures
+
+`crates/formats/src/mesh.rs`, `crates/engine/tests/it/view_settings.rs` and
+`crates/automation/src/headless.test.rs` construct the material-group and vertex-color
+OBJ and glTF inputs from original test-code literals under the repository's MIT OR Apache-2.0 license.
+
+## Windows installer test fixtures
+
+`packaging/windows/test-install-policy.ps1` generates each non-executable fixture from
+literal placeholder text in the script and the repository's Windows icon listed above.
+The test writes the fixtures to the designated output directory. The test harness was adapted
+from [AniCraft v0.3.0](https://github.com/storytold/anicraft/tree/e2e8a68d6791d088553fb295d6820f2eb72015b7/packaging/windows)
+under MIT. See [NOTICE](NOTICE) for its copyright and license.
 
 ## Third-party assets compiled into the binary
 
@@ -50,6 +70,55 @@ in this repository) and keep their licenses.
 | Asset | Used for | Author | Source | License |
 |---|---|---|---|---|
 | Phosphor Icons (regular), via the `egui-phosphor` crate (vendored in `vendor/egui-phosphor` for egui 0.37) | Every UI icon (toolbars, panels, node quick-insert buttons) | Phosphor Icons (Helena Zhang, Tobias Fried) | https://phosphoricons.com, https://github.com/amPerl/egui-phosphor | MIT (icons); crate MIT OR Apache-2.0 |
-| `assets/icons/phosphor/` (39 regular-weight SVGs, compiled in by `crates/ui-egui/src/app_icons.rs`) | The app's own icons beside the framework catalog: library categories, Explorer rows, 3D view and graph toolbars | Phosphor Icons | https://github.com/phosphor-icons/core v2.1.1 (`@phosphor-icons/core`), copied unchanged | MIT ([`assets/icons/phosphor/LICENSE.txt`](assets/icons/phosphor/LICENSE.txt)) |
+| `assets/icons/phosphor/` (104 SVGs in the regular, bold and fill weights, compiled in by `crates/ui-egui/src/app_icons.rs`) | The app's own icons beside the framework catalog: library categories, Explorer rows, 2D view, 3D view and graph toolbars | Phosphor Icons | [Phosphor's `@phosphor-icons/core` 2.1.1 release](https://www.npmjs.com/package/@phosphor-icons/core/v/2.1.1), copied unchanged | MIT ([`assets/icons/phosphor/LICENSE.txt`](assets/icons/phosphor/LICENSE.txt)) |
+| `assets/icons/zoom-one.svg` | The graph toolbar's Reset zoom button | MaterialCraft contributors | Original vector strokes drawn for MaterialCraft in this change | MIT OR Apache-2.0 |
+| `assets/icons/background-image.svg` | 2D view: Background Image | MaterialCraft contributors | Original vector shapes drawn for MaterialCraft in this change | MIT OR Apache-2.0 |
+| `assets/icons/output-pick.svg` | 2D view: Select output | MaterialCraft contributors | Original vector shapes drawn for MaterialCraft in this change | MIT OR Apache-2.0 |
+| `assets/icons/info-italic.svg` | 2D view: Image Information | MaterialCraft contributors | Original vector shapes drawn for MaterialCraft in this change | MIT OR Apache-2.0 |
+| `assets/icons/histogram.svg` | 2D view: Display Histogram | MaterialCraft contributors | Original vector shapes drawn for MaterialCraft in this change | MIT OR Apache-2.0 |
+| `assets/icons/checker-swatch.svg` | 2D view: Show Checkerboard | MaterialCraft contributors | Original vector shapes drawn for MaterialCraft in this change | MIT OR Apache-2.0 |
+| `assets/icons/rgb-bars.svg` | 2D view: alpha premultiplied | MaterialCraft contributors | Original vector shapes drawn for MaterialCraft in this change | MIT OR Apache-2.0 |
+| `assets/icons/monitor-rgb.svg` | 2D view: sRGB color space | MaterialCraft contributors | Original vector shapes drawn for MaterialCraft in this change | MIT OR Apache-2.0 |
+| `assets/icons/physical-size.svg` | 2D view: physical size | MaterialCraft contributors | Original vector shapes drawn for MaterialCraft in this change | MIT OR Apache-2.0 |
+| `assets/icons/fit-square.svg` | 2D view: fit in the view | MaterialCraft contributors | Original vector shapes drawn for MaterialCraft in this change | MIT OR Apache-2.0 |
+| `assets/icons/zoom-out-dot.svg` | 2D view: Zoom out | MaterialCraft contributors | Original vector shapes drawn for MaterialCraft in this change | MIT OR Apache-2.0 |
+| `assets/icons/zoom-in-dot.svg` | 2D view: Zoom in | MaterialCraft contributors | Original vector shapes drawn for MaterialCraft in this change | MIT OR Apache-2.0 |
+| `assets/icons/lock-small.svg` | 2D view: Maintain zoom (on) | MaterialCraft contributors | Original vector shapes drawn for MaterialCraft in this change | MIT OR Apache-2.0 |
+| `assets/icons/lock-small-open.svg` | 2D view: Maintain zoom (off) | MaterialCraft contributors | Original vector shapes drawn for MaterialCraft in this change | MIT OR Apache-2.0 |
 | egui default fonts (Ubuntu-Light, Hack, Noto Emoji, emoji-icon-font), via `epaint_default_fonts` | UI text | Canonical / Source Foundry / Google / Jessie Jung | https://github.com/emilk/egui | Ubuntu Font Licence 1.0, MIT + Bitstream Vera License, OFL 1.1, MIT |
 | Liberation Mono Regular 2.1.5, from the optional `CRAFT_FONTS_DIR` Latin catalog; exposed as `sbs://resources/LiberationMono-Regular.ttf` | Fallback for missing SBS fonts on native and web builds | Red Hat, Inc.; digitized data Google Corporation (Cousine) | [craft-fonts](https://github.com/storytold/craft-fonts/blob/c1db6d1a8ed772191241c3d185e2104be84d8691/ATTRIBUTION.md), from the Liberation Fonts 2.1.5 release | OFL-1.1 ([license](https://github.com/storytold/craft-fonts/blob/c1db6d1a8ed772191241c3d185e2104be84d8691/fonts/liberation-mono/OFL.txt)); embedded as `sbs://resources/OFL-LiberationMono.txt` and included in [`NOTICE`](NOTICE) for all packages and installers |
+
+## Nested function execution
+
+| Crate | Source | License |
+|---|---|---|
+| stacker, psm | [rust-lang/stacker](https://github.com/rust-lang/stacker) | MIT OR Apache-2.0 |
+| ar_archive_writer (build dependency) | [rust-lang/ar_archive_writer](https://github.com/rust-lang/ar_archive_writer) | Apache-2.0 WITH LLVM-exception |
+| object (build dependency) | [gimli-rs/object](https://github.com/gimli-rs/object) | Apache-2.0 OR MIT |
+
+## Contributor credits build
+
+| Crate | Source | License |
+|---|---|---|
+| serde_json | [serde-rs/json](https://github.com/serde-rs/json) | MIT OR Apache-2.0 |
+| toml | [toml-rs/toml](https://github.com/toml-rs/toml) | MIT OR Apache-2.0 |
+
+## FreeBSD runtime packages
+
+FreeBSD `pkg` installs the dependencies declared in `packaging/freebsd/runtime-deps` from its
+package repository. The package licenses below come from the FreeBSD catalog. The dependency
+files and their license texts are supplied by their respective FreeBSD packages.
+
+| Package | FreeBSD port | Catalog license |
+|---|---|---|
+| `dbus` | [`devel/dbus`](https://cgit.freebsd.org/ports/tree/devel/dbus) | GPLv2 (`LICENSE` and `GPLv2` in `/usr/local/share/licenses/dbus-<package-version>/`) |
+| `fontconfig` | [`x11-fonts/fontconfig`](https://cgit.freebsd.org/ports/tree/x11-fonts/fontconfig) | MIT |
+| `libX11` | [`x11/libX11`](https://cgit.freebsd.org/ports/tree/x11/libX11) | MIT |
+| `libXcursor` | [`x11/libXcursor`](https://cgit.freebsd.org/ports/tree/x11/libXcursor) | MIT |
+| `libXi` | [`x11/libXi`](https://cgit.freebsd.org/ports/tree/x11/libXi) | MIT |
+| `libglvnd` | [`graphics/libglvnd`](https://cgit.freebsd.org/ports/tree/graphics/libglvnd) | Apache-2.0 AND MIT |
+| `libxkbcommon` | [`x11/libxkbcommon`](https://cgit.freebsd.org/ports/tree/x11/libxkbcommon) | MIT |
+| `mesa-dri` | [`graphics/mesa-dri`](https://cgit.freebsd.org/ports/tree/graphics/mesa-dri) | MIT |
+| `mesa-libs` | [`graphics/mesa-libs`](https://cgit.freebsd.org/ports/tree/graphics/mesa-libs) | MIT |
+| `vulkan-loader` | [`graphics/vulkan-loader`](https://cgit.freebsd.org/ports/tree/graphics/vulkan-loader) | Apache-2.0 |
+| `wayland` | [`graphics/wayland`](https://cgit.freebsd.org/ports/tree/graphics/wayland) | MIT |

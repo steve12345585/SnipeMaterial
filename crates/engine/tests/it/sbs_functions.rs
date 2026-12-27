@@ -26,7 +26,6 @@ fn imported_expression_cooks_follows_inputs_and_survives_undo_and_save() {
     assert!(imported.warnings.is_empty(), "{:?}", imported.warnings);
 
     let mut s = new_session();
-    s.preview_size = Some(64);
     s.pkg = imported.pkg;
     s.pkg.graphs[0].format = snipematerial_engine::core::OutputFormat::F32;
     let levels = s.graph().unwrap().nodes[0].id;

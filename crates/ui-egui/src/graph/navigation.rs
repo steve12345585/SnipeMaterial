@@ -22,7 +22,7 @@ pub fn add_node_near_selection(app: &mut SnipeMaterialApp, def: &str) {
     let params = match sel {
         Some(id) if has_inputs && !app.session.output_ports(id).is_empty() => json!({"def": def, "connectFrom": {"node": id.0}}),
         _ => {
-            let c = view_center(app);
+            let Some(c) = view_center(app) else { return };
             json!({"def": def, "at": [c.x - NODE_W * 0.5, c.y - 60.0]})
         }
     };

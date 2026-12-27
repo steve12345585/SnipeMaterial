@@ -12,12 +12,16 @@ pub(super) struct OutputChoice {
 }
 
 impl OutputChoice {
+    /// An output node is shown
+    pub(super) fn shows_output(app: &MaterialCraftApp, shown: &Shown) -> bool {
+        app.session.graph().is_ok_and(|graph| graph.node(shown.node).is_ok_and(|node| node.def == "output"))
+    }
+
     /// The outputs to choose from: every output of the graph when an output node is shown, else the outputs of the shown node
     pub(super) fn all(app: &SnipeMaterialApp, shown: &Shown) -> Vec<OutputChoice> {
         let Ok(graph) = app.session.graph() else { return Vec::new() };
 
-        let shows_output = graph.node(shown.node).is_ok_and(|node| node.def == "output");
-        if shows_output {
+        if Self::shows_output(app, shown) {
             return graph
                 .nodes
                 .iter()

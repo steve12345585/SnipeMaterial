@@ -15,11 +15,20 @@ mod cook_tests {
             }
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
-        panic!("background cook never finished");
+
+        let result = materialcraft_engine::PreviewCook { graph: app.session.graph, materials: [(pinned, background)].into(), ..Default::default() };
+        worker.send(Ok(result)).unwrap();
+        drive(&mut app, &ctx);
+        if !before_delivery {
+            assert!(app.session.preview_cooked(pinned).is_some());
+            assert!(!crate::view2d::toggle_pin(&mut app));
+        }
+
+        eprintln!("unpin before delivery={before_delivery} source bytes={bytes} retained={}", owner.upgrade().is_some());
+        assert!(app.session.preview_cooked(pinned).is_none());
+        assert!(owner.upgrade().is_none());
     }
 
-    /// A background cook of version A lands after a synchronous cook of version B (as in
-    /// `session.inspect`): B's results must survive.
     #[test]
     fn stale_background_cook_does_not_overwrite_newer_sync_cook() {
         let mut session = sample_session();
@@ -49,7 +58,7 @@ mod worker_failure_tests {
 
     fn app() -> SnipeMaterialApp {
         let mut session = sample_session();
-        session.preview_size = Some(64);
+        session.graph_mut().unwrap().size = [6; 2];
         session.cook();
         SnipeMaterialApp::headless(session, UiState::default())
     }

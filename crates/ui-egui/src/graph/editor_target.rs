@@ -1,7 +1,8 @@
 use crate::SnipeMaterialApp;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, Hash, PartialEq, Eq)]
 pub(crate) enum EditorTarget {
+    #[default]
     Material,
     Function,
     Pattern,

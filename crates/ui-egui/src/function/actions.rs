@@ -19,6 +19,7 @@ pub(super) fn editor_enabled(app: &SnipeMaterialApp, editor: &FunctionEditor, co
     if app.session.annotation_selection.is_some() && matches!(command, "edit.delete" | "edit.deleteRelink") {
         return None;
     }
+
     if let Some(target) = editor.command_target()
         && let Some(enabled) = snipematerial_engine::selection_commands::enabled_for(
             &app.session,
@@ -29,11 +30,16 @@ pub(super) fn editor_enabled(app: &SnipeMaterialApp, editor: &FunctionEditor, co
     {
         return Some(enabled && editor.current(app).is_some());
     }
+
     match command {
-        "edit.undo" | "edit.redo" | "edit.finish" | "graph.cook" | "ui.graph.snapToGrid" => None,
+        "edit.undo" | "edit.redo" | "edit.finish" | "graph.cook" | "graph.align" | "ui.graph.snapToGrid" => None,
         "ui.graph.previousPin" | "ui.graph.nextPin" | "graph.comment.add" | "graph.frame.add" | "graph.pin.add" => None,
+
+        // The graph handler resolves the operation from the command parameters
+        "ui.graph.quickAdd" => None,
+
         // The canvas keys (Space, Tab, F) run here as in the material graph
-        "ui.graph.nodeSearch" | "ui.graph.frame" => None,
+        "ui.graph.find" | "ui.graph.resetZoom" | "ui.graph.nodeSearch" | "ui.graph.frame" => None,
         command if command.starts_with("graph.") || command.starts_with("ui.graph.") || command.starts_with("edit.") => Some(false),
         _ => None,
     }
@@ -137,9 +143,9 @@ pub(super) fn finish_editor(app: &mut SnipeMaterialApp, mut editor: FunctionEdit
     let reference =
         editor.open_reference.take().and_then(|id| app.run("graph.instance.reference", serde_json::json!({"id": id, "function": editor.command_target()})));
     app.function_editor = Some(editor);
-    if let Some(reference) = reference
+    if let Some((node, reference)) = reference
         && let Some(graph) = reference.get("graph").and_then(serde_json::Value::as_u64).and_then(|graph| usize::try_from(graph).ok())
     {
-        crate::graph::subgraph_navigation::open_external_instance(app, &reference, graph);
+        crate::graph::subgraph_navigation::open_external_instance(app, node, &reference, graph);
     }
 }

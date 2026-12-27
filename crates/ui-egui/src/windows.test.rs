@@ -15,8 +15,10 @@ mod home_modality_tests {
         app.ui.windows.home = true;
         app.ui.recent.push("recent.sbs".into());
         crate::native_dialogs::ask(&mut app, PickRequest::open("document"), crate::native_dialogs::Then::OpenPackage);
+        // Clicks behind the modal can schedule more than the default four repaint steps
         let mut harness = egui_kittest::Harness::builder()
             .with_size(egui::vec2(1200.0, 800.0))
+            .with_max_steps(16)
             .with_context_setup(|ctx| {
                 SnipeMaterialApp::install_headless_runtime(ctx, None).expect("runtime");
             })
@@ -49,6 +51,31 @@ mod home_modality_tests {
 #[cfg(test)]
 mod open_guard_tests {
     use crate::{SnipeMaterialApp, state::UiState};
+
+    #[test]
+    fn startup_shows_import_warnings_even_when_the_project_has_no_writable_path() {
+        let mut session = materialcraft_engine::new_session();
+        session.load_warnings.push("Missing linked graph".into());
+        let app = MaterialCraftApp::headless(session, UiState::default());
+
+        assert!(app.ui.dock.is_open(crate::docking::Panel::Console));
+        assert!(app.toasts.iter().any(|toast| !toast.error));
+    }
+
+    #[test]
+    fn only_real_import_warnings_bring_the_console_forward() {
+        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+        let count = app.toasts.len();
+
+        crate::windows::after_open(&mut app);
+        assert_eq!(app.toasts.len(), count);
+
+        app.session.load_warnings.push("Unresolved graph".into());
+        crate::windows::after_open(&mut app);
+
+        assert!(app.ui.dock.is_open(crate::docking::Panel::Console));
+        assert!(app.toasts.len() > count);
+    }
 
     #[test]
     fn a_failed_open_keeps_unsaved_work_without_a_discard_prompt() {

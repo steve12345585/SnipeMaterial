@@ -1,3 +1,4 @@
+mod annotation_item;
 mod comment_properties;
 mod frame_properties;
 mod pin_properties;

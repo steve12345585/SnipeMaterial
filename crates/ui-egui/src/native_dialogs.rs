@@ -19,6 +19,8 @@ pub(crate) enum Then {
         before_action: bool,
     },
     ImportBitmap(GraphRef),
+    /// The SVG quick button's file: an SVG resource and its node in the graph
+    ImportVector(GraphRef),
     ImportResource {
         document: u64,
         vector: bool,
@@ -59,6 +61,12 @@ pub(crate) enum Then {
         /// The package the bytes were made from: a later edit is not in the download.
         saved: Box<snipematerial_engine::core::Package>,
     },
+    /// The graph view export's PNG: the export runs once the path is picked, if the graph is still the active one
+    #[cfg(not(target_arch = "wasm32"))]
+    ExportView(GraphRef),
+    /// The layered PSD panel's file
+    #[cfg(not(target_arch = "wasm32"))]
+    PsdFile(GraphRef),
     /// A download with no follow-up beyond its toast (the browser build's exports).
     #[cfg(any(target_arch = "wasm32", test))]
     Download,
@@ -68,6 +76,7 @@ pub(crate) enum Then {
 #[derive(Clone, PartialEq)]
 pub(crate) struct GraphRef {
     document: u64,
+    generation: u64,
     graph: usize,
     path: String,
 }
@@ -269,11 +278,14 @@ fn downloaded(app: &mut SnipeMaterialApp, then: Then) {
 fn chosen_bytes(app: &mut SnipeMaterialApp, then: Then, name: &str, bytes: Vec<u8>) {
     match then {
         Then::OpenPackage => crate::web_files::load(app, name, bytes, false),
-        Then::ImportBitmap(target) => {
-            if GraphRef::active(app) == target {
-                crate::web_files::load(app, name, bytes, true);
-            } else {
-                not_applied(app);
+        Then::ImportBitmap(target) | Then::ImportVector(target) => {
+            if GraphRef::active(app) != target {
+                return not_applied(app);
+            }
+
+            match materialcraft_engine::file_cmds::validate_resource_extension(name, vector_pick) {
+                Ok(()) => crate::graph::import_bitmap_bytes(app, name, bytes),
+                Err(error) => app.toast(error.to_string(), true),
             }
         }
         Then::LoadMesh { document } => {
@@ -305,6 +317,13 @@ fn chosen(app: &mut SnipeMaterialApp, then: Then, path: &std::path::Path) {
         Then::ImportBitmap(target) => {
             if GraphRef::active(app) == target {
                 crate::graph::import_bitmap_file(app, &picked);
+            } else {
+                not_applied(app);
+            }
+        }
+        Then::ImportVector(target) => {
+            if GraphRef::active(app) == target {
+                crate::graph::import_vector_file(app, &picked);
             } else {
                 not_applied(app);
             }
@@ -359,9 +378,7 @@ fn chosen(app: &mut SnipeMaterialApp, then: Then, path: &std::path::Path) {
         Then::LoadViewState { with_mesh } => {
             app.run("view.3d.loadState", json!({"path": picked, "mesh": with_mesh}));
         }
-        Then::BackgroundImage => {
-            app.run("view.2d", json!({"background": picked}));
-        }
+        Then::BackgroundImage => crate::view2d::pick_background(app, &picked),
         Then::BindInput(mut parameters, target) => {
             if GraphRef::active(app) != target {
                 not_applied(app);
@@ -371,7 +388,22 @@ fn chosen(app: &mut SnipeMaterialApp, then: Then, path: &std::path::Path) {
             parameters["path"] = json!(picked);
             app.run("graph.input.bind", parameters);
         }
+        Then::ExportView(target) => {
+            if GraphRef::active(app) != target {
+                not_applied(app);
+            } else {
+                crate::graph::view_export::request(app, Some(picked));
+            }
+        }
+        Then::PsdFile(target) => {
+            if GraphRef::active(app) != target {
+                not_applied(app);
+            } else {
+                crate::graph::psd_exporter::picked_file(app, picked);
+            }
+        }
         then @ Then::DownloadPackage { .. } => downloaded(app, then),
+
         // The host wrote the bytes where the user picked
         #[cfg(any(target_arch = "wasm32", test))]
         Then::Download => app.toast(format!("{} {picked}", tr("Saved")), false),

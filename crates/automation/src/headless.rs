@@ -64,8 +64,14 @@ fn read_trusted(path: &str) -> Result<Vec<u8>, AutomationError> {
     Ok(bytes)
 }
 
+fn publish_selected_document(file: materialcraft_engine::formats::StagedFile, textures: &[String]) -> Result<(), AutomationError> {
+    // Preserve content-addressed textures that a competing document may reference
+    file.publish_new().map_err(|error| AutomationError::Io(format!("{error}. Textures already published by this export: {}", json!(textures))))
+}
+
 impl Headless {
-    pub fn new(session: Session, fs: Filesystem) -> Headless {
+    pub fn new(mut session: Session, fs: Filesystem) -> Headless {
+        session.install_blur_factory(materialcraft_render::blur_executor);
         Headless { session, fs, scene: None, light: None }
     }
 
@@ -101,6 +107,14 @@ impl Headless {
         }
     }
 
+    fn check_write(&self, path: &str) -> Result<(), AutomationError> {
+        match &self.fs {
+            Filesystem::Denied => Err(bad("file access is not granted: start the server with --write-root <dir>")),
+            Filesystem::Workspace(workspace) => workspace.check_write(path),
+            Filesystem::TrustedLocal => Ok(()),
+        }
+    }
+
     fn create_dir_all(&self, dir: &str) -> Result<(), AutomationError> {
         match &self.fs {
             _ if dir == "." => Ok(()),
@@ -126,6 +140,11 @@ impl Headless {
                 self.read(path).map_err(|e| snipematerial_engine::EngineError::Other(e.to_string()))
             })?);
         }
+
+        if id == "file.exportPsd" && !self.trusted() {
+            return self.export_layered_psd(&params);
+        }
+
         if !self.trusted() {
             authorize_command(id, &params)?;
         }
@@ -187,12 +206,17 @@ impl Headless {
         let (destination, workspace_write) = match &self.fs {
             Filesystem::Workspace(workspace) => {
                 let (destination, writer, save_path) = workspace.save_destination(&path)?;
+
+                // Remove the workspace root's dot component without another host path lookup
+                let destination: std::path::PathBuf = destination.components().collect();
                 (destination.to_string_lossy().into_owned(), Some((writer, save_path)))
             }
             Filesystem::TrustedLocal => (path.clone(), None),
             Filesystem::Denied => return Err(bad("file access is not granted")),
         };
-        let files = file_cmds::save_files_at(&self.session, &destination)?;
+
+        file_cmds::check_save_path(&destination)?;
+        let (files, dependency_paths) = file_cmds::save_files_with_dependency_paths_at(&self.session, &destination)?;
         let bytes = if file_cmds::is_mcraft(&path) {
             let bytes = files.zip().map_err(|error| bad(error.to_string()))?;
             if let Some((writer, save_path)) = &workspace_write {
@@ -226,9 +250,25 @@ impl Headless {
             }
             files.xml().map_err(|error| bad(error.to_string()))?.len()
         };
+        drop(files);
+
+        // The workspace has already resolved and authorized its destination
+        let local = if self.trusted() { std::fs::canonicalize(&destination).ok() } else { None };
+        let saved = local.as_deref().and_then(Path::to_str).unwrap_or(&destination);
+
+        // Report compatibility warnings while the bundled sources still have their original keys
+        let reply = file_cmds::save_result(&mut self.session, &path, bytes);
+
+        // Refresh links at the resolved identity before restoring the caller's path
+        self.session.path = Some(saved.to_owned());
+        if file_cmds::is_mcraft(&path) {
+            self.session.record_saved_header(saved);
+        } else {
+            self.session.record_saved_sbs(saved, dependency_paths);
+        }
         self.session.path = Some(path.clone());
         self.session.modified = false;
-        Ok(json!({"path": path, "bytes": bytes}))
+        Ok(reply)
     }
 
     /// Embed an image file as a bitmap resource
@@ -247,10 +287,38 @@ impl Headless {
         })?;
         self.create_dir_all(dir)?;
 
+        // Stop the encoder immediately while preserving the caller's original filesystem error
+        let mut file_error = None;
+        let report = materialcraft_engine::material_bake::export_to(
+            &self.session,
+            p,
+            |path| self.read(path).map_err(|e| materialcraft_engine::EngineError::Other(e.to_string())),
+            &mut |file| {
+                stage(file).map_err(|error| {
+                    let message = error.to_string();
+                    file_error = Some(error);
+                    materialcraft_engine::EngineError::Other(message)
+                })
+            },
+        );
+        if let Some(error) = file_error {
+            return Err(error);
+        }
+
+        let mut report = report?;
         let mut written = Vec::new();
-        for exported in files {
-            let path = if dir == "." { exported.file.clone() } else { format!("{}/{}", dir.trim_end_matches('/'), exported.file) };
-            self.write(&path, &exported.bytes)?;
+        for (path, output, selected) in staged {
+            match output {
+                Staged::Workspace(file) if selected => {
+                    file.publish_new()
+                        .map_err(|error| AutomationError::Io(format!("{error}. Textures already published by this export: {}", json!(written))))?;
+                }
+                Staged::Local(file) if selected => {
+                    publish_selected_document(file, &written)?;
+                }
+                Staged::Local(file) => file.publish(true).map_err(|e| AutomationError::Io(e.to_string()))?,
+                Staged::Workspace(file) => file.publish()?,
+            }
             written.push(path);
         }
         report["files"] = json!(written);
@@ -261,11 +329,7 @@ impl Headless {
     pub fn export_material(&mut self, p: &Value) -> Result<Value, AutomationError> {
         let path = p.get("path").and_then(Value::as_str).ok_or_else(|| bad("`path` is required"))?;
         let path = if path.to_ascii_lowercase().ends_with(&format!(".{MATERIAL_EXT}")) { path.to_string() } else { format!("{path}.{MATERIAL_EXT}") };
-        match &self.fs {
-            Filesystem::Denied => return Err(bad("file access is not granted: start the server with --write-root <dir>")),
-            Filesystem::Workspace(w) => w.check_write(&path)?,
-            Filesystem::TrustedLocal => {}
-        }
+        self.check_write(&path)?;
 
         let gi = material_cmds::publish_graph(&self.session, p)?;
         let bytes = if self.trusted() {
@@ -273,6 +337,7 @@ impl Headless {
         } else {
             material_cmds::material_bytes_with_resource_limit(&self.session, gi, MAX_EXPORTED_MATERIAL_BYTES)?
         };
+
         if bytes.len() as u64 > MAX_EXPORTED_MATERIAL_BYTES {
             return Err(bad(format!("the material is {} bytes (limit {MAX_EXPORTED_MATERIAL_BYTES}); reduce source asset sizes", bytes.len())));
         }
@@ -281,14 +346,20 @@ impl Headless {
         Ok(json!({"path": path, "bytes": bytes.len()}))
     }
 
+    fn export_layered_psd(&mut self, parameters: &Value) -> Result<Value, AutomationError> {
+        let path = parameters.get("path").and_then(Value::as_str).ok_or_else(|| bad("`path` is required"))?;
+        self.check_write(path)?;
+
+        let (bytes, count) = materialcraft_engine::layered_psd_commands::encode_session_layers(&self.session, parameters)?;
+        self.write(path, &bytes)?;
+
+        self.session.log(format!("Exported a layered PSD with {count} layer(s) to {path}"));
+        Ok(json!({"path": path, "layers": count}))
+    }
+
     /// Render the assigned material or a node output as PNG
     pub fn render_png(&mut self, o: &RenderOptions) -> Result<Rendered, AutomationError> {
         let max = if self.trusted() { MAX_LOCAL_RENDER_SIDE } else { MAX_PNG_SIDE };
-        let saved = self.session.preview_size;
-        if o.full {
-            self.session.preview_size = None;
-            self.session.dirty = true;
-        }
         self.session.cook_if_dirty();
         let out = match o.view.as_deref().unwrap_or("3d") {
             "2d" => self.render_2d(o, max),
@@ -296,10 +367,6 @@ impl Headless {
             other => Err(bad(format!("unknown view `{other}` (3d or 2d)"))),
         };
 
-        if o.full {
-            self.session.preview_size = saved;
-            self.session.dirty = true;
-        }
         let (w, h, rgba) = out?;
         let png = encode_png(w, h, rgba)?;
         check_png(png.len())?;
@@ -325,7 +392,7 @@ impl Headless {
 
         if self.scene.as_ref().is_none_or(|(id, _)| *id != key) {
             let scene = match custom {
-                Some((_, mesh)) => Scene::new((*mesh).clone()),
+                Some((_, mesh)) => Scene::from_shared(mesh),
                 None => Scene::builtin(&scene_id),
             };
 
@@ -347,8 +414,11 @@ impl Headless {
         let triangles = if o.hq { HQ_TRIANGLES } else { snipematerial_render::relief_triangles(&view) };
         let displaced = snipematerial_render::raised(scene, &maps, &view, triangles);
 
+        if scene_id == view.scene {
+            settings.materials = materialcraft_render::MeshMaterials::of(&view, &scene.mesh);
+        }
         if o.hq {
-            settings.supersample = 3;
+            settings.supersample = 9;
             settings.ao_rays = 8;
             settings.key_light = 2.5;
         }

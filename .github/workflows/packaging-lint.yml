@@ -1,5 +1,4 @@
-# Quick static checks for the release pipeline (seconds, no Rust build): workflow syntax,
-# packaging shell/PowerShell scripts, and the Linux desktop/AppStream/Flatpak metadata.
+# Check packaging scripts and metadata without a Rust build
 name: Packaging lint
 
 on:

@@ -3,16 +3,34 @@
 //! the Information and Histogram panels under it, and a toolbar below (channels, backdrop and
 //! color handling on the left; tiling, sizing and zoom on the right).
 
+mod background_mix;
 mod bottom_toolbar;
+#[cfg(not(target_arch = "wasm32"))]
+mod device_display;
+#[cfg(not(target_arch = "wasm32"))]
+mod device_picture;
 mod display;
 mod histogram;
+
+/// Channel counts shared by the image view and the Levels inspector.
+pub(crate) fn channel_bins(image: &materialcraft_engine::image::Image, channel: materialcraft_engine::HistogramChannel) -> Vec<[u32; histogram::BINS]> {
+    histogram::Histogram::of(image, channel).series
+}
+
 mod histogram_panel;
 mod histogram_selection;
 mod image_source;
 mod information_panel;
 mod output_choice;
+mod picture_source;
+mod pinned_image;
 mod pixel_readout;
 mod shown;
+mod shown_image;
+#[cfg(not(target_arch = "wasm32"))]
+mod suspended_preview;
+mod texel_probe;
+mod texel_read;
 mod top_toolbar;
 mod uv_overlay;
 mod view2d_state;
@@ -35,6 +53,7 @@ use crate::commands::VIEW2D_SCOPE;
 use crate::i18n::tr;
 use crate::state::ImageCamera;
 pub(crate) use bottom_toolbar::CHANNELS;
+pub(crate) use picture_source::displayed_node;
 use shown::Shown;
 pub use view2d_state::View2dState;
 
@@ -82,14 +101,30 @@ pub fn title(app: &SnipeMaterialApp) -> String {
 /// The name of what is shown: the port of a node with several outputs, else the node
 fn shown_name(app: &SnipeMaterialApp, node: snipematerial_engine::core::NodeId) -> Option<String> {
     let ports = app.session.output_ports(node);
-    if ports.len() > 1 {
-        let port = if app.session.view2d.node == Some(node) { app.session.view2d.port } else { 0 };
-        if let Some(name) = ports.get(port) {
-            return Some(name.clone());
-        }
+    if ports.len() > 1
+        && let Some(name) = ports.get(port)
+    {
+        return Some(name.clone());
     }
 
     app.session.graph().ok()?.node(node).ok().map(crate::graph::node_label)
+}
+
+fn image_name(app: &MaterialCraftApp) -> Option<String> {
+    if let Some(pin) = &app.view2d.pinned {
+        return pin.name.clone();
+    }
+
+    let (node, port) = app.session.view2d_target()?;
+    source_name(app, node, port)
+}
+
+pub(crate) use pinned_image::{active_target, is_pinned, pinned_source, refresh_pin, toggle_pin};
+pub(crate) use viewport::with_background;
+
+/// Pan in the same coordinates the viewport uses to display the physical image.
+pub(crate) fn current_view(app: &MaterialCraftApp, area: Rect) -> Option<craft_behavior::CanvasView> {
+    Some(viewport::image_view(app, area, app.view2d.image_size?))
 }
 
 /// The shown image's rect, computed from the `ImageCamera` view in `area`; `None` with no image.
@@ -100,11 +135,49 @@ pub(crate) fn image_rect(app: &SnipeMaterialApp, area: Rect) -> Option<Rect> {
     Some(Rect::from_two_pos(view.to_screen(Point::ZERO), view.to_screen(far)))
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) use viewport::pick_background;
+
+/// The exact displayed frame for clipboard callers, including commands received between draw passes
+pub(crate) fn copy_snapshot(app: &MaterialCraftApp) -> Result<Option<materialcraft_engine::DisplaySnapshot>, &'static str> {
+    let Some(shown) = Shown::current(app) else { return Ok(None) };
+    if shown.refining_to.is_some() {
+        return Err(tr("The full-resolution image is not ready yet"));
+    }
+
+    if app.view2d.shown.is_none() && app.view2d.device_shown.is_none() {
+        return Ok(None);
+    }
+
+    if app.view2d.provisional_size.is_some()
+        || app.view2d.shown_revision != Some(viewport::revision(&shown, &app.session.view2d, app.view2d.background_generation))
+    {
+        return Err(tr("The updated image has not been drawn yet"));
+    }
+
+    // Delay a device readback until the displayed frame passes the revision checks
+    let Some((width, height, pixels)) = app.view2d.copied_pixels()? else { return Ok(None) };
+
+    // The background in the displayed frame is also part of the copy
+    if let Some(background) = &app.view2d.shown_background {
+        let size = [width, height];
+        let mixed = background.pixels(size, size, &pixels, app.view2d.shown_premultiplied, false).ok_or_else(|| tr("Invalid displayed RGBA pixels"))?;
+
+        return Ok(Some(materialcraft_engine::DisplaySnapshot::image(width, height, std::sync::Arc::new(mixed), true)));
+    }
+
+    Ok(Some(materialcraft_engine::DisplaySnapshot::image(width, height, pixels, app.view2d.shown_premultiplied)))
+}
+
 /// Runs the 2D view's command `id` (`view2d.fit`, `view2d.tiled`, `view2d.channel.*`); true when the id was its own.
 /// A held key repeats it, as the view's keys always did.
 pub(crate) fn fired(app: &mut SnipeMaterialApp, id: &str) -> bool {
     let Some(command) = id.strip_prefix("view2d.") else { return false };
     match command {
+        "actualPixels" => {
+            app.ui.image_camera.zoom = 1.0;
+            app.ui.image_camera.fit = false;
+        }
         "fit" => app.ui.image_camera = ImageCamera::default(),
         "tiled" => {
             let tiled = app.session.view2d.tiled;
@@ -122,42 +195,60 @@ pub(crate) fn fired(app: &mut SnipeMaterialApp, id: &str) -> bool {
 /// The bars take their content height and the image fills what they and the panel row leave.
 pub fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let shown = Shown::current(app);
+    if let (Some(pin), Some(shown)) = (&mut app.view2d.pinned, &shown) {
+        pin.image = Some(shown.clone());
+    }
+
     let view = &app.session.view2d;
     let (information, histogram) = (shown.is_some() && view.information, shown.is_some() && view.histogram);
-    // Read each pass at the use: a window moved to another screen changes the scale.
+
+    // Moving to another screen can change the scale between passes
     let scheme = ZOOM_SCHEME.with_hundred(f64::from(ui.ctx().pixels_per_point()));
 
     Stack::new().fill().show(ui, |ui, _| {
         top_toolbar::show(app, ui, shown.as_ref());
 
-        with_env(
+        let bar = crate::viewport_toolbar::Toolbar::Image;
+        let side = craft_ui::runtime::env::Env::of(ui).tokens.size.control.md;
+        crate::viewport_toolbar::show(
+            app,
             ui,
-            |scope| {
-                scope.values.set(scheme);
+            &[(bar, FLOATING_BAR_CONTROLS * side)],
+            |_, app, ui, _| {
+                with_env(
+                    ui,
+                    |scope| {
+                        scope.values.set(scheme);
+                    },
+                    |ui| bottom_toolbar::show(app, ui, shown.as_ref()),
+                )
             },
-            |ui| {
-                Row::new().fill().show(ui, |ui, _| {
-                    if information {
-                        tool_strip(ui);
+            |app, ui| {
+                Stack::new().fill().show(ui, |ui, _| {
+                    with_env(
+                        ui,
+                        |scope| {
+                            scope.values.set(scheme);
+                        },
+                        |ui| {
+                            Row::new().fill().show(ui, |ui, _| {
+                                if information {
+                                    tool_strip(ui);
+                                }
+
+                                // The canvas needs focus for the view shortcuts to reach this scope
+                                Stack::new().fill().command_scope(VIEW2D_SCOPE).show(ui, |ui, _| viewport::show(app, ui, shown.as_ref()));
+                            });
+                        },
+                    );
+
+                    if let Some(shown) = &shown
+                        && (information || histogram)
+                    {
+                        panels(app, ui, shown, information, histogram);
                     }
-                    // The view's keys (F, Space, C/R/G/B/A) reach the scope while the canvas inside it has the focus.
-                    Stack::new().fill().command_scope(VIEW2D_SCOPE).show(ui, |ui, _| viewport::show(app, ui, shown.as_ref()));
                 });
             },
-        );
-
-        if let Some(shown) = &shown
-            && (information || histogram)
-        {
-            panels(app, ui, shown, information, histogram);
-        }
-
-        with_env(
-            ui,
-            |scope| {
-                scope.values.set(scheme);
-            },
-            |ui| bottom_toolbar::show(app, ui, shown.as_ref()),
         );
     });
 }
@@ -192,7 +283,13 @@ fn panels(app: &mut SnipeMaterialApp, ui: &mut Ui, shown: &Shown, information: b
 pub(crate) fn save_image(app: &mut SnipeMaterialApp) {
     let Some((node, image)) = app.session.view2d_image().map(|(node, image)| (node, image.clone())) else { return };
 
-    let name = shown_name(app, node).unwrap_or_else(|| "image".into());
+    // Only read back the image when saving it
+    let Some(image) = shown.image.materialized() else {
+        app.toast(tr("The image could not be read from the GPU"), true);
+        return;
+    };
+
+    let name = image_name(app).unwrap_or_else(|| "image".into());
     let dialog =
         craft_host::PickRequest::save("export").file_name(format!("{name}.png")).filter("PNG", &["png"]).filter("OpenEXR", &["exr"]).filter("TGA", &["tga"]);
     crate::native_dialogs::ask(app, dialog, crate::native_dialogs::Then::SaveImage(Box::new(image)));

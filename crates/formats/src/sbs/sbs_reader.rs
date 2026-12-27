@@ -1,15 +1,14 @@
 use super::base_parameters::read_base_params;
-use super::component_usage;
 use super::connection::connect_all;
-use super::constant::{MAX_NODES, MAX_WIRES};
 use super::constant::{NODE_HALF_SIZE, SELF_DEPENDENCY};
 use super::embedded::{decode_embedded, decode_embedded_bounded};
 use super::embedded_error::EmbeddedError;
 use super::filter_map::{BASE_PARAMS, FilterMap, HANDLED_PARAMS, filter_by_sbs_name};
 use super::function_graph;
 use super::input_bridge::InputBridge;
-use super::instance_interface::MAX_INPUTS;
-use super::placeholder::{add_placeholder_input, fill_placeholder, placeholder_outputs};
+use super::output_bridge::OutputBridge;
+use super::placeholder::{add_placeholder_inputs, fill_placeholder, placeholder_outputs};
+use super::port_metadata;
 use super::read_node::ReadNode;
 use super::sbs_value::{SbsValue, exposed_default, sbs_constant, to_natural_value, to_param_value};
 use super::type_code;
@@ -29,13 +28,12 @@ pub(super) struct SbsReader<'text, 'warnings> {
     pub(super) text: &'text str,
     pub(super) warnings: &'warnings mut Warnings,
     pub(super) dependencies: HashMap<String, String>,
-    pub(super) graph_names: HashMap<String, String>,
+    pub(super) graph_names: HashSet<String>,
+    pub(super) unique_materials: HashMap<String, Option<String>>,
     pub(super) resource_names: HashMap<String, String>,
     pub(super) external_resource_names: HashMap<(String, String), String>,
     pub(super) direct_resource_names: HashMap<String, String>,
     pub(super) used_resource_names: HashSet<String>,
-    pub(super) node_count: usize,
-    pub(super) wire_count: usize,
 }
 
 impl<'text> SbsReader<'text, '_> {
@@ -46,11 +44,17 @@ impl<'text> SbsReader<'text, '_> {
         pkg: &mut Package,
         graphs: &mut Vec<(String, XmlNode<'a, 'text>)>,
         linked: &dyn Fn(&str) -> Option<Vec<u8>>,
-    ) {
+    ) -> crate::Result<()> {
+        // Full paths are retained by the document. Charge their expanded bytes before constructing them.
+        let mut path_bytes = craft_sbs::MAX_SBS_BYTES;
         let mut pending = vec![(folder.to_string(), content)];
         while let Some((folder, content)) = pending.pop() {
             for item in content.children().filter(|child| child.is_element()) {
                 let identifier = child_value(item, "identifier").unwrap_or("").trim().to_string();
+                let length = folder.len().saturating_add(usize::from(!folder.is_empty())).saturating_add(identifier.len());
+                path_bytes = path_bytes
+                    .checked_sub(length as u64)
+                    .ok_or_else(|| crate::FormatError::BadPackage("expanded item paths exceed the document byte budget".into()))?;
                 let path = if folder.is_empty() { identifier.clone() } else { format!("{folder}/{identifier}") };
 
                 match item.tag_name().name() {
@@ -61,11 +65,6 @@ impl<'text> SbsReader<'text, '_> {
                             if let Some(group_content) = child_element(item, "content") {
                                 pending.push((folder.clone(), group_content));
                             }
-                            continue;
-                        }
-
-                        if path.split('/').count() > 64 {
-                            self.warnings.add(format!("excessively nested folder `{path}` was skipped"));
                             continue;
                         }
 
@@ -87,6 +86,7 @@ impl<'text> SbsReader<'text, '_> {
                 }
             }
         }
+        Ok(())
     }
 
     pub(super) fn read_resource(&mut self, item: XmlNode, identifier: &str, path: &str, pkg: &mut Package, linked: &dyn Fn(&str) -> Option<Vec<u8>>) -> String {
@@ -207,6 +207,9 @@ impl<'text> SbsReader<'text, '_> {
 
     pub(super) fn read_graph(&mut self, element: XmlNode<'_, 'text>, name: String) -> Graph {
         let mut graph = Graph::new(&name);
+
+        // Older SBS files without a defaultParentSize option were opened at 1024 pixels
+        graph.size = [10; 2];
         let mut base = read_base_params(child_element(element, "baseParameters"), self.warnings);
         use snipematerial_core::{GraphSizeOffset, SizeMode};
         graph.output_size_function = base.functions.remove(&BaseParameter::OutputSize);
@@ -250,6 +253,8 @@ impl<'text> SbsReader<'text, '_> {
             }
         }
 
+        graph.attributes.graph_type = child_value(element, "graphtype").map(graph_type).unwrap_or_default().to_string();
+
         if element.has_tag_name("function") {
             graph.function_type = child_value(element, "type").and_then(|code| code.parse().ok()).unwrap_or(0);
             self.read_graph_inputs(element, &mut graph);
@@ -273,16 +278,11 @@ impl<'text> SbsReader<'text, '_> {
         }
 
         let image_inputs = self.read_graph_inputs(element, &mut graph);
-        let outputs = read_graph_outputs(element);
+        let outputs = read_graph_outputs(element, &self.dependencies);
 
         let mut read_nodes: HashMap<String, ReadNode> = HashMap::new();
         let comp_nodes: Vec<XmlNode> = child_element(element, "compNodes").into_iter().flat_map(|c| children_named(c, "compNode")).collect();
         for comp_node in &comp_nodes {
-            if self.node_count >= MAX_NODES {
-                self.warnings.add(format!("only the first {MAX_NODES} nodes were read"));
-                break;
-            }
-
             let Some(uid) = child_value(*comp_node, "uid").map(str::to_string) else { continue };
 
             if read_nodes.contains_key(&uid) {
@@ -290,12 +290,11 @@ impl<'text> SbsReader<'text, '_> {
                 continue;
             }
 
-            self.node_count += 1;
             let mut node = self.read_node(&mut graph, *comp_node, &image_inputs, &outputs);
             if let Some(document_node) = graph.nodes.get_mut(node.index) {
                 document_node.disabled = child_value(*comp_node, "snipematerialDisabled") == Some("1");
             }
-            for input in child_element(*comp_node, "inputValues").into_iter().flat_map(|inputs| children_named(inputs, "compInputValue")).take(64) {
+            for input in child_element(*comp_node, "inputValues").into_iter().flat_map(|inputs| children_named(inputs, "compInputValue")) {
                 let identifier = child_value(input, "identifier").unwrap_or("");
                 let value_type = child_value(input, "type").and_then(|code| code.parse().ok()).and_then(snipematerial_core::ValueType::from_code);
                 if let Some(value_type) = value_type {
@@ -310,24 +309,25 @@ impl<'text> SbsReader<'text, '_> {
 
         let wires = self.read_wires(&mut graph, &comp_nodes, &read_nodes);
         connect_all(&mut graph, wires, self.warnings);
+        let wired_inputs: std::collections::HashSet<_> = graph.connections.iter().filter(|c| c.to_port == "input").map(|c| c.to).collect();
+        for node in &mut graph.nodes {
+            if node.def == "curve" && wired_inputs.contains(&node.id) {
+                node.params.insert("expose".into(), Value::Bool(false));
+            }
+        }
         super::canvas::read_canvas_items(element, &mut graph, self.warnings);
         graph
     }
 
     pub(super) fn read_graph_inputs(&mut self, element: XmlNode, graph: &mut Graph) -> HashMap<String, InputBridge> {
         let mut image_inputs = HashMap::new();
+        let primary = child_value(element, "primaryInput");
         for input in child_element(element, "paraminputs").into_iter().flat_map(|p| children_named(p, "paraminput")) {
             let id = child_value(input, "identifier").unwrap_or("input").to_string();
+            let uid = child_value(input, "uid").unwrap_or("");
             let code = child_value(input, "type").and_then(|t| t.trim().parse::<i64>().ok()).unwrap_or(type_code::FLOAT1);
-            if code == type_code::COLOR_IMAGE || code == type_code::GRAY_IMAGE {
-                let default = child_element(input, "defaultValue")
-                    .and_then(sbs_constant)
-                    .and_then(|value| to_param_value(&Value::Color([0.5, 0.5, 0.5, 1.0]), &value, 0))
-                    .unwrap_or(Value::Color([0.5, 0.5, 0.5, 1.0]));
-                image_inputs.insert(
-                    child_value(input, "uid").unwrap_or("").to_string(),
-                    InputBridge { identifier: id, type_code: code as u32, usage: component_usage::read(input), default },
-                );
+            let image = matches!(code, type_code::COLOR_IMAGE | type_code::GRAY_IMAGE);
+            if !image && graph.exposed.iter().any(|e| e.id == id) {
                 continue;
             }
 
@@ -376,10 +376,36 @@ impl<'text> SbsReader<'text, '_> {
                 clamp: false,
                 step: None,
             };
+            let connectable = child_value(input, "isConnectable") == Some("1");
+            if image || (connectable && !element.has_tag_name("function")) {
+                let mut metadata = port_metadata::read(input, &self.dependencies);
+                metadata.widget = materialcraft_core::ValueType::from_code(code as u32).and_then(|kind| super::parameter_widget::read_connectable(input, kind));
+                if let Some(widget) = &metadata.widget {
+                    widget.clamp_default(&mut default);
+                }
+                image_inputs.insert(
+                    uid.to_owned(),
+                    InputBridge {
+                        identifier: id,
+                        type_code: code as u32,
+                        metadata: metadata.into(),
+                        primary: image && !uid.is_empty() && primary == Some(uid),
+                        default,
+                        texts: input_texts(input),
+                    },
+                );
+                continue;
+            }
+
+            let mut exposed = ExposedParameter::new(&id, default);
+            exposed.label = child_element(input, "attributes").and_then(|a| child_value(a, "label")).filter(|label| !label.is_empty()).unwrap_or(&id).into();
+            exposed.group = child_value(input, "group").unwrap_or_default().into();
+            exposed.connectable = connectable;
             super::parameter_widget::read(input, &mut exposed);
             if let Some(current) =
                 child_element(input, "snipematerialValue").and_then(sbs_constant).and_then(|raw| to_param_value(&exposed.default, &raw, exposed.options.len()))
             {
+                exposed.clamp_value(&mut current);
                 graph.inputs.insert(exposed.id.clone(), current);
             }
             graph.exposed.push(exposed);
@@ -396,6 +422,8 @@ impl<'text> SbsReader<'text, '_> {
         for comp_node in comp_nodes {
             let Some(to) = child_value(*comp_node, "uid").and_then(|u| read_nodes.get(u)) else { continue };
 
+            let mut known_ports = None;
+            let mut placeholder_ports = Vec::new();
             for connection in child_element(*comp_node, "connections").into_iter().flat_map(|c| children_named(c, "connection")) {
                 let sbs_input = child_value(connection, "identifier").unwrap_or("");
                 let Some(from) = child_value(connection, "connRef").and_then(|u| read_nodes.get(u)) else {
@@ -417,18 +445,15 @@ impl<'text> SbsReader<'text, '_> {
                     None if to.open_inputs => {
                         if let Some(node) = graph.nodes.get_mut(to.index) {
                             if let Some(instance) = &mut node.instance {
-                                if !instance.inputs.iter().any(|port| port.identifier == sbs_input) {
-                                    if instance.inputs.len() >= MAX_INPUTS || sbs_input.is_empty() {
-                                        self.warnings.add(format!(
-                                            "graph `{name}`: invalid input `{sbs_input}` or instance at its {MAX_INPUTS}-input limit; wire was dropped"
-                                        ));
-                                        continue;
-                                    }
+                                if sbs_input.is_empty() {
+                                    self.warnings.add(format!("graph `{name}`: empty instance input identifier; wire was dropped"));
+                                    continue;
+                                }
 
                                     instance.inputs.push(snipematerial_core::GraphPort { identifier: sbs_input.into(), type_code: 1 });
                                 }
                             } else {
-                                add_placeholder_input(node, sbs_input);
+                                placeholder_ports.push(sbs_input);
                             }
                         }
 
@@ -441,13 +466,18 @@ impl<'text> SbsReader<'text, '_> {
                     }
                 };
 
-                if self.wire_count >= MAX_WIRES {
-                    self.warnings.add(format!("graph `{name}`: the {MAX_WIRES} wire limit was reached; later wires were dropped"));
-                    return wires;
+                if child_value(connection, "displayType") == Some("1")
+                    && let Some(node) = graph.nodes.get_mut(to.index)
+                    && node.def == "dot"
+                {
+                    node.portal.get_or_insert_with(Default::default).linked = true;
                 }
-
-                self.wire_count += 1;
                 wires.push(Connection { from: from.id, from_port, to: to.id, to_port });
+            }
+            if !placeholder_ports.is_empty()
+                && let Some(node) = graph.nodes.get_mut(to.index)
+            {
+                add_placeholder_inputs(node, &placeholder_ports);
             }
         }
 
@@ -459,7 +489,7 @@ impl<'text> SbsReader<'text, '_> {
         graph: &mut Graph,
         comp_node: XmlNode<'_, 'text>,
         image_inputs: &HashMap<String, InputBridge>,
-        outputs: &HashMap<String, (String, u32, u32)>,
+        outputs: &HashMap<String, OutputBridge>,
     ) -> ReadNode {
         let gpos = child_element(comp_node, "GUILayout").and_then(|l| child_value(l, "gpos")).map(parse_floats).unwrap_or_default();
         let pos = [gpos.first().copied().unwrap_or(0.0) - NODE_HALF_SIZE[0], gpos.get(1).copied().unwrap_or(0.0) - NODE_HALF_SIZE[1]];
@@ -502,25 +532,49 @@ impl<'text> SbsReader<'text, '_> {
                 let (id, index, node) = push_node(graph, definition, pos);
                 if let Some(node) = node {
                     node.params.insert("identifier".into(), Value::Text(identifier.to_string()));
-                    node.params.insert("usage".into(), Value::Enum(input.map_or(ComponentUsage::ANY_INDEX, |input| input.usage)));
                     if let Some(input) = input {
+                        port_metadata::apply(node, input.metadata.clone());
                         node.params.insert("default".into(), input.default.clone());
+                        let [label, description, group, user_data] = input.texts.clone();
+                        node.label = label;
+                        for (name, text) in [("description", description), ("group", group), ("user_data", user_data)] {
+                            if !text.is_empty() {
+                                node.params.insert(name.into(), Value::Text(text));
+                            }
+                        }
+                    } else {
+                        node.params.insert("usage".into(), Value::Enum(ComponentUsage::ANY_INDEX));
                     }
 
                     node.base = read_base_params(params, self.warnings);
+                }
+                if input.is_some_and(|input| input.primary) {
+                    graph.primary_input = Some(id);
                 }
 
                 ReadNode { id, index, inputs: HashMap::new(), outputs: all_outputs_to("output"), open_inputs: false }
             }
             "compOutputBridge" => {
                 let output = child_value(implementation, "output").unwrap_or("");
-                let (identifier, usage, channels) = outputs.get(output).cloned().unwrap_or_else(|| ("output".into(), ComponentUsage::ANY_INDEX, 1));
+                let output = outputs.get(output).cloned().unwrap_or_default();
                 let (id, index, node) = push_node(graph, "output", pos);
                 if let Some(node) = node {
-                    node.params.insert("identifier".into(), Value::Text(identifier));
-                    node.params.insert("usage".into(), Value::Enum(usage));
-                    if matches!(channels, 1 | 2) {
-                        node.params.insert("color_mode".into(), Value::Bool(channels == 1));
+                    node.params.insert("identifier".into(), Value::Text(output.identifier));
+                    port_metadata::apply(node, output.metadata);
+                    for (name, position) in [("export_format", output.format), ("mipmaps", output.mipmaps)] {
+                        if position != 0 {
+                            node.params.insert(name.into(), Value::Enum(position));
+                        }
+                    }
+                    let [label, description, group, user_data] = output.texts;
+                    node.label = label;
+                    for (name, text) in [("description", description), ("group", group), ("user_data", user_data)] {
+                        if !text.is_empty() {
+                            node.params.insert(name.into(), Value::Text(text));
+                        }
+                    }
+                    if matches!(output.channels, 1 | 2) {
+                        node.params.insert("color_mode".into(), Value::Bool(output.channels == 1));
                     }
                 }
 
@@ -535,6 +589,9 @@ impl<'text> SbsReader<'text, '_> {
                         let (id, index, node) = push_node(graph, filter.def, pos);
                         if let Some(node) = node {
                             self.read_filter_params(node, filter, params, &graph_name);
+                            if filter.def == "text" && child_value(implementation, "materialcraftBuiltinFont") == Some("1") {
+                                node.params.insert("fontdata".into(), Value::Text(materialcraft_nodes::atomic::BUILTIN_STROKE_FONT.into()));
+                            }
 
                             // Preserve a declared color output even when the color switch is omitted
                             if let [(_, gray)] = output_uids.as_slice()
@@ -598,7 +655,8 @@ impl<'text> SbsReader<'text, '_> {
 
     pub(super) fn read_instance(&mut self, graph: &mut Graph, implementation: XmlNode<'_, 'text>, pos: [f32; 2], output_uids: &[(String, bool)]) -> ReadNode {
         let graph_name = graph.name.clone();
-        let (path, dependency) = self.resolve_reference(child_value(implementation, "path").unwrap_or(""));
+        let url = child_value(implementation, "path").unwrap_or("");
+        let (mut path, dependency) = self.resolve_reference(url);
         let params = child_element(implementation, "parameters");
         let bridgings: Vec<(String, String)> = child_element(implementation, "outputBridgings")
             .into_iter()
@@ -608,9 +666,21 @@ impl<'text> SbsReader<'text, '_> {
         let instance_params =
             || params.into_iter().flat_map(|p| children_named(p, "parameter")).filter(|p| !BASE_PARAMS.contains(&child_value(*p, "name").unwrap_or("")));
 
-        let own_graph = dependency.as_deref().is_none_or(|d| d == SELF_DEPENDENCY).then(|| self.graph_names.get(&path).cloned()).flatten();
-        let external = dependency.as_deref().filter(|file| *file != SELF_DEPENDENCY && file.to_ascii_lowercase().ends_with(".sbs"));
-        if own_graph.is_some() || external.is_some() {
+        // A missing dependency declaration must not bind an external instance to an unrelated local graph
+        let local = dependency.as_deref().map_or_else(|| !url.contains("dependency="), |file| file == SELF_DEPENDENCY);
+        if local
+            && !self.graph_names.contains(&path)
+            && let Some(name) = path.rsplit('/').next()
+            && let Some(Some(moved)) = self.unique_materials.get(name)
+        {
+            path.clone_from(moved);
+        }
+        let own_graph = local && self.graph_names.contains(&path);
+        let external = dependency.as_deref().filter(|file| {
+            *file != SELF_DEPENDENCY
+                && file.rsplit_once('.').is_some_and(|(_, ext)| ext.eq_ignore_ascii_case("sbs") || ext.eq_ignore_ascii_case(crate::project::EXT))
+        });
+        if own_graph || external.is_some() {
             let (id, index, node) = push_node(graph, "graph_instance", pos);
             if let Some(node) = node {
                 let interface = super::instance_interface::read(implementation);
@@ -622,10 +692,10 @@ impl<'text> SbsReader<'text, '_> {
                         Vec::new()
                     }
                 };
-                if let Some(sub_graph) = &own_graph {
-                    node.params.insert("graph".into(), Value::Text(sub_graph.clone()));
+                if own_graph {
+                    node.params.insert("graph".into(), Value::Text(path.clone()));
                 }
-                if own_graph.is_none() || has_interface {
+                if !own_graph || has_interface {
                     let comp_node = implementation.parent().and_then(|parent| parent.parent());
                     let types: HashMap<_, _> = comp_node
                         .and_then(|node| child_element(node, "compOutputs"))
@@ -818,14 +888,44 @@ pub(super) fn push_node<'g>(graph: &'g mut Graph, def: &str, pos: [f32; 2]) -> (
     (id, index, graph.nodes.last_mut())
 }
 
-pub(super) fn read_graph_outputs(element: XmlNode) -> HashMap<String, (String, u32, u32)> {
+/// Join the graph output declaration to its export settings by UID.
+pub(super) fn read_graph_outputs(element: XmlNode, dependencies: &HashMap<String, String>) -> HashMap<String, OutputBridge> {
+    // User data, export format and mipmaps live with the output's root entry, matched by the output's uid
+    let entries: HashMap<&str, XmlNode> = child_element(element, "root")
+        .and_then(|root| child_element(root, "rootOutputs"))
+        .into_iter()
+        .flat_map(|outputs| children_named(outputs, "rootOutput"))
+        .filter_map(|entry| Some((child_value(entry, "output")?, entry)))
+        .collect();
     let mut outputs = HashMap::new();
     for output in child_element(element, "graphOutputs").into_iter().flat_map(|o| children_named(o, "graphoutput")) {
         let identifier = child_value(output, "identifier").unwrap_or("output").to_string();
-        let usage = component_usage::read(output);
+        let metadata = port_metadata::read(output, dependencies);
         let channels = child_value(output, "channels").and_then(|value| value.parse().ok()).unwrap_or(1);
-        outputs.insert(child_value(output, "uid").unwrap_or("").to_string(), (identifier, usage, channels));
+        let uid = child_value(output, "uid").unwrap_or("");
+        let description = child_element(output, "attributes").and_then(|attributes| child_value(attributes, "description")).unwrap_or("");
+        let group = child_value(output, "group").unwrap_or("");
+        let entry = entries.get(uid);
+        let user_data = entry.and_then(|entry| child_value(*entry, "usertag")).unwrap_or("");
+        let number = |name| entry.and_then(|entry| child_value(*entry, name)).and_then(|value| value.parse::<u32>().ok()).unwrap_or(0);
+        let format_code = number("format");
+        let format = materialcraft_nodes::atomic::EXPORT_FORMAT_CODES.iter().position(|code| *code == format_code).unwrap_or(0) as u32;
+        let mipmaps = number("mipmaps").min(15);
+        let label = child_element(output, "attributes").and_then(|attributes| child_value(attributes, "label")).unwrap_or("");
+        let texts = [label, description, group, user_data].map(str::to_owned);
+        outputs.insert(uid.to_string(), OutputBridge { identifier, metadata: metadata.into(), channels, texts, format, mipmaps });
     }
 
     outputs
+}
+
+/// Read both bare identifiers and the expression spelling emitted by older MaterialCraft saves.
+fn graph_type(value: &str) -> &str {
+    value.strip_prefix("string(\"").and_then(|inner| inner.strip_suffix("\")")).unwrap_or(value)
+}
+
+/// An image input's label, description, group and user data (`usertags`).
+fn input_texts(input: XmlNode) -> [String; 4] {
+    let attribute = |name| child_element(input, "attributes").and_then(|attributes| child_value(attributes, name)).unwrap_or("").to_string();
+    [attribute("label"), attribute("description"), child_value(input, "group").unwrap_or("").to_string(), attribute("usertags")]
 }

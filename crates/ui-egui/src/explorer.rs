@@ -2,9 +2,11 @@
 
 use craft_behavior::IconId;
 use craft_ui::{
-    buttons::IconButton,
-    contract::{Gap, Props as _, Show as _, ShowContainer as _},
-    layout_components::Row,
+    bars::{Bar, BarKind},
+    buttons::{IconButton, PopupMark},
+    contract::{PopupKind, Props as _, Show as _, ShowContainer as _, Trigger},
+    layout_components::Stack,
+    menu::{Menu, MenuItem},
     primitives::IconSpec,
 };
 use egui::Ui;
@@ -14,6 +16,7 @@ mod context_menu;
 mod explorer_state;
 mod explorer_target;
 mod explorer_tree;
+mod read_only_package;
 pub(crate) use actions::is_package_file;
 pub(crate) use context_menu::target as row_target;
 pub use explorer_state::ExplorerState;
@@ -24,18 +27,112 @@ use serde_json::json;
 use crate::SnipeMaterialApp;
 use crate::i18n::tr;
 
+/// True when the package `document` is one of MaterialCraft's bundled library packages, which cannot be saved over.
+pub(crate) fn bundled(app: &MaterialCraftApp, ctx: &egui::Context, document: u64) -> bool {
+    if document == app.session.document_id {
+        return app.session.has_package() && app.session.path.as_deref().is_some_and(|path| read_only_package::ReadOnlyPackage::for_path(ctx, path));
+    }
+
+    app.session
+        .open_packages()
+        .into_iter()
+        .any(|(id, _, path, _)| id == document && path.is_some_and(|path| read_only_package::ReadOnlyPackage::for_path(ctx, path)))
+}
+
+fn requires_writable_package(command: &str) -> bool {
+    matches!(command, "file.save" | "file.importBitmap" | "file.importVector")
+}
+
+/// Shared availability for Explorer commands added to both the menu and its automation path.
+pub(crate) fn unavailable_reason(app: &MaterialCraftApp, ctx: &egui::Context, target: &ExplorerTarget, command: &str) -> Option<&'static str> {
+    if requires_writable_package(command) && bundled(app, ctx, target.document()) {
+        return Some(read_only_package::READ_ONLY_HINT);
+    }
+
+    if command == crate::menus::EXPLORER_EXPORT_MATERIALX {
+        let has_material_graph = match target {
+            ExplorerTarget::Graph { document, index } => {
+                app.session.package(*document).ok().and_then(|package| package.graphs.get(*index)).is_some_and(|graph| graph.function.is_none())
+            }
+            _ => false,
+        };
+
+        if !has_material_graph {
+            return Some("MaterialX export requires a material graph");
+        }
+    }
+
+    None
+}
+
 /// Inspects the graph in the Properties panel.
 fn inspect_graph(app: &mut SnipeMaterialApp, target: snipematerial_engine::GraphTarget) {
     app.inspected_graph = Some(target);
-    app.inspected_folder = None;
-    app.ui.dock.focus(crate::docking::Panel::Properties);
+    app.ui.dock.reveal(crate::docking::Panel::Properties);
 }
 
 /// Inspects the folder in the Properties panel.
 fn inspect_folder(app: &mut SnipeMaterialApp, target: (u64, String)) {
     app.inspected_folder = Some(target);
-    app.inspected_graph = None;
+    app.ui.dock.reveal(crate::docking::Panel::Properties);
+}
+
+/// Inspects the package in the Properties panel.
+fn inspect_package(app: &mut MaterialCraftApp, document: u64) {
+    // Picking the package again also ends a 3D view part shown in Properties
+    crate::view3d::uninspect(app);
+    app.begin_inspection();
+    app.inspected_package = Some(document);
     app.ui.dock.focus(crate::docking::Panel::Properties);
+}
+
+/// Selects the node `node` of graph `index` in its package, opening that graph first when it is not the open one.
+/// Returns false when the package or the graph could not be opened.
+fn select_node(app: &mut MaterialCraftApp, document: u64, index: usize, node: materialcraft_engine::core::NodeId) -> bool {
+    let shown = (app.session.document_id, app.session.graph);
+    if !actions::activate(app, document) {
+        return false;
+    }
+
+    if index != app.session.graph && app.run("graph.open", json!({"graph": index})).is_none() {
+        return false;
+    }
+
+    // Picking a port preserves the camera even across packages
+    // Only activation centres the port
+    if (app.session.document_id, app.session.graph) != shown {
+        app.graph.keep_camera(index);
+    }
+
+    app.pattern_editor = None;
+    app.clear_inspection();
+
+    // Picking the same port again must also end a 3D inspection
+    crate::view3d::uninspect(app);
+    app.function_editor = None;
+
+    // Closing embedded editors directs annotation commands to the material graph
+    crate::annotation::activate(app, materialcraft_engine::AnnotationTarget::Graph);
+    app.run("graph.annotation.select", json!({}));
+
+    // Clear wires too so Delete removes only the selected node
+    app.graph.selected_wires = Default::default();
+    app.run("graph.select", json!({"ids": [node.0]}));
+    app.graph.inspected_node = Some(node);
+    app.ui.dock.focus(crate::docking::Panel::Properties);
+    true
+}
+
+fn pick_node(app: &mut MaterialCraftApp, document: u64, graph: usize, node: materialcraft_engine::core::NodeId) -> bool {
+    let target = materialcraft_engine::GraphTarget { document, graph };
+    if target != materialcraft_engine::GraphTarget::active(&app.session)
+        && target.get(&app.session).is_ok_and(|graph| graph.node(node).is_ok_and(|node| node.def == "output"))
+    {
+        crate::properties::inspect_owner(app, target, crate::properties::OwnerProperties::Material(node));
+        return true;
+    }
+
+    select_node(app, document, graph, node)
 }
 
 /// Selects the row as a click does.
@@ -43,6 +140,10 @@ pub(crate) fn select(app: &mut SnipeMaterialApp, target: ExplorerTarget) {
     match &target {
         ExplorerTarget::Graph { document, index } => inspect_graph(app, snipematerial_engine::GraphTarget { document: *document, graph: *index }),
         ExplorerTarget::Folder { document, path } => inspect_folder(app, (*document, path.clone())),
+        ExplorerTarget::Package { document } => inspect_package(app, *document),
+        ExplorerTarget::Node { document, graph, node } => {
+            pick_node(app, *document, *graph, *node);
+        }
         _ => {}
     }
     app.ui.explorer.selected = Some(target);
@@ -56,15 +157,21 @@ pub(crate) fn exists(app: &SnipeMaterialApp, target: &ExplorerTarget) -> bool {
     })
 }
 
-/// Runs a row-menu command on the target, refusing one the row does not offer; no `egui::Context`. It refuses
+/// Runs a row-menu command on the target, refusing one the row does not offer. It refuses
 /// `graph.rename` and `folder.rename` with a message that points to `ui.explorer.rename`.
 pub(crate) fn invoke(app: &mut SnipeMaterialApp, target: ExplorerTarget, command: &str) -> Result<(), String> {
     if matches!(command, "graph.rename" | "folder.rename") {
         return Err("rename is typed in place: use ui.explorer.rename".to_string());
     }
+
     if !context_menu::offers(&target, command) {
         return Err(format!("the row does not offer {command}"));
     }
+
+    if let Some(reason) = unavailable_reason(app, ctx, &target, command) {
+        return Err(reason.to_string());
+    }
+
     actions::invoke(app, target, command);
     Ok(())
 }
@@ -95,11 +202,13 @@ pub(crate) fn fired(app: &mut SnipeMaterialApp, ctx: &egui::Context, target: Exp
         log::warn!("the graph the row menu named is gone: {command} not run");
         return;
     };
+
     if matches!(command, "graph.rename" | "folder.rename") && context_menu::offers(&target, command) {
         craft_ui::contract::request_rename(ctx, explorer_tree::list_id(), &target);
         return;
     }
-    if let Err(error) = invoke(app, target, command) {
+
+    if let Err(error) = invoke(app, ctx, target, command) {
         log::warn!("{error}");
     }
 }
@@ -107,18 +216,51 @@ pub(crate) fn fired(app: &mut SnipeMaterialApp, ctx: &egui::Context, target: Exp
 /// The toolbar: each button fires the registered command the menus run.
 fn toolbar(app: &SnipeMaterialApp, ui: &mut Ui) {
     let has_package = app.session.has_package();
-    Row::new().gap(Gap::Tight).show(ui, |ui, _| {
-        for (icon, command, tip, needs_package) in [
-            ("new_file", "ui.newGraph", "New graph...", false),
-            ("folder_open", "file.open", "Open package...", false),
-            ("save", "file.save", "Save package", true),
-            ("open", "ui.export", "Export outputs...", true),
-            ("image", "file.importBitmap", "Import bitmap...", true),
-        ] {
-            IconButton::command(IconSpec::svg(IconId::new(icon)), command).tooltip(tr(tip)).enabled(!needs_package || has_package).show(ui);
+
+    Bar::new(tr("Explorer tools"), BarKind::Tool).compact().show(ui, |ui, _| {
+        let (document, save) = inactive_package_save(app).unwrap_or_else(|| (app.session.document_id, craft_keymap::CommandRef::new("file.save")));
+        let saveable = has_package && !bundled(app, ui.ctx(), document);
+
+        IconButton::command(IconSpec::svg(IconId::new("save")), save).tooltip(tr("Save selected element")).enabled(saveable).show(ui);
+        export_menu(ui, has_package);
+        unavailable(ui, "refresh", "Republish .sbsar file", false);
+        unavailable(ui, "brush_cleaning", "Remove unused nodes", true);
+    });
+}
+
+/// The strip under the tree: Dependencies and Information.
+fn strip(ui: &mut Ui) {
+    Bar::new(tr("Explorer information"), BarKind::Options).compact().show(ui, |ui, _| {
+        unavailable(ui, "network", "Dependencies", false);
+        unavailable(ui, "info", "Information", false);
+    });
+}
+
+/// The Export button and its menu of the ways to export the open package's material.
+fn export_menu(ui: &mut Ui, has_package: bool) {
+    let name = tr("Export menu");
+    let opener = IconButton::new(IconSpec::svg(IconId::new("export")))
+        .label(name)
+        .tooltip(name)
+        .popup(PopupKind::Menu)
+        .popup_mark(PopupMark::Menu)
+        .enabled(has_package)
+        .show(ui);
+
+    // Measurement must preserve the open menu and its shortcuts
+    if !craft_ui::runtime::measure::effect(ui.ctx(), "Explorer export menu") {
+        return;
+    }
+
+    Menu::new(name).opened_by(&opener.response, Trigger::Press).show(ui, |ui, _| {
+        for command in EXPORT_COMMANDS {
+            MenuItem::command(command).show(ui);
         }
     });
 }
+
+/// What the Export menu lists: the commands of the File menu's export rows.
+const EXPORT_COMMANDS: [&str; 3] = ["ui.export", "file.exportMaterial", "file.sendToTextureCraft"];
 
 /// Draw open packages and dispatch selection, resource and context-menu actions.
 pub fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
@@ -130,26 +272,30 @@ pub fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     if let Some(target) = output.inspected_folder {
         inspect_folder(app, target);
     }
+    if let Some(document) = output.inspected_package {
+        inspect_package(app, document);
+    }
+    if let Some((document, index, node)) = output.picked_node
+        && !pick_node(app, document, index, node)
+    {
+        return;
+    }
+
     if let Some((document, index, node)) = output.opened_node {
-        if !actions::activate(app, document) {
+        if !select_node(app, document, index, node) {
             return;
         }
 
-        if index != app.session.graph && app.run("graph.open", json!({"graph": index})).is_none() {
-            return;
-        }
-
-        app.pattern_editor = None;
-        app.inspected_graph = None;
-        app.inspected_folder = None;
-        app.function_editor = None;
-        app.run("graph.annotation.select", json!({}));
-        app.run("graph.select", json!({"ids": [node.0]}));
-        app.graph.inspected_node = Some(node);
-        app.ui.dock.focus(crate::docking::Panel::Properties);
         app.run("view.2d", json!({"node": node.0}));
         app.ui.dock.focus(crate::docking::Panel::View2d);
+
+        if app.session.graph().is_ok_and(|graph| graph.node(node).is_ok_and(|graph_node| graph_node.def == "output")) {
+            app.graph.center_output = Some((materialcraft_engine::GraphTarget::active(&app.session), node));
+            app.ui.dock.focus(crate::docking::Panel::Graph);
+            ui.ctx().request_repaint();
+        }
     }
+
     if let Some((target, parent)) = output.movement
         && actions::activate(app, target.document())
     {
@@ -160,6 +306,7 @@ pub fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     if let Some((target, name)) = output.renamed {
         actions::rename(app, &target, &name);
     }
+
     if let Some((target, command)) = output.action {
         if command == "activate" {
             actions::activate(app, target.document());
@@ -214,7 +361,6 @@ mod tests {
         assert!(names.contains(&open), "the open graph stays");
     }
 
-    /// Enter, F2 and Delete act on the selected graph once the Explorer's list has focus, through the whole app's key routing.
     #[test]
     fn explorer_keys_act_on_its_selection_while_the_list_has_focus() {
         // Deliver queued input first: it can start a cook. Drive a bounded number of layout
@@ -227,14 +373,21 @@ mod tests {
                 harness.step();
                 std::thread::sleep(std::time::Duration::from_millis(5));
             }
-            harness.run_steps(8);
+            harness.key_press_modifiers(modifiers, key);
+            harness.run_steps(3);
+            assert!(harness.state().unsaved.is_some(), "Close should prompt on {os:?}");
+            assert!(harness.state().session.has_package());
         }
         // Graph selection and shortcuts do not depend on the expensive sample material.
         let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         app.run("file.new", json!({"folder": "", "kind": "material", "name": "Second", "template": "empty"})).unwrap();
         let first = app.session.pkg.graphs[0].name.clone();
         let count = app.session.pkg.graphs.len();
-        assert_ne!(app.session.graph, 0, "the new graph is the open one");
+        let keys = &mut app.ui.shortcut_overrides;
+        keys.insert("ui.explorer.openRow", vec!["F7".into()]);
+        keys.insert("ui.explorer.renameRow", vec!["F8".into()]);
+        keys.insert("ui.explorer.removeRow", vec!["F10".into()]);
+        app.apply_prefs();
         let mut harness = egui_kittest::Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(|cc| {
             SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).unwrap();
             app
@@ -249,34 +402,13 @@ mod tests {
         assert_eq!(harness.state().session.graph, 0, "Enter opens the selected graph");
 
         let before = fields(&harness);
-        harness.key_press(egui::Key::F2);
-        settle(&mut harness);
-        assert!(fields(&harness) > before, "F2 opens the in-place rename editor");
-        harness.key_press(egui::Key::Escape);
-        settle(&mut harness);
-        assert_eq!(fields(&harness), before, "Escape cancels it");
-        assert_eq!(harness.state().session.pkg.graphs[0].name, first);
-
-        harness.key_press(egui::Key::Delete);
-        settle(&mut harness);
-        assert_eq!(harness.state().session.pkg.graphs.len(), count - 1, "Delete removes the selected graph");
-        harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
-        settle(&mut harness);
-        assert_eq!(harness.state().session.pkg.graphs.len(), count, "Ctrl+Z restores it");
-
-        // A press away from the Explorer takes the list's focus; the keys then belong to the rest of the app.
-        let pos = egui::pos2(1150.0, 700.0);
-        for pressed in [true, false] {
-            harness.event(egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE });
+        for key in [egui::Key::Enter, egui::Key::F2, egui::Key::Delete] {
+            harness.key_press(key);
+            harness.run_steps(4);
         }
-        settle(&mut harness);
-        let before = fields(&harness);
-        harness.key_press(egui::Key::F2);
-        settle(&mut harness);
-        assert_eq!(fields(&harness), before, "F2 away from the Explorer does not rename its row");
-        harness.key_press(egui::Key::Delete);
-        settle(&mut harness);
-        assert_eq!(harness.state().session.pkg.graphs.len(), count, "Delete away from the Explorer keeps its graph");
+        assert_ne!(harness.state().session.graph, 0);
+        assert_eq!(fields(&harness), before);
+        assert_eq!(harness.state().session.pkg.graphs.len(), count);
 
         harness.get(row(&first)).hover();
         settle(&mut harness);

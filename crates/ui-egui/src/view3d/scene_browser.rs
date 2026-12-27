@@ -1,39 +1,25 @@
-//! The scene browser beside the 3D view: what the scene holds. A click on the mesh selects it, a
-//! click on anything else shows it in the Properties panel
+//! The scene hierarchy beside the 3D viewport.
+use std::collections::BTreeSet;
 
-use craft_behavior::{DisplayOrder, IconId, ItemSource, Selection};
-use craft_ui::contract::{ActivateOn, Bind, CollectionEvent, RowHeight, SelectMode, Show as _, ShowCollection as _, ShowContainer as _};
-use craft_ui::display::Text;
-use craft_ui::layout_components::Stack;
+use craft_behavior::{DisplayOrder, IconId, Selection, SelectionChange};
+use craft_ui::contract::{ActivateOn, Bind, CollectionEvent, RowHeight, SelectMode, ShowCollection as _};
 use craft_ui::list::{List, ListRow};
-use craft_ui::style::TypeRole;
 use egui::Ui;
 
 use super::Subject;
 use crate::SnipeMaterialApp;
 use crate::i18n::tr;
 
-/// The number of rows of the scene: the mesh, the material, three lights, the camera and the environment.
-const ROWS: usize = 7;
-
-/// The scene's rows, keyed by position.
-struct Rows;
-
-impl DisplayOrder<usize> for Rows {
-    fn len(&self) -> usize {
-        ROWS
-    }
-
-    fn key(&self, at: usize) -> usize {
-        at
-    }
-
-    fn index_of(&self, key: &usize) -> Option<usize> {
-        (*key < ROWS).then_some(*key)
-    }
+pub(super) struct SceneBrowser {
+    pub(super) selected: Option<SceneItem>,
+    pub(super) open: BTreeSet<SceneItem>,
 }
 
-impl ItemSource<usize> for Rows {}
+impl Default for SceneBrowser {
+    fn default() -> Self {
+        Self { selected: None, open: BTreeSet::from([SceneItem::Root]) }
+    }
+}
 
 pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let inspected = super::inspected(app);
@@ -71,11 +57,36 @@ pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
             }
         }
     });
-
-    for key in activated {
-        match rows[key].2 {
-            None => app.view3d.selected = !app.view3d.selected,
-            Some(subject) => super::inspect(app, subject),
+    for event in out.events {
+        match event {
+            CollectionEvent::Selection { change: SelectionChange::Set(keys), .. } => {
+                app.view3d.browser.selected = keys.last().copied();
+            }
+            CollectionEvent::Open(change) => {
+                if change.open {
+                    app.view3d.browser.open.insert(change.key);
+                } else {
+                    app.view3d.browser.open.remove(&change.key);
+                }
+            }
+            CollectionEvent::Activate(key) => {
+                app.view3d.browser.selected = Some(key);
+                match key {
+                    SceneItem::Camera => super::inspect(app, Subject::Camera),
+                    SceneItem::Environment => super::inspect(app, Subject::Environment),
+                    SceneItem::Light(_) => super::inspect(app, Subject::Lights),
+                    SceneItem::Mesh => {
+                        super::navigation::select_mesh(app);
+                        super::inspect(app, Subject::Mesh);
+                    }
+                    SceneItem::Material(index) | SceneItem::Input(index, _) => {
+                        app.view3d.material_index = index;
+                        super::inspect(app, Subject::Material);
+                    }
+                    SceneItem::Root | SceneItem::Object | SceneItem::Materials => {}
+                }
+            }
+            _ => {}
         }
     }
 }

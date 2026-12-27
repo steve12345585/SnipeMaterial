@@ -1,6 +1,9 @@
 use snipematerial_engine::core::NodeId;
 
+#[derive(Clone)]
 pub(crate) struct GraphParent {
+    /// The instance in this editor through which the child graph was opened.
+    pub instance: NodeId,
     pub document: u64,
     pub graph: usize,
     pub selection: Vec<NodeId>,
@@ -12,6 +15,7 @@ pub(crate) struct GraphParent {
 impl GraphParent {
     pub(super) fn capture(app: &mut crate::SnipeMaterialApp) -> Self {
         Self {
+            instance,
             document: app.session.document_id,
             graph: app.session.graph,
             selection: app.session.selection.clone(),

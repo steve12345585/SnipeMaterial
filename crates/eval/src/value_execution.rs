@@ -7,8 +7,7 @@ pub(crate) fn evaluate_value(
     variables: &dyn snipematerial_nodes::GraphVariables,
     seed: u32,
     size: [u32; 2],
-    images: &[Option<Image>],
-    image_formats: &[OutputFormat],
+    sample: impl Fn(&[u8], usize, [f32; 2], bool, bool) -> Result<Option<([f32; 4], Kind)>, String>,
     tile: bool,
 ) -> Result<Value, String> {
     use snipematerial_nodes::function::{EvaluationContext, EvaluationState, FunctionScope, compile_with_literal_inputs};
@@ -19,16 +18,18 @@ pub(crate) fn evaluate_value(
 
     let program = compile_with_literal_inputs(graph, seed, variables.literal_inputs())?;
     let context = EvaluationContext {
-        image_formats,
+        image_formats: &[],
         scope: FunctionScope::ValueProcessor,
         position: [0.0; 2],
         size: size.map(|side| side as f32),
-        images,
+        images: &[],
         tile,
         variables: variables.graph_values(),
     };
 
-    let value = program.evaluate(&context, &mut EvaluationState::default())?;
+    let reads = program.image_read_counts().unwrap_or([0; materialcraft_nodes::MAX_IMAGE_INPUTS]);
+    let sample = |index, uv, bilinear, repeat| sample(&reads, index, uv, bilinear, repeat);
+    let value = program.evaluate_with_image_sampler(&context, &mut EvaluationState::default(), Some(&sample))?;
     Ok(match value {
         Value::Int(v) => Value::Int(stored_integer(v)),
         Value::Int2(v) => Value::Int2(v.map(stored_integer)),

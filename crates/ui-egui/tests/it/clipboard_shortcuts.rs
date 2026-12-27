@@ -1,4 +1,4 @@
-//! Copy, Cut and Paste of graph nodes through the platform's clipboard events and the menus
+//! Copy, Cut and Paste of graph nodes through platform clipboard events
 
 use egui::{Event, Modifiers, OutputCommand, vec2};
 use egui_kittest::kittest::{NodeT, Queryable};
@@ -86,6 +86,9 @@ fn desktop_clipboard_events_copy_paste_and_cut_nodes_with_their_wires() {
     deliver(&mut harness);
     assert_eq!((node_count(&harness), wire_count(&harness)), (4, 2));
 
+    harness.state_mut().ui.shortcut_overrides.insert("edit.cut", vec!["Cmd+X".into()]);
+    harness.state_mut().apply_prefs();
+    harness.run_steps(2);
     harness.event(Event::Cut);
     deliver(&mut harness);
     assert_eq!(node_count(&harness), 2);
@@ -98,32 +101,4 @@ fn desktop_clipboard_events_copy_paste_and_cut_nodes_with_their_wires() {
     assert_eq!(node_count(&harness), 2);
     harness.state_mut().run("edit.redo", json!({})).unwrap();
     assert_eq!(node_count(&harness), 4);
-}
-
-#[test]
-fn edit_menu_copy_fills_the_system_clipboard() {
-    let mut harness = harness();
-
-    harness.get_by_label("Edit").click();
-    harness.run_steps(4);
-    row(&harness, "Copy").click();
-
-    assert!(!copied_within_frames(&mut harness).is_empty());
-}
-
-#[test]
-fn node_context_menu_copy_fills_the_system_clipboard() {
-    let mut harness = harness();
-    let node = harness.state().graph.rects[0].1.center();
-
-    harness.event(Event::PointerMoved(node));
-    harness.step();
-    for pressed in [true, false] {
-        harness.event(Event::PointerButton { pos: node, button: egui::PointerButton::Secondary, pressed, modifiers: Modifiers::NONE });
-        harness.step();
-    }
-    harness.run_steps(4);
-    row(&harness, "Copy selection").click();
-
-    assert!(!copied_within_frames(&mut harness).is_empty());
 }

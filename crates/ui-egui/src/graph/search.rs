@@ -1,5 +1,5 @@
 use super::{
-    NodeSearch,
+    NodeBadge, NodePalette, NodeSearch, NodeType,
     editor_target::EditorTarget,
     node_search::{SearchCandidate, SearchPick, SearchWire},
 };
@@ -37,7 +37,13 @@ pub(crate) fn open(app: &mut SnipeMaterialApp, editor: EditorTarget, at: Pos2, w
     if app.graph.search.as_ref().is_some_and(|search| search.editor == editor) {
         return;
     }
-    app.graph.search = Some(NodeSearch { at, text: String::new(), wire, editor, function: None });
+
+    let graphs = match (editor, &wire) {
+        (EditorTarget::Material, Some(wire)) => graph_candidates(app, wire),
+        _ => Vec::new(),
+    };
+    let graph_revision = (app.session.revision(), app.session.library_generation());
+    app.graph.search = Some(NodeSearch { at, text: String::new(), wire, editor, function: None, graphs, graph_revision });
 }
 
 /// Returns candidates whose label, id, and group contain every query word: the material graph's for `function` `None`,
@@ -64,6 +70,13 @@ pub(crate) fn candidates(app: &SnipeMaterialApp, function: Option<&FunctionEdito
                     SearchPick::Function(_) => true,
                 });
             }
+            if let Some(search) = &app.graph.search {
+                for (search_text, candidate) in &search.graphs {
+                    if words.iter().all(|word| search_text.contains(word)) {
+                        all.push((candidate.label.clone(), candidate.clone()));
+                    }
+                }
+            }
         }
         Some(editor) => {
             let Some(target) = editor.command_target() else { return Vec::new() };
@@ -85,14 +98,15 @@ pub(crate) fn candidates(app: &SnipeMaterialApp, function: Option<&FunctionEdito
             }
             let mut seen = BTreeSet::new();
             for (id, candidate) in entries {
-                let hay = format!("{} {} {}", candidate.label.to_lowercase(), id.to_lowercase(), candidate.group.to_lowercase());
-                if !words.iter().all(|word| hay.contains(word)) {
+                let search_text = format!("{} {} {}", candidate.label.to_lowercase(), id.to_lowercase(), candidate.group.to_lowercase());
+                if !words.iter().all(|word| search_text.contains(word)) {
                     continue;
                 }
+
                 let source = match &candidate.pick {
                     SearchPick::Function(FunctionLibraryDrag::Operation(operation)) => (operation.clone(), String::new()),
                     SearchPick::Function(FunctionLibraryDrag::Instance { package, graph }) => (package.clone(), graph.clone()),
-                    SearchPick::Definition(_) => continue,
+                    SearchPick::Definition(_) | SearchPick::Graph { .. } => continue,
                 };
                 if seen.insert(source) {
                     all.push((candidate.label.clone(), candidate));
@@ -100,10 +114,77 @@ pub(crate) fn candidates(app: &SnipeMaterialApp, function: Option<&FunctionEdito
             }
         }
     }
+
     if let Some(first) = words.first() {
         all.sort_by_key(|(label, _)| !label.to_lowercase().starts_with(first));
     }
+
     all.into_iter().map(|(_, candidate)| candidate).collect()
+}
+
+/// Match image and value ports as graph.connect does. Dots and output nodes also accept values.
+fn graph_candidates(app: &MaterialCraftApp, wire: &SearchWire) -> Vec<(String, SearchCandidate)> {
+    let Ok(current) = app.session.graph() else { return Vec::new() };
+    let (value_type, accepts_any) = match wire {
+        SearchWire::From((node, port)) => {
+            let Ok(kind) = nodes::output_port_value_type(current, *node, port) else { return Vec::new() };
+            (kind, false)
+        }
+        SearchWire::To((node, port)) => {
+            let Ok(target) = current.node(*node) else { return Vec::new() };
+            let (inputs, _) = eval::ports(&app.session.pkg, current, target);
+            let Some(input) = inputs.iter().find(|input| &input.id == port) else { return Vec::new() };
+
+            (input.value_type, input.value_type.is_none() && matches!(target.def.as_str(), "dot" | "output"))
+        }
+    };
+
+    let mut found = Vec::new();
+    let mut add = |package: Option<&str>, source: &Package, graph: &Graph, label: &str, group: &str| {
+        let (inputs, outputs) = nodes::graph_interface::graph_ports(graph);
+        if outputs.is_empty() {
+            return;
+        }
+
+        let ports = match wire {
+            SearchWire::From(_) => inputs,
+            SearchWire::To(_) => outputs,
+        };
+        let Some(port) = ports.into_iter().find(|port| accepts_any || ValueType::from_code(port.type_code) == value_type) else { return };
+
+        let path = package.or(app.session.path.as_deref());
+        if !app.session.graph_instance_would_cycle(source, path, graph).is_ok_and(|cycle| !cycle) {
+            return;
+        }
+
+        let graph = graph.sbs_path();
+        let search_text = format!("{} {} {}", label.to_lowercase(), graph.to_lowercase(), group.to_lowercase());
+        let group = tr(group.rsplit('/').next().unwrap_or(group)).to_string();
+        let pick = SearchPick::Graph { package: package.map(str::to_string), graph, port: port.identifier };
+        found.push((search_text, SearchCandidate { label: label.to_string(), group, pick }));
+    };
+
+    // The same graph may sit in two library categories
+    let mut seen = BTreeSet::new();
+    let entries = app.session.library_entries();
+    for entry in entries.iter() {
+        if let LibraryItem::Instance { package, graph } = &entry.item
+            && entry.missing.is_none()
+            && seen.insert((package, graph))
+            && let Some(source) = app.session.pkg.dependencies.get(package)
+            && let Some((_, graph)) = source.graph_by_name(graph)
+        {
+            add(Some(package), source, graph, &entry.label, &entry.category);
+        }
+    }
+
+    for (index, graph) in app.session.pkg.graphs.iter().enumerate() {
+        if index != app.session.graph && graph.function.is_none() {
+            add(None, &app.session.pkg, graph, graph.display_name(), "Current package");
+        }
+    }
+
+    found
 }
 
 /// Reports the current search state to the inspection interface.
@@ -131,6 +212,7 @@ pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, mut editor: SearchEd
         SearchEditor::Material => (EditorTarget::Material, app.ui.graph_camera.view(app.graph.view)),
         SearchEditor::Function(editor) => (EditorTarget::Function, editor.view),
     };
+
     if let SearchEditor::Function(editor) = &editor
         && let Some(search) = app.graph.search.as_mut()
         && search.editor == EditorTarget::Function
@@ -140,9 +222,18 @@ pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, mut editor: SearchEd
             app.graph.search = None;
             return;
         }
+
         search.function = Some(function);
     }
+
     let Some(search) = app.graph.search.as_ref().filter(|search| search.editor == target) else { return };
+
+    // An edit or library reload can invalidate both the dragged pin and the matching ports
+    if target == EditorTarget::Material && search.wire.is_some() && search.graph_revision != (app.session.revision(), app.session.library_generation()) {
+        app.graph.search = None;
+        return;
+    }
+
     let at = view.to_screen(Point::new(f64::from(search.at.x), f64::from(search.at.y)));
     let mut open = true;
     let mut text = search.text.clone();
@@ -155,6 +246,7 @@ pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, mut editor: SearchEd
         SearchEditor::Material => None,
         SearchEditor::Function(editor) => Some(&**editor),
     };
+
     let result = Popover::new("Node search", Bind::bound(&mut open)).at_point(at).initial_focus(Initial::FirstField).show(ui, |ui, _| {
         TextField::search("Search nodes...", Bind::bound(&mut text)).drives(egui::Id::unique("snipematerial-node-search-list")).show(ui);
         let rows = candidates(app, function, &text);
@@ -169,10 +261,28 @@ pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, mut editor: SearchEd
             .activate(ActivateOn::Click)
             .lead_on_open(LeadOnOpen::First)
             .empty("No matching node")
-            .max_rows(12)
+            .max_rows(MAX_VISIBLE_ROWS)
             .rows_stamp(stamp);
-        let mut item =
-            |index: &usize, _cx: &mut craft_ui::contract::ItemCx<'_, '_, usize>| ListRow::new(rows[*index].label.clone()).trailing(rows[*index].group.clone());
+        let env = craft_ui::runtime::env::Env::of(ui);
+        let cx = craft_ui::style::StyleCx::of_env(ui.ctx(), &env);
+        let palette = NodePalette::from_style(&cx);
+        let badges: Vec<_> = rows
+            .iter()
+            .map(|row| {
+                let kind = match &row.pick {
+                    SearchPick::Definition(def) => NodeType::Material(def),
+                    SearchPick::Graph { .. } => NodeType::Material("graph_instance"),
+                    SearchPick::Function(FunctionLibraryDrag::Operation(op)) => NodeType::Function(op),
+                    SearchPick::Function(FunctionLibraryDrag::Instance { .. }) => NodeType::Function("instance"),
+                };
+                NodeBadge::new(kind, &palette, &cx)
+            })
+            .collect();
+        let mut item = |index: &usize, _cx: &mut craft_ui::contract::ItemCx<'_, '_, usize>| {
+            let row = &rows[*index];
+            ListRow::new(row.label.clone()).icon(badges[*index].icon()).trailing(row.group.clone())
+        };
+
         let response = list.show_items(ui, &SearchRows(&rows), &mut item);
         for event in response.events {
             if let CollectionEvent::Activate(index) = event {
@@ -183,6 +293,7 @@ pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, mut editor: SearchEd
     if let Some(search) = app.graph.search.as_mut() {
         search.text = text;
     }
+
     if let Some(pick) = picked {
         if let Some(search) = app.graph.search.take() {
             pick_candidate(app, &mut editor, &search, pick);
@@ -213,7 +324,7 @@ impl craft_behavior::ItemSource<usize> for SearchRows<'_> {}
 fn pick_candidate(app: &mut SnipeMaterialApp, editor: &mut SearchEditor<'_>, search: &NodeSearch, pick: SearchPick) {
     match (editor, pick) {
         (SearchEditor::Material, SearchPick::Definition(def)) => {
-            let mut params = json!({"def": def, "at": [search.at.x, search.at.y - 20.0]});
+            let mut params = json!({"def": def, "at": [search.at.x, search.at.y - NODE_TOP_OFFSET]});
             if let Some(SearchWire::From((node, port))) = &search.wire {
                 params["connectFrom"] = json!({"node": node.0, "port": port});
             }
@@ -224,9 +335,24 @@ fn pick_candidate(app: &mut SnipeMaterialApp, editor: &mut SearchEditor<'_>, sea
                 app.run("graph.connect", json!({"from": id, "fromPort": output, "to": to.0, "toPort": port}));
             }
         }
+        (SearchEditor::Material, SearchPick::Graph { package, graph, port }) => {
+            let Some(wire) = &search.wire else { return };
+            let mut params = json!({"graph": graph, "at": [search.at.x, search.at.y - NODE_TOP_OFFSET]});
+            match package {
+                Some(package) => params["package"] = json!(package),
+                None => params["document"] = json!(app.session.document_id),
+            }
+
+            match wire {
+                SearchWire::From((from, output)) => params["connectFrom"] = json!({"node": from.0, "port": output, "instancePort": port}),
+                SearchWire::To((to, input)) => params["connectTo"] = json!({"node": to.0, "port": input, "instancePort": port}),
+            }
+
+            app.run("graph.instance.add", params);
+        }
         (SearchEditor::Function(editor), SearchPick::Function(entry)) => {
             let before = editor.selection.clone();
-            let at = [search.at.x - crate::graph::NODE_W * 0.5, search.at.y - 20.0];
+            let at = [search.at.x - crate::graph::NODE_W * 0.5, search.at.y - NODE_TOP_OFFSET];
             crate::function::library::insert(app, editor, &entry, at);
             let Some(&id) = editor.selection.first().filter(|_| editor.selection != before && editor.selection.len() == 1) else { return };
             match &search.wire {

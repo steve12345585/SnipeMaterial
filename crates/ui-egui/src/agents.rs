@@ -282,9 +282,8 @@ impl Agents {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use craft_control::agents::{CONNECTION_FILE, TOKEN_FILE, read_connection};
+    use craft_control::agents::{CONNECTION_FILE, read_connection};
     use std::path::Path;
-    use std::time::{Duration, Instant};
 
     fn agents(dir: &Path, switch: AgentSwitch) -> Agents {
         agents_with(dir, switch, AgentPrefs::default())

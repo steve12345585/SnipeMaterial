@@ -6,16 +6,16 @@ for this inventory.
 
 ## Scope and method
 
-- Scanned all **549 `.sbs` packages** under [`assets/sbs`](../assets/sbs), including nested package folders.
+- Scanned all **549 `.mcraft` archives** under [`assets/sbs`](../assets/sbs), including nested package folders.
 - Examined **1,025 processing graphs** (`<graph>` elements). The **954 reusable function definitions** (`<function>` elements) are outside this processing-node inventory.
 - A root has **zero `<compInstance>` elements** in its graph body. Instances of graphs in the same package and in other packages both disqualify a graph, including disconnected instances.
 - Native primitives, embedded Pixel Processor functions, FX-Maps, reusable math function calls, exposed parameters, and resource references do not disqualify a graph.
 - Package-level dependency declarations alone do not disqualify a graph: another graph or a math function in that package may need them.
 - Included hidden helpers, nested graphs, templates, and work-in-progress graphs. Visibility and category do not affect the criterion.
 - Input pins are reported for context: image inputs (type `1` or `2`) and value inputs with `isConnectable=1`. Ordinary exposed parameters are not input pins.
-- Paths retain package folders and exact graph identifiers; each link opens the containing SBS package. Paths are relative to `assets/sbs/`.
+- Paths retain package folders and exact graph identifiers; labels use the `.sbs` alias and each link opens the containing `.mcraft` archive. Paths are relative to `assets/sbs/`.
 
-The inventory describes the structure of the repository's SBS files. A listed root can still
+The inventory describes the structure of the SBS documents in the repository's archives. A listed root can still
 need an external bitmap or fail to render. The project records the maintainer's authorship
 statement for the graph library and the individual resource licenses in its [asset attribution](../ATTRIBUTION.md).
 Each parity result links to measured outputs for specific cases. The [comparison method](parity-fixes.md#comparison-method-and-provenance)

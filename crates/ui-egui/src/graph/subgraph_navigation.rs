@@ -16,9 +16,15 @@ pub(crate) fn parent(app: &mut SnipeMaterialApp) {
         app.function_editor = None;
     } else if crate::pattern::active(app) {
         app.pattern_editor = None;
-    } else if let Some(parent) = app.graph_parents.pop()
-        && open_document_graph(app, parent.document, parent.graph)
-    {
+    } else if let Some(parent) = app.graph_parents.pop() {
+        // An internal return crosses the same graph.open boundary as opening a different root
+        let header_path = std::mem::take(&mut app.graph.header_path);
+        let opened = open_document_graph(app, parent.document, parent.graph);
+        app.graph.header_path = header_path;
+        if !opened {
+            return;
+        }
+
         app.session.selection = parent
             .selection
             .into_iter()
@@ -38,6 +44,7 @@ pub(crate) fn parent(app: &mut SnipeMaterialApp) {
         app.graph.framed_graph = Some(parent.graph);
         app.ui.frame_all = false;
     }
+
     app.ui.dock.focus(Panel::Graph);
 }
 
@@ -63,10 +70,11 @@ pub(crate) fn open_external_instance(app: &mut SnipeMaterialApp, result: &serde_
     let opened = if let Some(document) = result.get("document").and_then(serde_json::Value::as_u64) {
         open_document_graph(app, document, graph)
     } else if let Some(path) = result.get("path").and_then(serde_json::Value::as_str) {
-        app.run("file.open", json!({"path": path})).is_some() && open_graph(app, graph)
+        super::view_tabs::navigate(app, "file.open", json!({"path": path})).is_some() && open_graph(app, graph)
     } else {
         false
     };
+
     app.graph_parents = parents;
     if opened {
         app.graph_parents.push(parent);
@@ -78,7 +86,8 @@ pub(crate) fn open_external_instance(app: &mut SnipeMaterialApp, result: &serde_
 
 fn open_document_graph(app: &mut SnipeMaterialApp, document: u64, graph: usize) -> bool {
     let parents = std::mem::take(&mut app.graph_parents);
-    let opened = (document == app.session.document_id || app.run("package.activate", json!({"document": document})).is_some()) && open_graph(app, graph);
+    let opened = (document == app.session.document_id || super::view_tabs::navigate(app, "package.activate", json!({"document": document})).is_some())
+        && open_graph(app, graph);
     app.graph_parents = parents;
     opened
 }
@@ -86,7 +95,7 @@ fn open_document_graph(app: &mut SnipeMaterialApp, document: u64, graph: usize) 
 fn open_graph(app: &mut SnipeMaterialApp, index: usize) -> bool {
     let parents = std::mem::take(&mut app.graph_parents);
     let material = app.session.material_preview.clone();
-    let opened = app.run("graph.open", json!({"graph": index})).is_some();
+    let opened = super::view_tabs::navigate(app, "graph.open", json!({"graph": index})).is_some();
     app.graph_parents = parents;
     app.session.material_preview = material;
     opened
