@@ -39,19 +39,19 @@ license = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
 # Standard Base64 output; strict SBS decoding remains app-local
-craft-mime = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49", version = "0.1.0" }
+craft-mime = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", version = "0.1.0" }
 # Read 3D meshes through craft-mesh; keep mesh processing app-local
-craft-mesh = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49", default-features = false, features = ["obj", "gltf"] }
+craft-mesh = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", default-features = false, features = ["obj", "gltf"] }
 # Shared XML escaping and bounded XML parsing; SBS model and serialization policy stay app-local
-craft-xml = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
+craft-xml = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
 # Shared SBS package/schema parsing, sniffing, embedded codec, and envelope writing (steve12345585/snipe-libs#2496)
-craft-sbs = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
+craft-sbs = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
 # Shared bounded ZIP archive reader and deterministic writer (steve12345585/snipe-libs#2411)
-craft-zip = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
+craft-zip = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
 # Bound SVG parsing and drawing through craft-svg
-craft-svg = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49", features = ["tree-render"] }
+craft-svg = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", features = ["tree-render"] }
 # Shared raster image codecs
-craft-image-codecs = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
+craft-image-codecs = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
 # internal
 snipematerial-core = { path = "crates/core" }
 snipematerial-geom = { path = "crates/geom" }
@@ -64,7 +64,7 @@ snipematerial-automation = { path = "crates/automation" }
 snipematerial-ui-egui = { path = "crates/ui-egui" }
 
 # Native normalized blur compute uses the existing wgpu stack and suite device recovery
-craft-gpu-device = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49", default-features = false }
+craft-gpu-device = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", default-features = false }
 wgpu = { version = "30", default-features = false, features = ["std", "wgsl", "vulkan"] }
 bytemuck = "1"
 
@@ -103,41 +103,41 @@ getrandom = "0.3"
 # Shared Craft egui components from steve12345585/snipe-libs
 # MIT OR Apache-2.0
 egui_kittest = "0.37"
-craft-materialx = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
+craft-materialx = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
 # MCMAT v3 uses its merged archive revision and the matching ZIP crate
-craft-mcmat = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
-craft-ui = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
+craft-mcmat = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-ui = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
 # Keyboard bindings (chords, dispatch and display text): steve12345585/snipe-libs, MIT OR Apache-2.0
-craft-keymap = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49", features = ["egui"] }
+craft-keymap = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", features = ["egui"] }
 # Native dialogs that do not block the event loop: steve12345585/snipe-libs, MIT OR Apache-2.0
-craft-dialogs = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
-craft-platform = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
+craft-dialogs = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-platform = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
 # The platform quit and the macOS Quit menu item: steve12345585/snipe-libs, MIT OR Apache-2.0
-craft-quit = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49", features = ["ui"] }
-craft-menu = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
+craft-quit = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", features = ["ui"] }
+craft-menu = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
 # Who draws the window frame, and an app-drawn strip as the title bar: steve12345585/snipe-libs, MIT OR Apache-2.0
-craft-window = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49", features = ["ui"] }
+craft-window = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", features = ["ui"] }
 # Release checks and self-updates for the desktop app: steve12345585/snipe-libs, MIT OR Apache-2.0
-craft-update = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49", features = ["ui"] }
+craft-update = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", features = ["ui"] }
 # The framework crates the shell stubs name (contract sh.A*): steve12345585/snipe-libs
-craft-behavior = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
-craft-host = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
-craft-i18n = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
+craft-behavior = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-host = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-i18n = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
 # Embeds the translation catalogs at build time (crates/ui-egui/build.rs)
-craft-i18n-build = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
-craft-settings = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
-craft-theme = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
-craft-tracked = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
+craft-i18n-build = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-settings = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-theme = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-tracked = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
 # Agents in the open window through the Snipe Hub's switch: the link host (control server, token,
 # connection file) and the Agents page of Preferences (`craft-automation`), the switch, the agent settings and
 # the CLI's live client (`craft-control`).
-craft-automation = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
-craft-control = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
-craft-imaging = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
+craft-automation = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-control = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-imaging = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
 # PLAN: craft-ui has no `color-ui` feature; `ColorPopover` and `PickedColor` are craft-color-ui's, added as its own crate
-craft-color-ui = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
+craft-color-ui = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
 # Text node shaping (crates/nodes): the shared font catalog, shaping, font tables and bidi order
-craft-font-catalog = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49", default-features = false }
+craft-font-catalog = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", default-features = false }
 harfrust = "0.13"
 read-fonts = { version = "0.43", default-features = false }
 unicode-bidi = "0.3.18"
@@ -145,29 +145,29 @@ vello_common = { version = "0.2", default-features = false, features = ["std"] }
 # eframe's old storage file is RON (settings::eframe_legacy); the version eframe's `persistence` already resolves. MIT OR Apache-2.0
 ron = "0.12"
 # Atomic persistence, at the suite's current revision
-craft-atomic = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
+craft-atomic = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
 # Nightly profile isolation, launch protocol, and security fence: steve12345585/snipe-libs, MIT OR Apache-2.0
-craft-nightly = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
-craft-png = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
+craft-nightly = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-png = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
 # Parse the optional shared font catalog at build time; the font repository is not a dependency
-craft-fonts-build = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
+craft-fonts-build = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
 # Float image planes and texture sampling for node cooking: steve12345585/snipe-libs, MIT OR Apache-2.0
-craft-texture = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49", features = ["parallel"] }
+craft-texture = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", features = ["parallel"] }
 
 # egui 0.37 and winit: the suite's forks (steve12345585/snipe-egui, steve12345585/snipe-winit), as craft-libs pins them.
 [patch.crates-io]
 # BEGIN port-kit framework overrides
-krilla = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
-hayro = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
-hayro-interpret = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
-hayro-syntax = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
-hayro-jbig2 = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
-hayro-cmap = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
-hayro-postscript = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
-linesweeper = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
-vello_common = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
-vello_cpu = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
-kurbo = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49" }
+krilla = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+hayro = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+hayro-interpret = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+hayro-syntax = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+hayro-jbig2 = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+hayro-cmap = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+hayro-postscript = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+linesweeper = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+vello_common = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+vello_cpu = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+kurbo = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
 ecolor = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
 emath = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
 epaint = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
