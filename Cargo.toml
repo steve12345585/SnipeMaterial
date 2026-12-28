@@ -64,7 +64,7 @@ snipematerial-automation = { path = "crates/automation" }
 snipematerial-ui-egui = { path = "crates/ui-egui" }
 
 # Native normalized blur compute uses the existing wgpu stack and suite device recovery
-craft-gpu-device = { git = "https://github.com/storytold/craft-libs", rev = "1692910065610368cbbe416056b0fcf86771329f", default-features = false }
+craft-gpu-device = { git = "https://github.com/steve12345585/snipe-libs", rev = "47f84937f876e3db6d5fba8871fdc5db77ecfe49", default-features = false }
 wgpu = { version = "30", default-features = false, features = ["std", "wgsl", "vulkan"] }
 bytemuck = "1"
 
