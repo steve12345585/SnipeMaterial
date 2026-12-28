@@ -95,7 +95,7 @@ fn preview_stamps_reuse_sampling_levels_independently() {
 
 #[test]
 fn a_bake_reuses_an_unchanged_preview_instance() {
-    use materialcraft_core::{Graph, Value};
+    use snipematerial_core::{Graph, Value};
 
     let mut solid = Graph::new("Solid");
     let fill = solid.add_node("uniform", [0.0; 2]);
@@ -471,9 +471,9 @@ mod retired_plane;
 
 #[test]
 fn seed_edit_releases_superseded_device_planes_but_keeps_both_previews() {
-    use materialcraft_core::{MaterialChannel, OutputFormat};
-    use materialcraft_eval::NodeOutput;
-    use materialcraft_nodes::atomic::MaterialImage;
+    use snipematerial_core::{MaterialChannel, OutputFormat};
+    use snipematerial_eval::NodeOutput;
+    use snipematerial_nodes::atomic::MaterialImage;
     use std::sync::Arc;
 
     let mut session = crate::new_session();
@@ -507,7 +507,7 @@ fn seed_edit_releases_superseded_device_planes_but_keeps_both_previews() {
 
 #[test]
 fn changing_a_linked_source_and_rewiring_invalidate_the_published_plan() {
-    use materialcraft_core::{Graph, GraphInstance, GraphPort, Value};
+    use snipematerial_core::{Graph, GraphInstance, GraphPort, Value};
     use std::sync::Arc;
     let mut library = Package::new("Library");
     let mut source = Graph::new("Source");
@@ -572,9 +572,9 @@ mod rebuild_probe;
 
 #[test]
 fn disabling_history_releases_intermediates_before_the_next_allocation() {
-    use materialcraft_core::OutputFormat;
-    use materialcraft_eval::NodeOutput;
-    use materialcraft_nodes::atomic::MaterialImage;
+    use snipematerial_core::OutputFormat;
+    use snipematerial_eval::NodeOutput;
+    use snipematerial_nodes::atomic::MaterialImage;
     use std::sync::{Arc, atomic::Ordering};
 
     let mut session = crate::new_session();

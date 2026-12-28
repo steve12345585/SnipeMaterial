@@ -66,7 +66,7 @@ pub(super) fn read(element: XmlNode<'_, '_>) -> Result<FunctionGraph, String> {
                     .into_iter()
                     .flat_map(|c| children_named(c, "connection"))
                     .any(|c| child_value(c, "displayType") == Some("1"));
-                (!name.is_empty() || linked).then(|| Box::new(materialcraft_core::DotPortal { name: name.into(), linked }))
+                (!name.is_empty() || linked).then(|| Box::new(snipematerial_core::DotPortal { name: name.into(), linked }))
             })
             .flatten();
         graph.nodes.push(FunctionNode {

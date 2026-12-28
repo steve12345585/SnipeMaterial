@@ -1,5 +1,5 @@
 //! Reuse an editor result only when its entire input chain is unchanged.
-use materialcraft_core::{FunctionGraph, Graph, GraphIndex, Node, NodeId, Package, Value};
+use snipematerial_core::{FunctionGraph, Graph, GraphIndex, Node, NodeId, Package, Value};
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::Arc,
@@ -228,8 +228,8 @@ fn same_parameters(a: &Node, b: &Node) -> bool {
         return false;
     }
 
-    let Some(definition) = materialcraft_nodes::find(&a.def) else { return false };
-    let resolved = |node: &Node| materialcraft_nodes::resolve_params(definition, &node.params);
+    let Some(definition) = snipematerial_nodes::find(&a.def) else { return false };
+    let resolved = |node: &Node| snipematerial_nodes::resolve_params(definition, &node.params);
     same_values(&resolved(a), &resolved(b))
 }
 
@@ -281,7 +281,7 @@ pub(crate) fn same_settings(a: &Graph, b: &Graph) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use materialcraft_core::{Resource, Result};
+    use snipematerial_core::{Resource, Result};
 
     fn branches() -> Result<(Package, [NodeId; 4])> {
         let mut package = Package::new("preview");
@@ -306,8 +306,8 @@ mod tests {
         assert_eq!(unchanged(&old, &new, 0), BTreeSet::from([other]));
 
         let mut defaults = old.clone();
-        let definition = materialcraft_nodes::find("blur").unwrap();
-        defaults.graphs[0].node_mut(filter)?.params = materialcraft_nodes::resolve_params(definition, &BTreeMap::new());
+        let definition = snipematerial_nodes::find("blur").unwrap();
+        defaults.graphs[0].node_mut(filter)?.params = snipematerial_nodes::resolve_params(definition, &BTreeMap::new());
         let clean = unchanged(&old, &defaults, 0);
 
         assert!(clean.contains(&filter) && clean.contains(&output));
@@ -324,8 +324,8 @@ mod tests {
         let (mut package, [source, other, filter, output]) = branches()?;
         let graph = &mut package.graphs[0];
         graph.node_mut(source)?.def = "input_grayscale".into();
-        graph.node_mut(other)?.functions.insert("color".into(), FunctionGraph::input("color", materialcraft_core::ValueType::Float4));
-        graph.node_mut(filter)?.functions.insert("intensity".into(), FunctionGraph::input("%strength", materialcraft_core::ValueType::Float));
+        graph.node_mut(other)?.functions.insert("color".into(), FunctionGraph::input("color", snipematerial_core::ValueType::Float4));
+        graph.node_mut(filter)?.functions.insert("intensity".into(), FunctionGraph::input("%strength", snipematerial_core::ValueType::Float));
 
         let clean = |values, images| unchanged_with_inputs(&package, &package, 0, values, images);
 
@@ -349,7 +349,7 @@ mod tests {
         old.dependencies.insert("library".into(), Arc::new(library));
         let entry = old.graphs[0].node_mut(source)?;
         entry.def = "graph_instance".into();
-        entry.instance = Some(materialcraft_core::GraphInstance {
+        entry.instance = Some(snipematerial_core::GraphInstance {
             package: "library".into(),
             graph: "outer".into(),
             label: String::new(),

@@ -1,11 +1,11 @@
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 
 pub(crate) struct DisplayRecoveryApp {
-    app: MaterialCraftApp,
+    app: SnipeMaterialApp,
 }
 
 impl DisplayRecoveryApp {
-    pub(crate) fn new(app: MaterialCraftApp) -> Self {
+    pub(crate) fn new(app: SnipeMaterialApp) -> Self {
         Self { app }
     }
 }

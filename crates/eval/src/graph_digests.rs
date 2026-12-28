@@ -1,6 +1,6 @@
 //! Content fingerprints for nested instances in one immutable cook
 use crate::cache_key::{hash_of, resource_parameter};
-use materialcraft_core::{Package, Value};
+use snipematerial_core::{Package, Value};
 use std::collections::{HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 
@@ -107,7 +107,7 @@ impl GraphDigests {
     }
 }
 
-fn context_independent(graph: &materialcraft_core::Graph) -> bool {
+fn context_independent(graph: &snipematerial_core::Graph) -> bool {
     let dynamic = |name: &str| matches!(name, "$randomseed" | "$time" | "$normalformat" | "$uvtile");
     graph.nodes.iter().all(|node| {
         (matches!(node.def.as_str(), "graph_instance" | "pixel_processor" | "value_processor") || crate::cache_key::seed_independent(&node.def))

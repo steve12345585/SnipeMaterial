@@ -1,5 +1,5 @@
-use crate::MaterialCraftApp;
-use materialcraft_engine::{core::NodeId, eval::NodeResult};
+use crate::SnipeMaterialApp;
+use snipematerial_engine::{core::NodeId, eval::NodeResult};
 
 #[derive(Clone, Copy, PartialEq)]
 pub(super) enum PictureSource {
@@ -9,7 +9,7 @@ pub(super) enum PictureSource {
     Accepted,
 }
 
-pub(super) fn picture(app: &MaterialCraftApp, node: NodeId, port: usize) -> Option<(&NodeResult, PictureSource)> {
+pub(super) fn picture(app: &SnipeMaterialApp, node: NodeId, port: usize) -> Option<(&NodeResult, PictureSource)> {
     let progress = crate::cook::progress(app);
     let exact = progress.and_then(|p| p.pictures.get(&node));
     let screen = progress.and_then(|p| p.screen.as_ref()).filter(|(id, result)| {
@@ -32,7 +32,7 @@ pub(super) fn picture(app: &MaterialCraftApp, node: NodeId, port: usize) -> Opti
         .or_else(|| app.session.cooked.nodes.get(&node).map(|result| (result, PictureSource::Accepted)))
 }
 
-pub(crate) fn displayed_node(app: &MaterialCraftApp, node: NodeId) -> Option<&NodeResult> {
+pub(crate) fn displayed_node(app: &SnipeMaterialApp, node: NodeId) -> Option<&NodeResult> {
     if let Some((target, port)) = super::active_target(app)
         && target == node
     {

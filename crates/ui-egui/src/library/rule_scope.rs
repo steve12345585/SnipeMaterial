@@ -1,6 +1,6 @@
 //! The kind of library entry a filter rule looks at.
 
-use materialcraft_engine::{LibraryEntry, LibraryItem};
+use snipematerial_engine::{LibraryEntry, LibraryItem};
 use serde::{Deserialize, Serialize};
 
 /// The kind of entry a filter rule looks at: every entry, or one kind of resource, as the reference's first rule menu.
@@ -16,15 +16,15 @@ pub enum RuleScope {
     Bitmap,
     /// An entry starred as a favourite.
     Favorites,
-    /// A font; MaterialCraft's library has none yet.
+    /// A font; SnipeMaterial's library has none yet.
     Font,
     /// A function graph from a package.
     Function,
     /// A graph from a package.
     Graph,
-    /// A mesh; MaterialCraft's library has none yet.
+    /// A mesh; SnipeMaterial's library has none yet.
     Mesh,
-    /// A vector graphic; MaterialCraft's library has none yet.
+    /// A vector graphic; SnipeMaterial's library has none yet.
     VectorGraphic,
 }
 

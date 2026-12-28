@@ -1,5 +1,5 @@
-use materialcraft_engine::image::Image;
-use materialcraft_engine::nodes::atomic::MaterialPlane;
+use snipematerial_engine::image::Image;
+use snipematerial_engine::nodes::atomic::MaterialPlane;
 
 /// A device plane the device can no longer read back
 pub(crate) struct LostPlane;

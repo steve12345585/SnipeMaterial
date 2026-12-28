@@ -9,8 +9,8 @@ use std::{collections::HashMap, sync::Arc};
 pub(crate) fn fade_unmatched(
     ui: &Ui,
     origin: Vec2,
-    matches: Option<&std::collections::HashSet<materialcraft_engine::core::NodeId>>,
-    ids: impl Iterator<Item = materialcraft_engine::core::NodeId>,
+    matches: Option<&std::collections::HashSet<snipematerial_engine::core::NodeId>>,
+    ids: impl Iterator<Item = snipematerial_engine::core::NodeId>,
     rects: &[Rect],
     kinds: &[&dyn NodeKind<()>],
     wires: &[Wire],

@@ -685,7 +685,7 @@ mod tests {
     /// The direct hooks change the state they name, and `ui.inspect` reports it.
     #[test]
     fn hooks_set_state_and_inspect_reports_it() {
-        let mut h = window(materialcraft_engine::new_session(), UiState::default());
+        let mut h = window(snipematerial_engine::new_session(), UiState::default());
         assert_eq!(call(&mut h, "ui.toast", json!({"text": "Hello", "error": true}))["ok"], json!(true));
         assert_eq!(call(&mut h, "ui.update.status", json!({"status": "failed", "message": "offline"}))["ok"], json!(true));
         assert_eq!(call(&mut h, "ui.explorer.select", json!({"target": {"kind": "graph", "index": 0}}))["ok"], json!(true));
@@ -717,7 +717,7 @@ mod tests {
     /// the request.
     #[test]
     fn library_filter_hook_opens_the_filter_menu() {
-        let mut h = window(materialcraft_engine::new_session(), UiState::default());
+        let mut h = window(snipematerial_engine::new_session(), UiState::default());
         assert_eq!(call(&mut h, "ui.library.filter", json!({"open": true}))["ok"], json!(true));
         h.run_steps(3);
         assert!(inspected(&mut h)["hookErrors"].as_array().is_some_and(Vec::is_empty));
@@ -889,7 +889,7 @@ mod tests {
     /// The library hook selects an entry and opens its context menu, whose rows star the entry and add it.
     #[test]
     fn library_select_hook_opens_the_entry_menu() {
-        let mut h = window(materialcraft_engine::new_session(), UiState::default());
+        let mut h = window(snipematerial_engine::new_session(), UiState::default());
         h.state_mut().ui.library_search = "blur".into();
         h.run_steps(3);
 
@@ -932,7 +932,7 @@ mod tests {
     /// With the FX-Map editor open, the function hook names a pattern node; one past `u32` is refused.
     #[test]
     fn open_function_hook_in_the_fx_map_editor() {
-        let mut h = window(materialcraft_engine::sample_session(), UiState::default());
+        let mut h = window(snipematerial_engine::sample_session(), UiState::default());
         let owner = h.state().session.graph().expect("graph").nodes.iter().find(|node| node.def == "fx_map").expect("an FX-Map").id;
         let graph = h.state().session.graph;
         h.state_mut().pattern_editor = Some(crate::pattern::PatternEditor::new(graph, owner));

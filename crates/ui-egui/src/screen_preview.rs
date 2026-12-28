@@ -1,5 +1,5 @@
 //! Screen-sized feedback when a cached picture lacks visible detail or its new extent is unknown.
-use materialcraft_engine::{
+use snipematerial_engine::{
     core::{NodeId, Package},
     eval::{Cache, NodeResult, Options, PreviewSampling},
 };
@@ -13,7 +13,7 @@ pub(crate) struct Request {
 
 impl Request {
     /// A draft can resolve an unknown extent or supply detail missing from a small cached image
-    pub fn for_resize(app: &crate::MaterialCraftApp) -> Option<Self> {
+    pub fn for_resize(app: &crate::SnipeMaterialApp) -> Option<Self> {
         const SLOW_PREVIEW_MS: f32 = 500.0;
         let session = &app.session;
         let previous = session.cooked.parent_size?;
@@ -78,7 +78,7 @@ impl Request {
         // The temporary picture must not evict the full-size cache or set up a GPU device
         preview.blur_executor = None;
         let cache = Mutex::new(Cache::new(self.cache_bytes));
-        let mut cooked = materialcraft_engine::eval::cook(package, graph, &preview, &cache);
+        let mut cooked = snipematerial_engine::eval::cook(package, graph, &preview, &cache);
         if cooked.cancelled || cancelled() {
             return None;
         }
@@ -91,7 +91,7 @@ impl Request {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use materialcraft_engine::core::Graph;
+    use snipematerial_engine::core::Graph;
     use std::sync::atomic::AtomicBool;
 
     #[test]
@@ -101,7 +101,7 @@ mod tests {
         let node = graph.add_node("uniform", [0.0; 2]);
         let mut package = Package::new("Preview");
         package.graphs.push(graph);
-        let mut app = crate::MaterialCraftApp::headless(materialcraft_engine::Session::new(package), crate::UiState::default());
+        let mut app = crate::SnipeMaterialApp::headless(snipematerial_engine::Session::new(package), crate::UiState::default());
         app.session.view2d.node = Some(node);
         app.view2d.viewport_side = Some(512);
         app.ui.image_camera.fit = false;
@@ -132,7 +132,7 @@ mod tests {
         assert_eq!(picture.base.size, package.graphs[0].size_px());
         assert!(picture.outputs[0].as_image().unwrap().width() < picture.base.size[0]);
         let cache = Mutex::new(Cache::default());
-        let full = materialcraft_engine::eval::cook(&package, 0, &options, &cache);
+        let full = snipematerial_engine::eval::cook(&package, 0, &options, &cache);
         assert_eq!(full.image(node, 0).unwrap().width(), picture.base.size[0]);
 
         stopped.store(true, Ordering::Relaxed);

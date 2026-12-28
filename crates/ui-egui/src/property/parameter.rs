@@ -146,7 +146,7 @@ fn turns_after_dial(turns: f64, reading: f64) -> f64 {
 /// An angle row: a dial for its direction (0 left, clockwise) above two sliders, turns and degrees, of the same value. The value is
 /// stored in turns and never wrapped, so more than one turn stays as it was typed, up to the parameter's hard limits.
 fn angle_row(
-    app: &mut MaterialCraftApp,
+    app: &mut SnipeMaterialApp,
     ui: &mut Ui,
     out: Sender<'_>,
     node: NodeId,
@@ -312,7 +312,7 @@ pub(super) fn param_row(
         let grayscale = !owner
             .params
             .get("color_mode")
-            .or_else(|| materialcraft_engine::nodes::find(&owner.def)?.param("color_mode").map(|p| &p.default))
+            .or_else(|| snipematerial_engine::nodes::find(&owner.def)?.param("color_mode").map(|p| &p.default))
             .and_then(Value::as_bool)
             .unwrap_or(true);
         let gray = match (owner.def.as_str(), parameter.id) {
@@ -320,7 +320,7 @@ pub(super) fn param_row(
             ("uniform", "color") | ("text", "background" | "font_color") | ("svg" | "fx_map", "background") if grayscale => {
                 current.as_vec4().map(|[r, g, b, _]| (r + g + b) / 3.0)
             }
-            ("bitmap", "padding") if grayscale => current.as_vec4().map(materialcraft_engine::image::luminance),
+            ("bitmap", "padding") if grayscale => current.as_vec4().map(snipematerial_engine::image::luminance),
             ("grayscale_conversion", "matte") => current.as_f32(),
             _ => None,
         };
@@ -335,7 +335,7 @@ pub(super) fn param_row(
             return;
         }
     }
-    let numeric_limits = materialcraft_engine::nodes::numeric_limits(definition, parameter).unwrap_or((f32::MIN, f32::MAX));
+    let numeric_limits = snipematerial_engine::nodes::numeric_limits(definition, parameter).unwrap_or((f32::MIN, f32::MAX));
     param_row_with(app, ui, node, parameter, current, unsaved, numeric_limits, &mut out, actions);
 }
 
@@ -456,7 +456,7 @@ pub(crate) fn param_row_with(
         Value::Text(mut text) if parameter.id == "fontdata" => {
             let mut entries = vec![
                 Entry::new(String::new(), tr("None").to_string()),
-                Entry::new(materialcraft_engine::nodes::atomic::BUILTIN_STROKE_FONT.to_owned(), tr("Built-in stroke font (MaterialCraft only)").to_string()),
+                Entry::new(snipematerial_engine::nodes::atomic::BUILTIN_STROKE_FONT.to_owned(), tr("Built-in stroke font (SnipeMaterial only)").to_string()),
             ];
             entries.extend(
                 app.session
@@ -646,8 +646,8 @@ mod tests {
         assert!(previous.upgrade().is_none());
     }
 
-    fn gray_gradient_harness() -> (egui_kittest::Harness<'static, MaterialCraftApp>, NodeId, Gradient) {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+    fn gray_gradient_harness() -> (egui_kittest::Harness<'static, SnipeMaterialApp>, NodeId, Gradient) {
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let added = app.run("graph.node.add", json!({"def": "gradient_map", "params": {"color_mode": false}})).unwrap();
         let node = NodeId(added["id"].as_u64().unwrap());
         let gradient = Gradient {
@@ -659,14 +659,14 @@ mod tests {
         };
         app.session.graph_mut().unwrap().node_mut(node).unwrap().params.insert("gradient".into(), Value::Gradient(gradient.clone()));
         app.session.reset_history();
-        let parameter = materialcraft_engine::nodes::find("gradient_map").unwrap().param("gradient").unwrap();
+        let parameter = snipematerial_engine::nodes::find("gradient_map").unwrap().param("gradient").unwrap();
         let mut harness = egui_kittest::Harness::builder()
             .with_size(egui::vec2(480.0, 600.0))
             .with_context_setup(|ctx| {
-                MaterialCraftApp::install_headless_runtime(ctx, None).unwrap();
+                SnipeMaterialApp::install_headless_runtime(ctx, None).unwrap();
             })
             .build_ui_state(
-                move |ui, app: &mut MaterialCraftApp| {
+                move |ui, app: &mut SnipeMaterialApp| {
                     let value = app.session.graph().unwrap().node(node).unwrap().params["gradient"].clone();
                     param_row(app, ui, node, "gradient_map", parameter, value, false, &mut |_| {});
                 },
@@ -676,7 +676,7 @@ mod tests {
         (harness, node, gradient)
     }
 
-    fn stored_gradient(app: &MaterialCraftApp, node: NodeId) -> Gradient {
+    fn stored_gradient(app: &SnipeMaterialApp, node: NodeId) -> Gradient {
         let Value::Gradient(gradient) = &app.session.graph().unwrap().node(node).unwrap().params["gradient"] else { panic!("gradient parameter") };
         gradient.clone()
     }
@@ -756,19 +756,19 @@ mod tests {
             kittest::{By, Queryable},
         };
 
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let added = app.run("graph.node.add", json!({"def": definition, "params": {"angle": initial}})).unwrap();
         let node = NodeId(added["id"].as_u64().unwrap());
         app.session.reset_history();
-        let parameter = materialcraft_engine::nodes::find(definition).unwrap().param("angle").unwrap();
-        let angle = move |app: &MaterialCraftApp| app.session.graph().unwrap().node(node).unwrap().params["angle"].as_f32().unwrap();
+        let parameter = snipematerial_engine::nodes::find(definition).unwrap().param("angle").unwrap();
+        let angle = move |app: &SnipeMaterialApp| app.session.graph().unwrap().node(node).unwrap().params["angle"].as_f32().unwrap();
         let mut harness = Harness::builder()
             .with_size(egui::vec2(420.0, 400.0))
             .with_context_setup(|ctx| {
-                MaterialCraftApp::install_headless_runtime(ctx, None).unwrap();
+                SnipeMaterialApp::install_headless_runtime(ctx, None).unwrap();
             })
             .build_ui_state(
-                move |ui, app: &mut MaterialCraftApp| {
+                move |ui, app: &mut SnipeMaterialApp| {
                     param_row(app, ui, node, definition, parameter, Value::Float(angle(app)), false, &mut |_| {});
                 },
                 app,

@@ -7,7 +7,7 @@ use serde_json::json;
 use crate::commands::{CommandSpec, always, bad, boolp, f32p, strp};
 use crate::view3d_state_file::View3dStateFile;
 use crate::{Result, Session, Viewpoint, cmd};
-use materialcraft_geom::view::{SceneMaterial, View3d};
+use snipematerial_geom::view::{SceneMaterial, View3d};
 
 pub(crate) fn specs() -> Vec<CommandSpec> {
     vec![
@@ -208,7 +208,7 @@ fn save_state(session: &mut Session, parameters: &J) -> Result<J> {
     let mut text = Vec::with_capacity(INITIAL_STATE_BYTES);
     View3dStateFile::write(&session.view3d, mesh_sha256, &mut text).map_err(|reason| bad(COMMAND, format!("{path}: {reason}")))?;
 
-    materialcraft_formats::write_atomic(std::path::Path::new(path), &text)?;
+    snipematerial_formats::write_atomic(std::path::Path::new(path), &text)?;
     Ok(json!({ "path": path }))
 }
 

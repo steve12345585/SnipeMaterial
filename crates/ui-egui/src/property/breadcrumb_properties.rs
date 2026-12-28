@@ -1,6 +1,6 @@
 use super::OwnerProperties;
-use crate::{MaterialCraftApp, docking::Panel};
-use materialcraft_engine::{
+use crate::{SnipeMaterialApp, docking::Panel};
+use snipematerial_engine::{
     GraphTarget,
     core::{Graph, NodeId, PatternGraph, Value},
 };
@@ -17,19 +17,19 @@ pub(crate) fn pattern_graph(graph: &Graph, owner: NodeId) -> Option<&PatternGrap
         return None;
     }
 
-    let value = node.params.get("pattern").or_else(|| materialcraft_engine::nodes::find("fx_map")?.param("pattern").map(|p| &p.default))?;
+    let value = node.params.get("pattern").or_else(|| snipematerial_engine::nodes::find("fx_map")?.param("pattern").map(|p| &p.default))?;
     if let Value::PatternGraph(graph) = value { Some(graph) } else { None }
 }
 
-pub(crate) fn inspect_graph(app: &mut MaterialCraftApp, graph: GraphTarget) {
+pub(crate) fn inspect_graph(app: &mut SnipeMaterialApp, graph: GraphTarget) {
     inspect(app, graph, None);
 }
 
-pub(crate) fn inspect_owner(app: &mut MaterialCraftApp, graph: GraphTarget, owner: OwnerProperties) {
+pub(crate) fn inspect_owner(app: &mut SnipeMaterialApp, graph: GraphTarget, owner: OwnerProperties) {
     inspect(app, graph, Some(owner));
 }
 
-fn inspect(app: &mut MaterialCraftApp, graph: GraphTarget, owner: Option<OwnerProperties>) {
+fn inspect(app: &mut SnipeMaterialApp, graph: GraphTarget, owner: Option<OwnerProperties>) {
     let Ok(root) = graph.get(&app.session) else { return };
     if owner.as_ref().is_some_and(|node| node.label(root).is_none()) {
         return;
@@ -42,12 +42,12 @@ fn inspect(app: &mut MaterialCraftApp, graph: GraphTarget, owner: Option<OwnerPr
     app.ui.dock.focus(Panel::Properties);
 }
 
-pub(super) fn owner(app: &MaterialCraftApp) -> Option<&OwnerProperties> {
+pub(super) fn owner(app: &SnipeMaterialApp) -> Option<&OwnerProperties> {
     let shown = app.breadcrumb_properties.as_ref()?;
     (app.inspected_graph == Some(shown.graph)).then_some(shown.owner.as_ref()).flatten()
 }
 
-pub(crate) fn clear_breadcrumb(app: &mut MaterialCraftApp) {
+pub(crate) fn clear_breadcrumb(app: &mut SnipeMaterialApp) {
     if let Some(shown) = app.breadcrumb_properties.take()
         && app.inspected_graph == Some(shown.graph)
     {
@@ -55,7 +55,7 @@ pub(crate) fn clear_breadcrumb(app: &mut MaterialCraftApp) {
     }
 }
 
-pub(crate) fn clear_stale_breadcrumb(app: &mut MaterialCraftApp) {
+pub(crate) fn clear_stale_breadcrumb(app: &mut SnipeMaterialApp) {
     if let Some(shown) = &app.breadcrumb_properties
         && (shown.context != super::panel_context(app)
             || !shown.graph.get(&app.session).is_ok_and(|graph| shown.owner.as_ref().is_none_or(|owner| owner.label(graph).is_some())))
@@ -76,7 +76,7 @@ mod tests {
 
     #[test]
     fn inspecting_a_breadcrumb_owner_preserves_the_canvas_with_overlapping_node_ids() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let id = NodeId(app.run("graph.node.add", json!({"def":"pixel_processor","label":"Parent processor"})).unwrap()["id"].as_u64().unwrap());
         let parent = GraphTarget::active(&app.session);
         app.run("graph.duplicate", json!({"graph":parent.graph})).unwrap();

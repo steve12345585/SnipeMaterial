@@ -229,7 +229,7 @@ fn read_native(uri: &str, locate: impl FnOnce(&std::path::Path, &str) -> Result<
     }
 
     let root = root();
-    if root.exists() || std::env::var_os("MATERIALCRAFT_SBS_DIR").is_some() {
+    if root.exists() || std::env::var_os("SNIPEMATERIAL_SBS_DIR").is_some() {
         let root = root.canonicalize().map_err(|error| error.to_string())?;
         return std::fs::read(locate(&root, uri)?).map_err(|error| error.to_string());
     }

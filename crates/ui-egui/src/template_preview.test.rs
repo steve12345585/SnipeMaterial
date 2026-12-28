@@ -70,7 +70,7 @@ fn suspended_graph_edits_do_not_hold_template_previews() {
     let context = egui::Context::default();
     let jobs = Arc::new(craft_host::ManualJobs::new());
     let store = Thumbnails::in_context(&context, TEMPLATE_STORE, ThumbnailOptions::new().lanes(1).jobs(jobs.clone()));
-    let mut app = crate::MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+    let mut app = crate::SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
     app.cooker.suspended = true;
     app.session.dirty = true;
     let request = ThumbRequest::exact(16.0, 1.0);
@@ -90,7 +90,7 @@ fn suspended_graph_edits_do_not_hold_template_previews() {
 fn unchanged_template_skips_the_cook_after_reopening_and_changed_graph_renders_again() {
     let dir = tempfile::tempdir().unwrap();
     let open = || Some(PreviewDiskCache::open(dir.path().to_owned(), PreviewCacheSettings::new(Default::default())));
-    let template = || materialcraft_engine::samples::template("atomics", "t", TEMPLATE_COOK_LOG2_SIDE).unwrap();
+    let template = || snipematerial_engine::samples::template("atomics", "t", TEMPLATE_COOK_LOG2_SIDE).unwrap();
     let source = TemplatePreview::default();
     let cancel = Cancel::new();
 
@@ -123,14 +123,14 @@ fn studio_thumbnail_ignores_entries_cached_before_the_lighting_update() {
 
     let dir = tempfile::tempdir().unwrap();
     let open = || PreviewDiskCache::open(dir.path().to_owned(), PreviewCacheSettings::new(Default::default()));
-    let graph = materialcraft_engine::samples::template("atomics", "t", TEMPLATE_COOK_LOG2_SIDE).unwrap();
+    let graph = snipematerial_engine::samples::template("atomics", "t", TEMPLATE_COOK_LOG2_SIDE).unwrap();
     let cancel = Cancel::new();
     let side = 8;
     let old_pixels = vec![127; (side * side * 4) as usize];
     let current_pixels = vec![64; old_pixels.len()];
     let mut old_key = Sha256::new();
-    old_key.update(b"materialcraft-template-studio-sphere-v1");
-    materialcraft_engine::eval::write_graph_cook_content(&graph, &mut old_key).unwrap();
+    old_key.update(b"snipematerial-template-studio-sphere-v1");
+    snipematerial_engine::eval::write_graph_cook_content(&graph, &mut old_key).unwrap();
     open().get_or_render(old_key.finalize().into(), side, &cancel, || Some(old_pixels.clone())).unwrap();
 
     let result = template_pixels(Some(open()), graph, side, &cancel, |_| Some(current_pixels.clone()));

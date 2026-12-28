@@ -14,7 +14,7 @@ pub const MAX_PNG_SIDE: u32 = 2048;
 /// Largest render edge for local CLI renders.
 pub const MAX_LOCAL_RENDER_SIDE: u32 = 4096;
 /// High quality renders use the full relief budget
-pub const HQ_TRIANGLES: usize = materialcraft_render::MAX_RELIEF_TRIANGLES;
+pub const HQ_TRIANGLES: usize = snipematerial_render::MAX_RELIEF_TRIANGLES;
 /// Largest reply line read from the app (full-window screenshots are big).
 pub const MAX_BRIDGE_REPLY_BYTES: usize = 64 << 20;
 

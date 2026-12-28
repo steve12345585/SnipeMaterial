@@ -1,5 +1,5 @@
 use craft_texture::Kind;
-use materialcraft_core::{OutputFormat, PatternGraph, Value};
+use snipematerial_core::{OutputFormat, PatternGraph, Value};
 
 use super::{ResidentQuadrants, gpu_traversal::repeated_leaf, raster, tile_runs::UNIT_WINDOW};
 use crate::{

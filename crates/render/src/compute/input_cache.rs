@@ -2,7 +2,7 @@ mod entry;
 
 use super::input_identity::InputIdentity;
 use entry::Entry;
-use materialcraft_nodes::atomic::MaterialInput;
+use snipematerial_nodes::atomic::MaterialInput;
 use std::collections::VecDeque;
 
 /// Per-device derived inputs. Never extend the lifetime of the source image

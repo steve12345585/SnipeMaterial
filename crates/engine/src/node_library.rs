@@ -1,4 +1,4 @@
-//! The node library. Every MaterialCraft or SBS package in the library folder (`assets/sbs`, or the bundled copies)
+//! The node library. Every SnipeMaterial or SBS package in the library folder (`assets/sbs`, or the bundled copies)
 //! is loaded once per process and lends its graphs: function graphs go under Functions (sorted by
 //! their classification tags, with folder fallbacks), other graphs under the category their
 //! attributes name (`library_category`); graphs marked hidden stay out. Native nodes, function operations,
@@ -263,7 +263,7 @@ impl NodeLibrary {
         }
 
         push(&mut out, entry("node:dot".into(), "Dot node", "Graph items", "A reroute point for wires.", LibraryItem::Node { def: "dot".into() }, None));
-        for (_, filename) in materialcraft_geom::view::ENVIRONMENTS {
+        for (_, filename) in snipematerial_geom::view::ENVIRONMENTS {
             let item = LibraryItem::Environment { file: (*filename).into() };
             push(
                 &mut out,

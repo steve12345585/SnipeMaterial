@@ -8,7 +8,7 @@ fn app() -> SnipeMaterialApp {
     let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
     app.run("file.new", json!({"template": "empty", "size": 4096})).unwrap();
     let node = app.run("graph.node.add", json!({"def": "uniform", "params": {"color_mode": false}})).unwrap()["id"].as_u64().unwrap();
-    let usage = materialcraft_engine::core::ComponentUsage::index("baseColor");
+    let usage = snipematerial_engine::core::ComponentUsage::index("baseColor");
     app.run("graph.node.add", json!({"def": "output", "params": {"usage": usage}, "connectFrom": {"node": node}})).unwrap();
     app.run("view.2d", json!({"node": node})).unwrap();
     app.session.cook();
@@ -21,7 +21,7 @@ fn choose_4k(h: &mut Harness<'static, SnipeMaterialApp>) {
     h.get_by_label("4096 px").click();
     h.run();
 
-fn assert_shown(app: &MaterialCraftApp, size: (u32, u32)) {
+fn assert_shown(app: &SnipeMaterialApp, size: (u32, u32)) {
     let (_, image) = app.session.view2d_image().unwrap();
     assert_eq!((image.width(), image.height()), size);
     assert_eq!(app.view2d.shown.as_ref().map(|(w, h, _)| (*w, *h)), Some(size));

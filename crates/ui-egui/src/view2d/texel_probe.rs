@@ -3,7 +3,7 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
-use materialcraft_engine::nodes::atomic::MaterialImage;
+use snipematerial_engine::nodes::atomic::MaterialImage;
 
 use super::texel_read::TexelRead;
 
@@ -98,9 +98,9 @@ mod tests {
     use super::*;
     use std::sync::atomic::Ordering;
 
-    use materialcraft_engine::core::OutputFormat;
-    use materialcraft_engine::image::Kind;
-    use materialcraft_engine::nodes::atomic::MaterialPlane;
+    use snipematerial_engine::core::OutputFormat;
+    use snipematerial_engine::image::Kind;
+    use snipematerial_engine::nodes::atomic::MaterialPlane;
 
     #[test]
     fn a_pixel_readout_reads_one_texel_and_never_the_whole_image() {

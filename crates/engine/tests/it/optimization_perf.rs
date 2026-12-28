@@ -102,8 +102,8 @@ fn optimization_baseline() {
 #[test]
 #[ignore = "optimization benchmark"]
 fn repeated_linked_preview() {
-    use materialcraft_core::{GraphInstance, GraphPort};
-    use materialcraft_engine::{Session, atomic_sample};
+    use snipematerial_core::{GraphInstance, GraphPort};
+    use snipematerial_engine::{Session, atomic_sample};
 
     let mut source = atomic_sample().unwrap();
     source.graphs[0].size = [5, 5];

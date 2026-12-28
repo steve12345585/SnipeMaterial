@@ -70,7 +70,7 @@ pub(crate) fn open(app: &mut SnipeMaterialApp, tab: ExportTab) {
 
 /// Tools > Reexport outputs: the open graph's outputs again with the saved export settings, or the Export window on
 /// its first tab while none are saved.
-pub(crate) fn reexport(app: &mut MaterialCraftApp) {
+pub(crate) fn reexport(app: &mut SnipeMaterialApp) {
     let settings = app.ui.export.clone();
     let has_destination = !settings.destination.trim().is_empty();
     let saved = settings.saved.unwrap_or(has_destination);
@@ -354,7 +354,7 @@ fn export_images(app: &mut SnipeMaterialApp, settings: &ExportSettings, graphs: 
         app.material_export.submit(&app.session, move |session| {
             let mut count = 0;
             for request in requests {
-                match materialcraft_engine::execute(session, "file.export", &request) {
+                match snipematerial_engine::execute(session, "file.export", &request) {
                     Ok(result) => count += result["files"].as_array().map_or(0, Vec::len),
                     Err(error) if count > 0 => {
                         return Err(crate::i18n::trf("Exported {count} files. {error}", &[("count", &count), ("error", &error)]));
@@ -416,7 +416,7 @@ fn publish(app: &mut SnipeMaterialApp, settings: &ExportSettings) -> bool {
         }
 
         app.material_export.submit(&app.session, move |session| {
-            materialcraft_engine::execute(session, command, &params).map(|report| material_export_message(&report)).map_err(|error| error.to_string())
+            snipematerial_engine::execute(session, command, &params).map(|report| material_export_message(&report)).map_err(|error| error.to_string())
         });
         app.toast(tr("Exporting material"), false);
         true
@@ -459,14 +459,14 @@ fn publish(app: &mut SnipeMaterialApp, settings: &ExportSettings) -> bool {
 /// The layered PSD panel's export: `file.exportPsd` on a copy of the session, off the UI thread, reported as the
 /// image exports are; false when another export still runs.
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn export_psd(app: &mut MaterialCraftApp, request: Value) -> bool {
+pub(crate) fn export_psd(app: &mut SnipeMaterialApp, request: Value) -> bool {
     if app.material_export.busy() {
         app.toast(tr("An export is running"), true);
         return false;
     }
 
     app.material_export.submit(&app.session, move |session| {
-        let done = materialcraft_engine::execute(session, "file.exportPsd", &request).map_err(|error| error.to_string())?;
+        let done = snipematerial_engine::execute(session, "file.exportPsd", &request).map_err(|error| error.to_string())?;
         let count = done["layers"].as_u64().unwrap_or(0);
         let path = done["path"].as_str().unwrap_or_default().to_string();
         Ok(crate::i18n::trf("Exported a layered PSD with {count} layer(s) to {path}", &[("count", &count), ("path", &path)]))

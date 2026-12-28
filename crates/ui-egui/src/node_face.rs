@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use craft_ui::primitives::{LoadedPicture, Priority, Revision, TextureState, ThumbRender, ThumbRequest, ThumbSource, Thumbnails};
 use egui::ColorImage;
-use materialcraft_engine::eval::{NODE_FACE_SIDE, NodeOutput};
-use materialcraft_engine::image::Image;
+use snipematerial_engine::eval::{NODE_FACE_SIDE, NodeOutput};
+use snipematerial_engine::image::Image;
 
 use super::{NodeThumb, node_thumbnail};
 

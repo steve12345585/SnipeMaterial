@@ -1,6 +1,6 @@
 use super::*;
 use craft_texture::Limits;
-use materialcraft_core::Value;
+use snipematerial_core::Value;
 
 #[test]
 #[ignore = "requires an admitted compute adapter"]

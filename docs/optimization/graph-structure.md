@@ -1,6 +1,6 @@
 # Graph structure and large-project replay
 
-MaterialCraft previously discarded graph 4,097, node 100,001, and wire 1,000,001 when opening SBS data. The counters applied across an entire package. Opening and saving could therefore produce a smaller document. Function and FX-Map canvases, instance ports, clipboard commands, and material publication also had separate cutoffs. The current reader keeps every valid graph, node, and connection in an admitted document. [SBS reader](../../crates/formats/src/sbs/sbs_reader.rs) · [CLI workload and assertions](graph_structure.py)
+SnipeMaterial previously discarded graph 4,097, node 100,001, and wire 1,000,001 when opening SBS data. The counters applied across an entire package. Opening and saving could therefore produce a smaller document. Function and FX-Map canvases, instance ports, clipboard commands, and material publication also had separate cutoffs. The current reader keeps every valid graph, node, and connection in an admitted document. [SBS reader](../../crates/formats/src/sbs/sbs_reader.rs) · [CLI workload and assertions](graph_structure.py)
 
 | Shipping CLI workload | Previous refactor | Revised behavior |
 | --- | --- | --- |

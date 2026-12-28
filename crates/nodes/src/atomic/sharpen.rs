@@ -73,7 +73,7 @@ mod tests {
     use super::*;
     use crate::resolve_params;
     use craft_texture::Kind;
-    use materialcraft_core::{OutputFormat, Value};
+    use snipematerial_core::{OutputFormat, Value};
     use std::collections::BTreeMap;
 
     fn sharpened(keep_alpha: bool) -> Image {

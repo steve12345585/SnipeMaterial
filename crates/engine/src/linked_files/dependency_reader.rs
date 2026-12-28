@@ -1,6 +1,6 @@
 use super::recovery;
-use materialcraft_core::Package;
-use materialcraft_formats::sbs::SbsRead;
+use snipematerial_core::Package;
+use snipematerial_formats::sbs::SbsRead;
 use std::{collections::BTreeMap, io, sync::Arc};
 
 /// Share the read allowance across saved paths, alternative names and transitive links.
@@ -61,7 +61,7 @@ impl<'a> DependencyReader<'a> {
             };
 
             let candidate = loaded.as_ref().map(|read| &read.pkg).or_else(|| sources.get(&sibling).map(AsRef::as_ref))?;
-            return materialcraft_formats::project::link_recovery::accepts(caller, path, candidate).then_some((sibling, loaded));
+            return snipematerial_formats::project::link_recovery::accepts(caller, path, candidate).then_some((sibling, loaded));
         }
 
         None

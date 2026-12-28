@@ -2,7 +2,7 @@
 //! the same view once a reading exists. The CPU frame stays up meanwhile.
 use std::time::{Duration, Instant};
 
-use materialcraft_render::gpu_viewport::RenderError;
+use snipematerial_render::gpu_viewport::RenderError;
 
 use super::memory_check::MemoryCheck;
 

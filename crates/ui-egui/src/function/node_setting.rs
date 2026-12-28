@@ -7,8 +7,8 @@ use craft_ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _,
 use craft_ui::form::{Field, FieldDecimals, SliderField, SliderFieldLayout};
 use craft_ui::pickers::Select;
 use egui::Ui;
-use materialcraft_engine::core::Value;
-use materialcraft_engine::nodes::function::FunctionScope;
+use snipematerial_engine::core::Value;
+use snipematerial_engine::nodes::function::FunctionScope;
 
 use crate::i18n::tr;
 use crate::value_editor::with_component;
@@ -186,8 +186,8 @@ fn loop_limit(ui: &mut Ui, limit: i32) -> EditEvents<Value> {
 mod tests {
     use super::{filtering_only, sample_mode, sample_mode_parts, swizzle_selectors, swizzle_value, swizzle_width, with_sample_mode};
     use crate::value_editor::with_component;
-    use materialcraft_engine::core::Value;
-    use materialcraft_engine::nodes::function::FunctionScope;
+    use snipematerial_engine::core::Value;
+    use snipematerial_engine::nodes::function::FunctionScope;
 
     /// Guards the sampler's stored mode (the engine reads the same encoding): every filtering and addressing pair
     /// survives a round trip, no two pairs share a mode, and the default mode 0 stays nearest with repeat.

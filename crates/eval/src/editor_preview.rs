@@ -2,8 +2,8 @@
 //! picture is never a kernel input or a cache hit for a full-resolution request.
 use crate::{Cache, Cooked, NodeOutput, NodeResult, Options, PreviewSampling};
 use craft_texture::Image;
-use materialcraft_core::{NodeId, Package};
-use materialcraft_nodes::atomic::BlurExecutor;
+use snipematerial_core::{NodeId, Package};
+use snipematerial_nodes::atomic::BlurExecutor;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 
@@ -114,7 +114,7 @@ impl Options<'_> {
             });
             clean = crate::preview_delta::unchanged_with_inputs(&source.package, package, graph, changed, images);
         }
-        let index = materialcraft_core::GraphIndex::new(document);
+        let index = snipematerial_core::GraphIndex::new(document);
         let mut readers = BTreeMap::<NodeId, BTreeSet<NodeId>>::new();
         let measured_before = previous.as_ref().is_some_and(|old| {
             let same_executor = old.preview_source.as_ref().is_some_and(|source| source.same_executor(&executor));

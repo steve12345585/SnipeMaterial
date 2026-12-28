@@ -609,7 +609,7 @@ fn a_view_pick_cannot_target_a_reloaded_graph_with_the_same_path() {
     ask(&mut app, PickRequest::save("export"), Then::ExportView(target));
     let mut replacement = app.session.pkg.clone();
     replacement.graphs[0].add_node("uniform", [0.0; 2]);
-    materialcraft_engine::file_cmds::replace_package(&mut app.session, replacement, None);
+    snipematerial_engine::file_cmds::replace_package(&mut app.session, replacement, None);
 
     answer_all(&mut app, &files, saved(Path::new("view.png")));
 
@@ -620,11 +620,11 @@ fn a_view_pick_cannot_target_a_reloaded_graph_with_the_same_path() {
 
 #[test]
 fn a_browser_svg_pick_rejects_a_bitmap_without_editing_the_graph() {
-    use materialcraft_engine::formats::{Depth, encode};
+    use snipematerial_engine::formats::{Depth, encode};
     let (mut app, _) = scripted();
     app.graph.view = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(640.0, 480.0));
     let target = GraphRef::active(&app);
-    let image = Image::filled(4, 4, materialcraft_engine::image::Kind::Gray, [0.7; 4]);
+    let image = Image::filled(4, 4, snipematerial_engine::image::Kind::Gray, [0.7; 4]);
     let bytes = encode(&image, "png", Depth::U16, false).unwrap();
     let resources = app.session.pkg.resources.len();
     let nodes = app.session.graph().unwrap().nodes.len();

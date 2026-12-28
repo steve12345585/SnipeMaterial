@@ -1,5 +1,5 @@
 use super::*;
-use materialcraft_core::{FunctionGraph, OutputFormat, SizeMode, ValueType};
+use snipematerial_core::{FunctionGraph, OutputFormat, SizeMode, ValueType};
 
 #[test]
 fn a_switch_requests_just_its_selected_pixels_and_keeps_the_other_inputs_properties() {
@@ -149,7 +149,7 @@ fn preview_replay_keeps_the_full_graph_switch_key() {
 
 #[test]
 fn a_resident_result_reuses_unchanged_work_and_distinguishes_swapped_inputs() {
-    use materialcraft_nodes::atomic::{BlurAxis, BlurExecution, BlurExecutor, GrayFilter};
+    use snipematerial_nodes::atomic::{BlurAxis, BlurExecution, BlurExecutor, GrayFilter};
     use std::sync::atomic::{AtomicBool, AtomicUsize};
 
     // A zero-displacement warp over constant planes isolates cache and routing behavior
@@ -166,8 +166,8 @@ fn a_resident_result_reuses_unchanged_work_and_distinguishes_swapped_inputs() {
             assert_eq!(sampling.step, [0.0; 2]);
             let plane = |slot: usize| inputs.get(slot).copied().unwrap_or(inputs[*source]);
             let value =
-                materialcraft_nodes::ops::blend_px(7, plane(*background).get(0, 0, false), plane(*foreground).get(0, 0, false), *opacity, 0, false, true);
-            let image = materialcraft_nodes::output_precision::apply(Image::filled(inputs[0].width(), inputs[0].height(), Kind::Gray, value), *destination);
+                snipematerial_nodes::ops::blend_px(7, plane(*background).get(0, 0, false), plane(*foreground).get(0, 0, false), *opacity, 0, false, true);
+            let image = snipematerial_nodes::output_precision::apply(Image::filled(inputs[0].width(), inputs[0].height(), Kind::Gray, value), *destination);
             self.0.fetch_add(1, Ordering::Relaxed);
             Some((
                 image,
@@ -331,7 +331,7 @@ fn switch_skips_unselected_transforms_but_keeps_their_validation() {
 
 #[test]
 fn nested_switch_reuses_the_pattern_and_skips_unrequested_transformed_levels() {
-    use materialcraft_core::{PatternGraph, PatternNodeKind};
+    use snipematerial_core::{PatternGraph, PatternNodeKind};
     let mut graph = Graph::new("Octaves");
     graph.size = [5; 2];
     graph.format = OutputFormat::U16;

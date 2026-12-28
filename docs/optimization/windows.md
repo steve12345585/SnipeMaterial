@@ -8,9 +8,9 @@ Windows 11 Home build 26300 ran the x86-64 MSVC release builds with Rust 1.100.0
 
 The virtual display driver version was 11.30.4.434. The Vulkan 1.4.309 inventory listed the discrete NVIDIA device. Both explicit DX12 and default Vulkan presentation and filter compute reported the GTX 1080. The backend-exclusion run below exercises an unavailable compute route on this same machine.
 
-The original CPU revision was `66d9cd293a48d1f2e02976df55de6033f8507298`. The published MaterialCraft revision was `0be0e93a1231d2e8a412cfda78495c79d3c7078f`. The corresponding published craft-libs draft was `7a3c7e5efbd698c90a26c8afe07d96c5b340d809`. The independent application build uses the merged craft-libs revision in Cargo.lock, `b8c299587211efa43d6dc7891924670b997d75ed`.
+The original CPU revision was `66d9cd293a48d1f2e02976df55de6033f8507298`. The published SnipeMaterial revision was `0be0e93a1231d2e8a412cfda78495c79d3c7078f`. The corresponding published craft-libs draft was `7a3c7e5efbd698c90a26c8afe07d96c5b340d809`. The independent application build uses the merged craft-libs revision in Cargo.lock, `b8c299587211efa43d6dc7891924670b997d75ed`.
 
-The “published” columns refer to the pre-Windows handoff. At the start and end of the resumed review, GitHub reported `dc03d031ebbfacb5f0f041dda10fdd974bf2630d` for MaterialCraft #400 and `2e3e68933eba59964fb75a6dd886c7d7df71ff2e` for craft-libs #7139. The later graph, diagnostics and validation commits were tested locally.
+The “published” columns refer to the pre-Windows handoff. At the start and end of the resumed review, GitHub reported `dc03d031ebbfacb5f0f041dda10fdd974bf2630d` for SnipeMaterial #400 and `2e3e68933eba59964fb75a6dd886c7d7df71ff2e` for craft-libs #7139. The later graph, diagnostics and validation commits were tested locally.
 
 The initial Windows CPU and workflow samples used `a5c37535759f4d46c64da1c311719f87fd3ee467`. The instrumented DXC editor used `c0c082582d8960ce7727b3ecf051b970edd0d52b`. The corrected Windows release CLI was built from `dc03d031ebbfacb5f0f041dda10fdd974bf2630d`, with SHA-256 `98b3aba2fcfb99f7f472e1312b4317fe5ed23598796b7907fb9f04e4549134e7`. The machine-readable results retain the build, route, timings, mismatches and process samples for each run. [Windows replay results](windows-results.json)
 
@@ -54,7 +54,7 @@ Run from the matching checkout with the stock content and fresh process settings
 
 ```powershell
 $env:RAYON_NUM_THREADS = '8'
-$env:MATERIALCRAFT_NO_PREFS = '1'
+$env:SNIPEMATERIAL_NO_PREFS = '1'
 $root = (Resolve-Path .).Path
 $run = Join-Path $env:TEMP ([guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
@@ -64,18 +64,18 @@ $new = Join-Path $run 'revised'
 git -C $root worktree add --detach $oldEditor be408589b0b8f8b3d19ca5306135d751c6ac63a3
 git -C $root worktree add --detach $oldCli ce85ccf123a16e0b6962c6c184fba9dd64a37612
 git -C $root worktree add --detach $new 929a9816777730783b07a48feded3f3b84bc5051
-$env:MATERIALCRAFT_SBS_DIR = Join-Path $new 'assets/sbs'
-$env:MATERIALCRAFT_COMPUTE = 'auto'
+$env:SNIPEMATERIAL_SBS_DIR = Join-Path $new 'assets/sbs'
+$env:SNIPEMATERIAL_COMPUTE = 'auto'
 foreach ($checkout in $oldEditor,$new) {
-    $env:MATERIALCRAFT_BUILD_SHA = (git -C $checkout rev-parse HEAD).Trim()
-    if ($checkout -eq $oldEditor) { $env:MATERIALCRAFT_BUILD_SHA = 'a784765659ac733f0315440e0a233f139c744973' }
-    cargo run --manifest-path "$checkout/Cargo.toml" --target-dir "$run/editor-build" --release --locked -p materialcraft-ui-egui --example editor_workflows
+    $env:SNIPEMATERIAL_BUILD_SHA = (git -C $checkout rev-parse HEAD).Trim()
+    if ($checkout -eq $oldEditor) { $env:SNIPEMATERIAL_BUILD_SHA = 'a784765659ac733f0315440e0a233f139c744973' }
+    cargo run --manifest-path "$checkout/Cargo.toml" --target-dir "$run/editor-build" --release --locked -p snipematerial-ui-egui --example editor_workflows
 }
-$env:MATERIALCRAFT_COMPUTE = 'cpu'
-$env:MATERIALCRAFT_BUILD_SHA = (git -C $oldCli rev-parse HEAD).Trim()
-cargo build --manifest-path "$oldCli/Cargo.toml" --target-dir "$new/target" --release --locked -p materialcraft-cli
-$env:MATERIALCRAFT_BUILD_SHA = (git -C $new rev-parse HEAD).Trim()
-cargo build --manifest-path "$new/Cargo.toml" --target-dir "$new/target/optimization/reproduction/candidate-build" --release --locked -p materialcraft-cli
+$env:SNIPEMATERIAL_COMPUTE = 'cpu'
+$env:SNIPEMATERIAL_BUILD_SHA = (git -C $oldCli rev-parse HEAD).Trim()
+cargo build --manifest-path "$oldCli/Cargo.toml" --target-dir "$new/target" --release --locked -p snipematerial-cli
+$env:SNIPEMATERIAL_BUILD_SHA = (git -C $new rev-parse HEAD).Trim()
+cargo build --manifest-path "$new/Cargo.toml" --target-dir "$new/target/optimization/reproduction/candidate-build" --release --locked -p snipematerial-cli
 python "$new/docs/optimization/workflow_replay.py" release precision-export
 python "$new/docs/optimization/workflow_replay.py" candidate precision-export
 ```
@@ -158,7 +158,7 @@ Both 1K and 2K transitions were slower than the published runs on all four deliv
 
 Under the same default routing, the 2K full cook finished 36.324 s earlier than the published run, although the first resized frame arrived 110 ms later. The downsize regressed on all four milestones. At 4K the first newly computed detail arrived 6.058 s later and the full graph finished 110.584 s earlier. Each row represents one material transition. The counts come from the normal editor cook on the physical adapter.
 
-These four timing-only replays ran sequentially after native compilation and the graph comparisons had finished. Each process used default Vulkan presentation and automatic compute. The offscreen constructor uses in-memory thumbnails. The isolated directory supplied through `MATERIALCRAFT_CACHE_DIR` stayed empty. The published offscreen observer predates the per-cook GPU counters.
+These four timing-only replays ran sequentially after native compilation and the graph comparisons had finished. Each process used default Vulkan presentation and automatic compute. The offscreen constructor uses in-memory thumbnails. The isolated directory supplied through `SNIPEMATERIAL_CACHE_DIR` stayed empty. The published offscreen observer predates the per-cook GPU counters.
 
 | Sequential native editor replay | First resized frame | First newly computed detail | Exact Base Color | Full graph | GPU dispatches |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -198,7 +198,7 @@ Across all six normal editor transitions, the worker matched 108 of 108 PNG16 co
 
 The published editor presented through Vulkan on the NVIDIA adapter. On the published CLI an explicit `WGPU_BACKEND=dx12` still dispatched Blur through Vulkan. The revised ordinary automatic 2048² Blur used Vulkan by default and used DX12 when explicitly selected. Each executed 10 kernels, uploaded 64 MiB and read back 64 MiB. The DX12 sample reported 1,361.59 ms for first device setup, 13.30 ms in the device pass and 104.97 ms from submission to host. The default Vulkan sample reported 1,776.35 ms setup and 17.62 ms in the pass. These are separate cold processes under load. CPU-only and GPU-preferred with no admitted backend (`WGPU_BACKEND=gl`) both completed with zero GPU work. The system still had a physical Vulkan device during the exclusion test.
 
-On both backends the 2K Directional Warp replay dispatched on all six uncached cooks and matched the frozen CPU height SHA-256 `e5cd2e8b239aec5d715e6e8c336927d01b3f748694da6a14b8798fb620f99e40`. The backend-exclusion replay produced the same file using CPU. The compute executor still opens its device on demand through the cook worker. Shared resident Normal measurements belong to the separate craft-libs example. [Shared Windows measurements](https://github.com/storytold/craft-libs/pull/7139)
+On both backends the 2K Directional Warp replay dispatched on all six uncached cooks and matched the frozen CPU height SHA-256 `e5cd2e8b239aec5d715e6e8c336927d01b3f748694da6a14b8798fb620f99e40`. The backend-exclusion replay produced the same file using CPU. The compute executor still opens its device on demand through the cook worker. Shared resident Normal measurements belong to the separate craft-libs example. [Shared Windows measurements](https://github.com/steve12345585/snipe-libs/pull/7139)
 
 All six original application render regressions passed on the physical GTX 1080 on each backend. They exercised cancellation before and after submission, recovery with a new device after device loss, size-limit refusal followed by a valid dispatch, and every stored channel of the resident Warp and Switch output. A seventh test submitted eight 1024² Blur jobs on the same executor, cancelled each after submission, drained each result, then successfully retried and compared the pixels with the original completed GPU output. Both debug and release passed all seven tests on DX12 and Vulkan. [Physical cancellation test](../../crates/render/src/compute/tests.rs)
 
@@ -326,7 +326,7 @@ With builds and other review workloads finished, the independent editor repeated
 
 The connected drag median fell 3.2%. The disconnected median rose 14.8% and both revised disconnected drag medians exceeded both earlier medians. Connected selection and deletion also took longer at the median, and zoom p95 increased in both configurations. The eliminated port copies therefore give a predictable reduction in allocation work with mixed observed frame times. [Individual rounds](windows-results.json)
 
-The optional paired observer timed the shared widget callbacks inside the ordinary MaterialCraft editor. The complete frame includes the other editor panels, input handling, thumbnails and delivery of the accessibility tree. The port timer covers declaration of the accessible port nodes. The shared fixture separately measured host layout, CPU tessellation and the effect of enabling the complete accessibility tree.
+The optional paired observer timed the shared widget callbacks inside the ordinary SnipeMaterial editor. The complete frame includes the other editor panels, input handling, thumbnails and delivery of the accessibility tree. The port timer covers declaration of the accessible port nodes. The shared fixture separately measured host layout, CPU tessellation and the effect of enabling the complete accessibility tree.
 
 | Connected drag, paired editor | Normal median / p95 ms | Overview median / p95 ms |
 | --- | ---: | ---: |
@@ -355,13 +355,13 @@ The independent application's library suites passed the same 575 cases in debug 
 
 The follow-up observers were built from `a784765659ac733f0315440e0a233f139c744973`, with the same merged dependency pin. The file-backed sidecar test, native wheel replay, existing scroll/store regression, bitmap decoder and all seven selected physical compute regressions passed in both Windows profiles. Both release cancellation runs identified the physical adapter and returned matching retry pixels. Scoped Clippy with warnings denied, workspace formatting and all 13 layer checks passed. The 41-case general offscreen result above predates the separately run wheel case. [Test binary SHA-256 values and follow-up measurements](windows-results.json)
 
-The final paired release also passed all 106 formats tests with the reproduced lockfile. The paired graph and formats checkout used MaterialCraft `ad2aae1df6750847f98bb82fab90840ac0606d4c` and craft-libs `e56f9cc7ac42e86cb098c7d1f60fa368f0bf8dee`. The latter adds documentation to the shared code at `5d62215609bf3b4da83e6154cb95f99f14070788`.
+The final paired release also passed all 106 formats tests with the reproduced lockfile. The paired graph and formats checkout used SnipeMaterial `ad2aae1df6750847f98bb82fab90840ac0606d4c` and craft-libs `e56f9cc7ac42e86cb098c7d1f60fa368f0bf8dee`. The latter adds documentation to the shared code at `5d62215609bf3b4da83e6154cb95f99f14070788`.
 
 The locked release command crash sweep, the node library's `every_node_cooks`, and all 19 render view-settings cases passed. The render cases include separating the two visible cube faces under default studio lighting. The release UI integration suite passed all 74 active cases and listed four opt-in cases as ignored. The corrected Normal interaction and GPU screenshot passed in both debug and release. Both captures were 1400 × 860 pixels. The machine-readable results record their individual SHA-256 values. [Test counts and captures](windows-results.json)
 
 ## Upstream follow-up
 
-The shared graph workload still spent hundreds of milliseconds per overview frame with all 800 cards and 19,200 ports visible. The shared draft records the cost of preserving port access, drawing and tessellation. The application stays pinned to merged dependencies. Reprofile the normal material editor after a compatible shared widget revision merges. [Shared graph measurements](https://github.com/storytold/craft-libs/pull/7139)
+The shared graph workload still spent hundreds of milliseconds per overview frame with all 800 cards and 19,200 ports visible. The shared draft records the cost of preserving port access, drawing and tessellation. The application stays pinned to merged dependencies. Reprofile the normal material editor after a compatible shared widget revision merges. [Shared graph measurements](https://github.com/steve12345585/snipe-libs/pull/7139)
 
 The 16-map BMP export peaked near 285 MiB while producing 256 MiB of output. A writer-based image-codec API can be evaluated against the same byte comparisons and Windows replacement failure. A further resident Normal integration needs an application caller, a physical dispatch trace and an exact exported Normal. [Current shared filter and application boundaries](README.md)
 
@@ -371,22 +371,22 @@ Run from the revised source tree. Use separate build directories for each revisi
 
 ```powershell
 $env:RAYON_NUM_THREADS = '8'
-$env:MATERIALCRAFT_SBS_DIR = (Resolve-Path assets/sbs).Path
-$env:MATERIALCRAFT_COMPUTE_TIMESTAMPS = '1'
-$env:MATERIALCRAFT_NO_PREFS = '1'
+$env:SNIPEMATERIAL_SBS_DIR = (Resolve-Path assets/sbs).Path
+$env:SNIPEMATERIAL_COMPUTE_TIMESTAMPS = '1'
+$env:SNIPEMATERIAL_NO_PREFS = '1'
 $env:PYTHONUTF8 = '1'
 $root = (Resolve-Path .).Path
 $builds = Join-Path $root 'target/optimization/reproduction'
-$env:MATERIALCRAFT_BUILD_SHA = (git -C $original rev-parse HEAD).Trim()
-cargo build --manifest-path "$original/Cargo.toml" --locked --release -p materialcraft-cli --target-dir "$builds/base-build"
-$env:MATERIALCRAFT_BUILD_SHA = (git -C $published rev-parse HEAD).Trim()
-cargo build --manifest-path "$published/Cargo.toml" --locked --release -p materialcraft-cli --target-dir "$published/target"
+$env:SNIPEMATERIAL_BUILD_SHA = (git -C $original rev-parse HEAD).Trim()
+cargo build --manifest-path "$original/Cargo.toml" --locked --release -p snipematerial-cli --target-dir "$builds/base-build"
+$env:SNIPEMATERIAL_BUILD_SHA = (git -C $published rev-parse HEAD).Trim()
+cargo build --manifest-path "$published/Cargo.toml" --locked --release -p snipematerial-cli --target-dir "$published/target"
 New-Item -ItemType Directory -Force "$root/target/release" | Out-Null
-Copy-Item "$published/target/release/materialcraft-cli.exe" "$root/target/release/materialcraft-cli.exe"
-$env:MATERIALCRAFT_BUILD_SHA = (git -C $root rev-parse HEAD).Trim()
-cargo build --locked --release -p materialcraft-cli --target-dir "$builds/candidate-build"
-$env:MATERIALCRAFT_BUILD_SHA = $null
-$env:MATERIALCRAFT_COMPUTE = 'cpu'
+Copy-Item "$published/target/release/snipematerial-cli.exe" "$root/target/release/snipematerial-cli.exe"
+$env:SNIPEMATERIAL_BUILD_SHA = (git -C $root rev-parse HEAD).Trim()
+cargo build --locked --release -p snipematerial-cli --target-dir "$builds/candidate-build"
+$env:SNIPEMATERIAL_BUILD_SHA = $null
+$env:SNIPEMATERIAL_COMPUTE = 'cpu'
 python docs/optimization/brick_resize.py original "$evidence/original-up" --sizes 1024 2048 --export
 python docs/optimization/brick_resize.py release "$evidence/published-up" --sizes 1024 2048 --reference "$evidence/original-up"
 python docs/optimization/brick_resize.py candidate "$evidence/revised-up" --sizes 1024 2048 --reference "$evidence/original-up"
@@ -401,12 +401,12 @@ foreach ($build in 'original', 'release', 'candidate') {
 To reproduce the resource checkpoints, use the 512² `mixed.mcraft` produced by `replay.py`. The lifetime command runs each build in a fresh process, samples private bytes and working set through `K32GetProcessMemoryInfo`, and looks up dedicated and shared GPU allocations for that process. A missing WDDM row is written as JSON `null`.
 
 ```powershell
-$env:MATERIALCRAFT_COMPUTE = 'auto'
+$env:SNIPEMATERIAL_COMPUTE = 'auto'
 $env:WGPU_BACKEND = $null
 python docs/optimization/replay.py release "$evidence/mixed" --sizes 512 --repeats 1 > "$evidence/mixed.jsonl"
 foreach ($build in 'release', 'candidate') {
     foreach ($route in 'auto', 'gpu') {
-        $env:MATERIALCRAFT_COMPUTE = $route
+        $env:SNIPEMATERIAL_COMPUTE = $route
         $env:WGPU_BACKEND = if ($build -eq 'candidate' -and $route -eq 'gpu') { 'dx12' } else { $null }
         python docs/optimization/session_lifetime.py $build "$evidence/mixed/512/mixed.mcraft" "$evidence/lifetime-$build-$route" --expect-release > "$evidence/lifetime-$build-$route.json"
     }
@@ -445,12 +445,12 @@ if (![IO.File]::ReadAllText($snapshot).Contains('mod graph_workload;')) {
 ```
 
 ```powershell
-$env:MATERIALCRAFT_COMPUTE = 'auto'
+$env:SNIPEMATERIAL_COMPUTE = 'auto'
 foreach ($backend in 'default', 'dx12') {
     $env:WGPU_BACKEND = if ($backend -eq 'default') { $null } else { $backend }
     foreach ($direction in 'up', 'down', '4k') {
         $env:MC_BRICKS_RESIZE = $direction
-        cargo test --locked --release -p materialcraft-ui-egui --test snapshot brick_resize::editor_resize_delivery -- --exact --ignored --nocapture --test-threads=1
+        cargo test --locked --release -p snipematerial-ui-egui --test snapshot brick_resize::editor_resize_delivery -- --exact --ignored --nocapture --test-threads=1
     }
 }
 $env:WGPU_BACKEND = $null
@@ -458,13 +458,13 @@ foreach ($wiring in 'wired', 'unwired') {
     $env:MC_GRAPH_WIRING = $wiring
     foreach ($zoom in 'normal', 'overview') {
         $env:MC_GRAPH_ZOOM = $zoom
-        cargo test --locked --release -p materialcraft-ui-egui --test snapshot graph_workload::wide_material_editor -- --exact --ignored --nocapture --test-threads=1
+        cargo test --locked --release -p snipematerial-ui-egui --test snapshot graph_workload::wide_material_editor -- --exact --ignored --nocapture --test-threads=1
     }
 }
-cargo test --locked --release -p materialcraft-engine --lib validate_displayed_tiles_after_an_unrelated_library_edit -- --ignored --nocapture
-cargo test --locked --release -p materialcraft-ui-egui --lib preview_disk_cache -- --include-ignored --nocapture --test-threads=1
-cargo test --locked --release -p materialcraft-ui-egui --test snapshot library::wheel_scrolling_reuses_displayed_library_textures -- --exact --ignored --nocapture --test-threads=1
-cargo test --locked --release -p materialcraft-engine --lib session::tests::measure_cold_and_cached_bitmap_decode -- --exact --ignored --nocapture --test-threads=1
+cargo test --locked --release -p snipematerial-engine --lib validate_displayed_tiles_after_an_unrelated_library_edit -- --ignored --nocapture
+cargo test --locked --release -p snipematerial-ui-egui --lib preview_disk_cache -- --include-ignored --nocapture --test-threads=1
+cargo test --locked --release -p snipematerial-ui-egui --test snapshot library::wheel_scrolling_reuses_displayed_library_textures -- --exact --ignored --nocapture --test-threads=1
+cargo test --locked --release -p snipematerial-engine --lib session::tests::measure_cold_and_cached_bitmap_decode -- --exact --ignored --nocapture --test-threads=1
 ```
 
 For the first six matched timing samples, set `$publishedEditor` and `$revisedEditor` to the frozen snapshot executables. Run from the revised repository root after the builds have finished. Each invocation starts a new editor process with in-memory thumbnails. The subsequent downsize pair ran revised first and published second.
@@ -472,8 +472,8 @@ For the first six matched timing samples, set `$publishedEditor` and `$revisedEd
 ```powershell
 $env:MC_BRICKS_PNG16_REFERENCE = $null
 $env:WGPU_BACKEND = $null
-$env:MATERIALCRAFT_COMPUTE = 'auto'
-$env:MATERIALCRAFT_CACHE_DIR = (New-Item -ItemType Directory -Force "$evidence/bricks-timing-cache").FullName
+$env:SNIPEMATERIAL_COMPUTE = 'auto'
+$env:SNIPEMATERIAL_CACHE_DIR = (New-Item -ItemType Directory -Force "$evidence/bricks-timing-cache").FullName
 $samples = @(
     @{ editor = $publishedEditor; size = 'up' }
     @{ editor = $revisedEditor; size = 'up' }
@@ -490,17 +490,17 @@ foreach ($sample in $samples) {
 ```
 
 ```powershell
-$env:MATERIALCRAFT_COMPUTE = 'cpu'
+$env:SNIPEMATERIAL_COMPUTE = 'cpu'
 python docs/optimization/warp_replay.py candidate "$evidence/warp-cpu" --expect cpu
 python docs/optimization/switch_replay.py candidate "$evidence/warp-cpu/warp.mcraft" "$evidence/switch-cpu" --expect cpu
-$env:MATERIALCRAFT_COMPUTE = 'auto'
+$env:SNIPEMATERIAL_COMPUTE = 'auto'
 foreach ($backend in 'dx12', 'vulkan') {
     $env:WGPU_BACKEND = $backend
     python docs/optimization/warp_replay.py candidate "$evidence/warp-$backend" --expect gpu
     python docs/optimization/switch_replay.py candidate "$evidence/warp-cpu/warp.mcraft" "$evidence/switch-$backend" --expect gpu --reference "$evidence/switch-cpu/results.json"
 }
 $env:WGPU_BACKEND = 'gl'
-$env:MATERIALCRAFT_COMPUTE = 'gpu'
+$env:SNIPEMATERIAL_COMPUTE = 'gpu'
 python docs/optimization/switch_replay.py candidate "$evidence/warp-cpu/warp.mcraft" "$evidence/switch-fallback" --expect cpu --reference "$evidence/switch-cpu/results.json"
 ```
 
@@ -516,14 +516,14 @@ $revisions = @{
 foreach ($variant in 'before', 'after') {
     $checkout = Join-Path $evidence "graph-source-$variant"
     git -C $root worktree add --detach $checkout $revisions[$variant]
-    $artifacts = cargo test --manifest-path "$checkout/Cargo.toml" --target-dir "$evidence/graph-build" --locked --release -p materialcraft-ui-egui --test snapshot --no-run --message-format=json
+    $artifacts = cargo test --manifest-path "$checkout/Cargo.toml" --target-dir "$evidence/graph-build" --locked --release -p snipematerial-ui-egui --test snapshot --no-run --message-format=json
     if ($LASTEXITCODE -ne 0) { throw "Could not build $variant observer" }
     $snapshot = $artifacts | ForEach-Object { $_ | ConvertFrom-Json } | Where-Object { $_.reason -eq 'compiler-artifact' -and $_.target.name -eq 'snapshot' -and $_.executable } | Select-Object -Last 1
     Copy-Item -LiteralPath $snapshot.executable -Destination "$evidence/graph-$variant.exe"
 }
-$env:MATERIALCRAFT_CACHE_DIR = (New-Item -ItemType Directory "$evidence/overview-cache").FullName
+$env:SNIPEMATERIAL_CACHE_DIR = (New-Item -ItemType Directory "$evidence/overview-cache").FullName
 $env:WGPU_BACKEND = $null
-$env:MATERIALCRAFT_COMPUTE = 'auto'
+$env:SNIPEMATERIAL_COMPUTE = 'auto'
 $env:MC_GRAPH_ZOOM = 'overview'
 $env:MC_GRAPH_PHASES = $null
 foreach ($variant in 'before', 'after', 'after', 'before') {
@@ -536,27 +536,27 @@ foreach ($variant in 'before', 'after', 'after', 'before') {
 
 ### Pair the two drafts locally
 
-Start with the application checkout on draft #400. The patch redirects its shared crates to a sibling checkout of craft-libs #7139 at `5171991726682fba1015f87d30c3d0b152082208`. The native observer passes a frame timer to the graph and its nodes. The paired build uses egui `c4550042e06a4bb43b2c453464b21e247e295dff`. Its lockfile has SHA-256 `2850a31c961804d3a684f03300b65cba7a57e7fa3e59e3004ca925d9fc381430` with LF line endings. Use the historical recipe to reproduce the Windows figures above. [Local pairing patch](windows-local-pair.patch) · [Recipe for the published Windows measurements](https://github.com/storytold/materialcraft/blob/86c5345f847cc01de3e268d815d75b3ac07ba51c/docs/optimization/windows.md#pair-the-two-drafts-locally)
+Start with the application checkout on draft #400. The patch redirects its shared crates to a sibling checkout of craft-libs #7139 at `5171991726682fba1015f87d30c3d0b152082208`. The native observer passes a frame timer to the graph and its nodes. The paired build uses egui `c4550042e06a4bb43b2c453464b21e247e295dff`. Its lockfile has SHA-256 `2850a31c961804d3a684f03300b65cba7a57e7fa3e59e3004ca925d9fc381430` with LF line endings. Use the historical recipe to reproduce the Windows figures above. [Local pairing patch](windows-local-pair.patch) · [Recipe for the published Windows measurements](https://github.com/steve12345585/SnipeMaterial/blob/86c5345f847cc01de3e268d815d75b3ac07ba51c/docs/optimization/windows.md#pair-the-two-drafts-locally)
 
 ```powershell
 $comparison = Join-Path $evidence 'paired-source'
 New-Item -ItemType Directory -Force $comparison | Out-Null
-$appPair = Join-Path $comparison 'MaterialCraft'
+$appPair = Join-Path $comparison 'SnipeMaterial'
 git -C $root worktree add --detach $appPair HEAD
-git -C $libsRepository fetch https://github.com/storytold/craft-libs.git refs/pull/7139/head
+git -C $libsRepository fetch https://github.com/steve12345585/snipe-libs.git refs/pull/7139/head
 git -C $libsRepository worktree add --detach (Join-Path $comparison 'craft-libs') 5171991726682fba1015f87d30c3d0b152082208
 git -C $appPair apply --check --unidiff-zero "$root/docs/optimization/windows-local-pair.patch"
 git -C $appPair apply --unidiff-zero "$root/docs/optimization/windows-local-pair.patch"
 Push-Location $appPair
-cargo tree --locked -p materialcraft-ui-egui -i craft-ui-widgets
-cargo test --locked --release -p materialcraft-ui-egui --lib graph::interaction_tests::
+cargo tree --locked -p snipematerial-ui-egui -i craft-ui-widgets
+cargo test --locked --release -p snipematerial-ui-egui --lib graph::interaction_tests::
 foreach ($measurePhases in '0', '1') {
     $env:MC_GRAPH_PHASES = $measurePhases
     foreach ($wiring in 'wired', 'unwired') {
         $env:MC_GRAPH_WIRING = $wiring
         foreach ($zoom in 'normal', 'overview') {
             $env:MC_GRAPH_ZOOM = $zoom
-            cargo test --locked --release -p materialcraft-ui-egui --test snapshot graph_workload::wide_material_editor -- --exact --ignored --nocapture --test-threads=1
+            cargo test --locked --release -p snipematerial-ui-egui --test snapshot graph_workload::wide_material_editor -- --exact --ignored --nocapture --test-threads=1
         }
     }
 }
@@ -570,7 +570,7 @@ Two synchronized 2048² grayscale blur branches ran through the normal node disp
 
 The shared `gray_filters` example at 1024² uploaded 4 MiB of U16 inputs, allocated 6 MiB of scratch and read back a 4 MiB U8 normal in one transfer. The preceding shared head used 8, 12 and 16 MiB respectively. Both versions corrected the same 1,680 boundary pixels. Warm reuse uploaded zero bytes in both. The timing samples varied, including slower warm runs with packing. The repeatable gain here is fewer bytes transferred and retained. Five cold statistics scans of a 4096² RGBA float image on this Linux host had a median of 147 ms before and 9.8 ms after parallel reduction, with the same four channel means.
 
-Headless Chromium ran the MaterialCraft editor with 800 connected graph instances, each with 12 inputs and 12 outputs, on a 1280 × 800 canvas. The table measures CPU time for 16 warm editor frames in a release WebAssembly build. It includes the accessibility mirror update and excludes GPU presentation. Disabling AccessKit was a test control. Normal routing keeps accessibility enabled.
+Headless Chromium ran the SnipeMaterial editor with 800 connected graph instances, each with 12 inputs and 12 outputs, on a 1280 × 800 canvas. The table measures CPU time for 16 warm editor frames in a release WebAssembly build. It includes the accessibility mirror update and excludes GPU presentation. Disabling AccessKit was a test control. Normal routing keeps accessibility enabled.
 
 | Graph view | Elements in the accessibility mirror | Median / p95 with accessibility | Median / p95 with the test control |
 | --- | ---: | ---: | ---: |
@@ -585,13 +585,13 @@ The TextureCraft review covered the merged work around #1000 through #1059, incl
 
 | Failure | Change and verification |
 | --- | --- |
-| Failure to allocate an upload buffer | MaterialCraft Blur and Warp and the shared filter worker now return control to the CPU caller when a mapped upload fails. The shared filter tests exercise a refused upload and a succeeding retry. MaterialCraft tests compare stored channels after device loss. [TextureCraft #1040](https://github.com/storytold/texturecraft/pull/1040) |
-| Concurrent headless GL work | A shared EGL context could abort the process when two workers made it current. Each shared-library GL worker now opens an independent instance. The process keeps EGL initialized and serializes adapter discovery to avoid a reproduced NVIDIA driver crash when EGL setup overlaps Vulkan enumeration. All 75 tests passed on Mesa GLES and Lavapipe, and on three consecutive runs each with NVIDIA Vulkan and the mixed Vulkan/GL configuration. [TextureCraft #1038](https://github.com/storytold/texturecraft/pull/1038) |
-| Export to a Windows network path | An earlier Wine replay tested a separate UNC workaround. This application refactor keeps authorized workspace operations rooted in the granted directory handle. A UNC fix that retains that boundary is separate work. [TextureCraft #1038](https://github.com/storytold/texturecraft/pull/1038) |
+| Failure to allocate an upload buffer | SnipeMaterial Blur and Warp and the shared filter worker now return control to the CPU caller when a mapped upload fails. The shared filter tests exercise a refused upload and a succeeding retry. SnipeMaterial tests compare stored channels after device loss. [TextureCraft #1040](https://github.com/steve12345585/SnipeTexture/pull/1040) |
+| Concurrent headless GL work | A shared EGL context could abort the process when two workers made it current. Each shared-library GL worker now opens an independent instance. The process keeps EGL initialized and serializes adapter discovery to avoid a reproduced NVIDIA driver crash when EGL setup overlaps Vulkan enumeration. All 75 tests passed on Mesa GLES and Lavapipe, and on three consecutive runs each with NVIDIA Vulkan and the mixed Vulkan/GL configuration. [TextureCraft #1038](https://github.com/steve12345585/SnipeTexture/pull/1038) |
+| Export to a Windows network path | An earlier Wine replay tested a separate UNC workaround. This application refactor keeps authorized workspace operations rooted in the granted directory handle. A UNC fix that retains that boundary is separate work. [TextureCraft #1038](https://github.com/steve12345585/SnipeTexture/pull/1038) |
 
-MaterialCraft's 3D preview shades its mesh on the CPU. Its compute pipelines use the default Vulkan heap policy and have no persistent pipeline cache. The large bake-mesh upload, custom Linux heap threshold and shared on-disk pipeline cache fixes in TextureCraft have no corresponding code path here. [Linux Vulkan startup](https://github.com/storytold/texturecraft/pull/1035) · [Bake-mesh staging](https://github.com/storytold/texturecraft/pull/1037) · [Pipeline cache](https://github.com/storytold/texturecraft/pull/1038)
+SnipeMaterial's 3D preview shades its mesh on the CPU. Its compute pipelines use the default Vulkan heap policy and have no persistent pipeline cache. The large bake-mesh upload, custom Linux heap threshold and shared on-disk pipeline cache fixes in TextureCraft have no corresponding code path here. [Linux Vulkan startup](https://github.com/steve12345585/SnipeTexture/pull/1035) · [Bake-mesh staging](https://github.com/steve12345585/SnipeTexture/pull/1037) · [Pipeline cache](https://github.com/steve12345585/SnipeTexture/pull/1038)
 
-The pinned presentation renderer can still panic if a GUI vertex or index upload fails. Adopt the merged egui fix in a coordinated dependency update and verify recovery of unsaved documents during a real Windows display-driver reset. The compute-device recovery test exercises a separate device. [egui #105](https://github.com/storytold/egui/pull/105)
+The pinned presentation renderer can still panic if a GUI vertex or index upload fails. Adopt the merged egui fix in a coordinated dependency update and verify recovery of unsaved documents during a real Windows display-driver reset. The compute-device recovery test exercises a separate device. [egui #105](https://github.com/steve12345585/snipe-egui/pull/105)
 
 ### Repeat the application checks
 
@@ -600,34 +600,34 @@ Run these commands in the ordinary application checkout. The individual Bricks a
 ```powershell
 $env:MC_SNAPSHOT_DIR = Join-Path $evidence 'native-snapshots'
 New-Item -ItemType Directory -Force $env:MC_SNAPSHOT_DIR | Out-Null
-$scope = @('-p','materialcraft-eval','-p','materialcraft-engine','-p','materialcraft-render','-p','materialcraft-ui-egui')
+$scope = @('-p','snipematerial-eval','-p','snipematerial-engine','-p','snipematerial-render','-p','snipematerial-ui-egui')
 cargo fmt --all -- --check
 cargo run --locked -p xtask -- layers
 cargo run --locked -p xtask -- wasm
 cargo test --locked @scope --lib
 cargo test --locked --release @scope --lib
-cargo test --locked --release -p materialcraft-engine --test it
-cargo test --locked --release -p materialcraft-engine --test session panic_hunt
-cargo test --locked --release -p materialcraft-nodes --lib every_node_cooks
-cargo test --locked --release -p materialcraft-render --test view_settings
+cargo test --locked --release -p snipematerial-engine --test it
+cargo test --locked --release -p snipematerial-engine --test session panic_hunt
+cargo test --locked --release -p snipematerial-nodes --lib every_node_cooks
+cargo test --locked --release -p snipematerial-render --test view_settings
 foreach ($backend in 'dx12', 'vulkan') {
     $env:WGPU_BACKEND = $backend
-    cargo test --locked --release -p materialcraft-render --lib compute::tests -- --include-ignored --nocapture --test-threads=1
+    cargo test --locked --release -p snipematerial-render --lib compute::tests -- --include-ignored --nocapture --test-threads=1
 }
 $env:WGPU_BACKEND = $null
-cargo test --locked --release -p materialcraft-ui-egui --test it
-cargo test --locked --release --no-fail-fast -p materialcraft-ui-egui --test normal_maps --test resize -- --include-ignored --nocapture --test-threads=1
-cargo test --locked --release -p materialcraft-ui-egui --test snapshot -- --include-ignored --skip brick_resize:: --skip graph_workload:: --test-threads=1
+cargo test --locked --release -p snipematerial-ui-egui --test it
+cargo test --locked --release --no-fail-fast -p snipematerial-ui-egui --test normal_maps --test resize -- --include-ignored --nocapture --test-threads=1
+cargo test --locked --release -p snipematerial-ui-egui --test snapshot -- --include-ignored --skip brick_resize:: --skip graph_workload:: --test-threads=1
 cargo clippy --locked @scope --all-targets -- -D warnings
 ```
 
 To sample the filter's memory at cancellation, obtain the exact release test executable from Cargo. The recorder pauses that test at each ownership boundary, reads its private bytes, working set and WDDM allocations, and lets it continue. It reports the selected adapter and requires a successful submission on the requested backend and a pixel-identical retry.
 
 ```powershell
-$artifacts = cargo test --locked --release -p materialcraft-render --lib --no-run --message-format=json
+$artifacts = cargo test --locked --release -p snipematerial-render --lib --no-run --message-format=json
 if ($LASTEXITCODE -ne 0) { throw 'Could not build the render test executable' }
 $renderTest = $artifacts | ForEach-Object { $_ | ConvertFrom-Json } | Where-Object {
-    $_.reason -eq 'compiler-artifact' -and $_.target.name -eq 'materialcraft_render' -and $_.executable -and $_.profile.test
+    $_.reason -eq 'compiler-artifact' -and $_.target.name -eq 'snipematerial_render' -and $_.executable -and $_.profile.test
 } | Select-Object -Last 1
 foreach ($backend in 'dx12', 'vulkan') {
     python docs/optimization/windows_cancel.py $renderTest.executable $backend

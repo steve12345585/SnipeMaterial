@@ -123,7 +123,7 @@ pub(crate) fn candidates(app: &SnipeMaterialApp, function: Option<&FunctionEdito
 }
 
 /// Match image and value ports as graph.connect does. Dots and output nodes also accept values.
-fn graph_candidates(app: &MaterialCraftApp, wire: &SearchWire) -> Vec<(String, SearchCandidate)> {
+fn graph_candidates(app: &SnipeMaterialApp, wire: &SearchWire) -> Vec<(String, SearchCandidate)> {
     let Ok(current) = app.session.graph() else { return Vec::new() };
     let (value_type, accepts_any) = match wire {
         SearchWire::From((node, port)) => {

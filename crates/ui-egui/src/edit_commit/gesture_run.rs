@@ -1,6 +1,6 @@
 use craft_behavior::value::GestureId;
 
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 
 /// The command a gesture's `Update` last ran through [`super::send`], and the session revision it left. A `Commit` carries
 /// the last proposed value, which that `Update` usually ran already (only an `Update` of the release's own pass is
@@ -15,7 +15,7 @@ pub(crate) struct GestureRun {
 
 impl GestureRun {
     /// The gesture's last run was `command` with `params`, and the document is still as that run left it.
-    pub(super) fn repeats(app: &MaterialCraftApp, gesture: GestureId, command: &str, params: &serde_json::Value) -> bool {
+    pub(super) fn repeats(app: &SnipeMaterialApp, gesture: GestureId, command: &str, params: &serde_json::Value) -> bool {
         app.gesture_run
             .as_ref()
             .is_some_and(|run| run.gesture == gesture && run.command == command && run.revision == app.session.revision() && run.params == *params)

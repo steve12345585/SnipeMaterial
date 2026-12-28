@@ -139,7 +139,7 @@ fn deleting_an_exposed_input_detaches_its_parameter_functions_and_undo_restores_
 
 #[test]
 fn exposing_an_imported_integer_list_preserves_labels_and_stored_values() {
-    use materialcraft_engine::{
+    use snipematerial_engine::{
         Session,
         core::ParameterEditor,
         formats::sbs::{read_sbs, write_sbs},

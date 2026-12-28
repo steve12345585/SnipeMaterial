@@ -1,4 +1,4 @@
-use materialcraft_geom::view::{Background, ColorSpace, DiagnosticMode, MeshInfo, Shader, View3d, ViewChannels};
+use snipematerial_geom::view::{Background, ColorSpace, DiagnosticMode, MeshInfo, Shader, View3d, ViewChannels};
 
 use crate::{Lighting, Look, MATERIAL_GROUPS, Scene, Settings, camera};
 
@@ -89,7 +89,7 @@ pub(super) fn make(scene: &Scene, light: &Lighting, settings: &Settings, [w, h]:
 
     for (index, lamp) in settings.lights.iter().enumerate() {
         if let Some(lamp) = lamp {
-            let position = scene.center + materialcraft_geom::glam::Vec3::from(lamp.position) * scene.radius;
+            let position = scene.center + snipematerial_geom::glam::Vec3::from(lamp.position) * scene.radius;
             rows[26 + index * 2] = position.extend(1.0).to_array();
             rows[27 + index * 2] = [lamp.color[0], lamp.color[1], lamp.color[2], 0.0];
         }

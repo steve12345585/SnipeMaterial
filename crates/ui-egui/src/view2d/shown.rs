@@ -77,13 +77,13 @@ mod card;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use materialcraft_engine::core::{Graph, Package, ParameterInheritance, Value};
+    use snipematerial_engine::core::{Graph, Package, ParameterInheritance, Value};
 
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn suspended_card_stays_provisional_at_native_size_and_tracks_parent() {
         use super::card::Card;
-        use materialcraft_engine::{
+        use snipematerial_engine::{
             core::SizeMode,
             image::{Image, Kind},
             nodes::atomic::MaterialImage,
@@ -96,7 +96,7 @@ mod tests {
         graph.node_mut(node).unwrap().base.size_mode = SizeMode::RelativeToParent;
         let mut package = Package::new("Preview");
         package.graphs.push(graph);
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::Session::new(package), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::Session::new(package), crate::UiState::default());
         app.session.view2d.node = Some(node);
         app.session.cook();
         let image = Arc::new(MaterialImage::new([64; 2], Kind::Color, OutputFormat::F32, Arc::new(Card), || None));
@@ -123,7 +123,7 @@ mod tests {
 
     #[test]
     fn a_resized_instance_previews_each_port_at_its_own_extent() {
-        use materialcraft_engine::core::SizeMode;
+        use snipematerial_engine::core::SizeMode;
 
         let mut child = Graph::new("Maps");
         for name in ["fixed", "relative"] {
@@ -140,7 +140,7 @@ mod tests {
         graph.node_mut(instance).unwrap().params.insert("graph".into(), Value::Text(child.name.clone()));
         let mut package = Package::new("Maps");
         package.graphs.extend([graph, child]);
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::Session::new(package), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::Session::new(package), crate::UiState::default());
         app.session.view2d.node = Some(instance);
         app.session.cook();
         app.run("graph.size", serde_json::json!({"width": 16, "height": 32})).unwrap();
@@ -164,7 +164,7 @@ mod tests {
         graph.node_mut(source).unwrap().base.size = [3, 0];
         let mut package = Package::new("Wide");
         package.graphs.push(graph);
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::Session::new(package), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::Session::new(package), crate::UiState::default());
         app.session.view2d.node = Some(source);
         app.session.cook();
 
@@ -189,7 +189,7 @@ mod tests {
         graph.connect(source, "output", child, "input").unwrap();
         let mut package = Package::new("Wide");
         package.graphs.push(graph);
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::Session::new(package), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::Session::new(package), crate::UiState::default());
         app.session.cook();
 
         app.run("graph.size", serde_json::json!({"width": 1024, "height": 4})).unwrap();
@@ -221,11 +221,11 @@ mod tests {
         parent.node_mut(instance).unwrap().params.insert("graph".into(), Value::Text(child.name.clone()));
         let mut package = Package::new("Precision");
         package.graphs.extend([parent, child]);
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::Session::new(package), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::Session::new(package), crate::UiState::default());
         app.session.graph_mut().unwrap().size = [4; 2];
         app.session.cook();
         app.session.view2d.node = Some(instance);
-        let ports = materialcraft_engine::eval::ports(&app.session.pkg, app.session.graph().unwrap(), app.session.graph().unwrap().node(instance).unwrap()).1;
+        let ports = snipematerial_engine::eval::ports(&app.session.pkg, app.session.graph().unwrap(), app.session.graph().unwrap().node(instance).unwrap()).1;
         for (port, definition) in ports.iter().enumerate() {
             app.session.view2d.port = port;
             let shown = Shown::current(&app).unwrap();

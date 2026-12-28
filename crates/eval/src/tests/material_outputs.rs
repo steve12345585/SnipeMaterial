@@ -1,7 +1,7 @@
 use crate::{Cache, NodeOutput, Options, cook};
 use craft_texture::{Image, Kind};
-use materialcraft_core::{FunctionGraph, Graph, OutputFormat, Package, Value};
-use materialcraft_nodes::atomic::BlurExecutor;
+use snipematerial_core::{FunctionGraph, Graph, OutputFormat, Package, Value};
+use snipematerial_nodes::atomic::BlurExecutor;
 use std::sync::{Arc, Mutex, atomic::AtomicBool};
 
 mod test_executor;
@@ -27,7 +27,7 @@ fn automatic_preview_releases_shared_inputs_before_image_and_value_recovery() {
     let mut sample = FunctionGraph::constant(Value::Float2([0.25, 0.6]));
     sample.output = Some(sample.add("samplecol", &[sample.output.unwrap()], Some(Value::Int2([0, 1]))));
     graph.node_mut(value).unwrap().params.insert("function".into(), Value::Function(Box::new(sample)));
-    let mut sample = FunctionGraph::input("$pos", materialcraft_core::ValueType::Float2);
+    let mut sample = FunctionGraph::input("$pos", snipematerial_core::ValueType::Float2);
     sample.output = Some(sample.add("samplelum", &[sample.output.unwrap()], Some(Value::Int2([0, 3]))));
     graph.node_mut(pixel).unwrap().params.insert("function".into(), Value::Function(Box::new(sample)));
     let mut package = Package::new("Preview");
@@ -70,7 +70,7 @@ fn nested_uniform_retries_vector_functions_with_current_bindings() {
     let uniform = graph.add_node("uniform", [0.0; 2]);
     let node = graph.node_mut(uniform).unwrap();
     node.params.insert("color_mode".into(), Value::Bool(false));
-    let mut function = FunctionGraph::input("rgba", materialcraft_core::ValueType::Float4);
+    let mut function = FunctionGraph::input("rgba", snipematerial_core::ValueType::Float4);
     let zero = function.add_constant(Value::Float4([0.0; 4]));
     function.output = Some(function.add("max", &[function.output.unwrap(), zero], None));
     node.functions.insert("color".into(), function);
@@ -96,7 +96,7 @@ fn nested_uniform_retries_vector_functions_with_current_bindings() {
 
 #[test]
 fn nested_blend_retries_opacity_on_failed_readback_and_invalidates_changed_inputs() {
-    use materialcraft_core::ValueType;
+    use snipematerial_core::ValueType;
 
     for (identifier, key) in [("amount", "amount"), ("%amount", "amount"), ("", "")] {
         let mut graph = Graph::new("Opacity");
@@ -135,7 +135,7 @@ fn nested_blend_retries_opacity_on_failed_readback_and_invalidates_changed_input
 
 #[test]
 fn directional_warp_restores_both_properties_and_invalidates_each_independently() {
-    use materialcraft_core::ValueType;
+    use snipematerial_core::ValueType;
 
     let mut graph = Graph::new("Nested direction");
     graph.size = [7; 2];
@@ -177,7 +177,7 @@ fn directional_warp_restores_both_properties_and_invalidates_each_independently(
 
 #[test]
 fn nested_assignment_cannot_change_an_earlier_direction_on_retry() {
-    use materialcraft_core::{GraphInstance, ValueType};
+    use snipematerial_core::{GraphInstance, ValueType};
     use std::{borrow::Cow, collections::BTreeMap};
 
     let mut graph = Graph::new("Direction");
@@ -209,7 +209,7 @@ fn nested_assignment_cannot_change_an_earlier_direction_on_retry() {
     let values = crate::parameter::resolve_parameters(
         &Package::new("Direction"),
         node,
-        materialcraft_nodes::find("directional_warp"),
+        snipematerial_nodes::find("directional_warp"),
         &mut variables,
         Default::default(),
         &[],
@@ -224,7 +224,7 @@ fn nested_assignment_cannot_change_an_earlier_direction_on_retry() {
 
 #[test]
 fn nested_warp_retries_intensity_and_declines_programs_outside_cook_limits() {
-    use materialcraft_core::ValueType;
+    use snipematerial_core::ValueType;
 
     let mut graph = Graph::new("Warp intensity");
     graph.size = [8; 2];
@@ -259,7 +259,7 @@ fn nested_warp_retries_intensity_and_declines_programs_outside_cook_limits() {
 
 #[test]
 fn refused_scalar_keeps_blend_and_small_warp_on_device_with_host_settings() {
-    use materialcraft_core::ValueType;
+    use snipematerial_core::ValueType;
 
     let mut graph = Graph::new("Filter fallback");
     graph.size = [7; 2];
@@ -303,7 +303,7 @@ fn editor_replays_caller_images_and_invalidates_changed_arguments() {
     let transform = graph.add_node("transformation", [0.0; 2]);
     graph.connect(input, "output", transform, "input").unwrap();
     let ink = graph.add_node("uniform", [0.0; 2]);
-    graph.node_mut(ink).unwrap().functions.insert("color".into(), FunctionGraph::input("ink", materialcraft_core::ValueType::Float4));
+    graph.node_mut(ink).unwrap().functions.insert("color".into(), FunctionGraph::input("ink", snipematerial_core::ValueType::Float4));
     let mut package = Package::new("Preview");
     package.graphs.push(graph);
     let executor = Arc::new(TestExecutor::default());
@@ -562,7 +562,7 @@ fn a_large_reference_finishes_a_multi_input_blend_before_holding_a_longer_single
 
     // Exercise the oversized parent schedule with small individual buffers
     for node in &mut graph.nodes {
-        node.base.size_mode = materialcraft_core::SizeMode::Absolute;
+        node.base.size_mode = snipematerial_core::SizeMode::Absolute;
         node.base.size = [4; 2];
     }
     let mut package = Package::new("Material");
@@ -595,7 +595,7 @@ fn a_distant_input_survives_a_checkpoint_and_a_refused_restore() {
     let blend = graph.add_node("blend", [0.0; 2]);
     graph.node_mut(source).unwrap().params.insert("color".into(), Value::Color([0.8, 0.4, 0.2, 1.0]));
     for node in &mut graph.nodes {
-        node.base.size_mode = materialcraft_core::SizeMode::Absolute;
+        node.base.size_mode = snipematerial_core::SizeMode::Absolute;
         node.base.size = if node.id == source { [11; 2] } else { [5; 2] };
     }
     graph.connect(source, "output", first, "input").unwrap();
@@ -881,7 +881,7 @@ fn graph_instances_preserve_a_matching_device_input_and_its_cache_key() {
 
     // The instance also runs the scalar Switch probe before its image traversal
     let switch = child.add_node("blend", [0.0; 2]);
-    child.node_mut(switch).unwrap().params.insert("mode".into(), Value::Enum(materialcraft_nodes::ops::SWITCH_BLEND_MODE as u32));
+    child.node_mut(switch).unwrap().params.insert("mode".into(), Value::Enum(snipematerial_nodes::ops::SWITCH_BLEND_MODE as u32));
     child.connect(input, "output", output, "input").unwrap();
     let mut package = Package::new("Material");
     package.graphs.extend([parent, child]);
@@ -985,7 +985,7 @@ fn value_processor_passes_a_device_value_to_a_pixel_processor_without_mapping_it
     let value = graph.add_node("value_processor", [0.0; 2]);
     let pixel = graph.add_node("pixel_processor", [0.0; 2]);
     graph.connect(source, "output", value, "input0").unwrap();
-    graph.node_mut(pixel).unwrap().input_values.insert("level".into(), materialcraft_core::ValueType::Float);
+    graph.node_mut(pixel).unwrap().input_values.insert("level".into(), snipematerial_core::ValueType::Float);
     graph.connect(value, "output", pixel, "level").unwrap();
     let mut function = FunctionGraph::constant(Value::Float2([0.23, -0.7]));
     let a = function.add("samplelum", &[function.output.unwrap()], Some(Value::Int2([0, 1])));
@@ -993,7 +993,7 @@ fn value_processor_passes_a_device_value_to_a_pixel_processor_without_mapping_it
     let b = function.add("samplelum", &[uv], Some(Value::Int2([0, 3])));
     function.output = Some(function.add("add", &[a, b], None));
     graph.node_mut(value).unwrap().params.insert("function".into(), Value::Function(Box::new(function)));
-    let pixel_function = FunctionGraph::input("level", materialcraft_core::ValueType::Float);
+    let pixel_function = FunctionGraph::input("level", snipematerial_core::ValueType::Float);
     graph.node_mut(pixel).unwrap().params.insert("function".into(), Value::Function(Box::new(pixel_function)));
     let mut package = Package::new("Material");
     package.graphs.push(graph);
@@ -1017,7 +1017,7 @@ fn value_processor_passes_a_device_value_to_a_pixel_processor_without_mapping_it
 
 #[test]
 fn resized_instance_cache_hit_does_not_read_an_equivalent_device_argument() {
-    use materialcraft_nodes::atomic::MaterialImage;
+    use snipematerial_nodes::atomic::MaterialImage;
     let mut graph = Graph::new("Nested");
     graph.size = [4, 4];
     let input = graph.add_node("input_grayscale", [0.0; 2]);
@@ -1041,7 +1041,7 @@ fn resized_instance_cache_hit_does_not_read_an_equivalent_device_argument() {
 
 #[test]
 fn nested_pattern_samples_original_argument_when_the_bridge_resizes_on_device() {
-    use materialcraft_nodes::atomic::MaterialImage;
+    use snipematerial_nodes::atomic::MaterialImage;
     let (graph, input, stamp) = super::bitmap_impulse_graph();
     let mut package = Package::new("Wired pattern");
     package.graphs.push(graph);
@@ -1133,7 +1133,7 @@ fn automatic_preview_recomputes_signed_zero_divisors_in_pixel_functions() {
     let executor = Arc::new(TestExecutor { retry_failed_downloads: true, ..Default::default() });
     let cache = Arc::new(Mutex::new(Cache::default()));
     let preview = |literal, argument, previous| {
-        let mut function = FunctionGraph::input("divisor", materialcraft_core::ValueType::Float);
+        let mut function = FunctionGraph::input("divisor", snipematerial_core::ValueType::Float);
         let one = function.add_constant(Value::Float(1.0));
         let denominator = function.add_constant(Value::Float(literal));
         let red = function.add("div", &[one, denominator], None);
@@ -1168,7 +1168,7 @@ fn first_edit_of_a_single_output_reuses_a_multi_pass_input_until_pressure() {
     let source = graph.add_node("uniform", [0.0; 2]);
     let small = graph.add_node("transformation", [0.0; 2]);
     let base = &mut graph.node_mut(small).unwrap().base;
-    base.size_mode = materialcraft_core::SizeMode::Absolute;
+    base.size_mode = snipematerial_core::SizeMode::Absolute;
     base.size = [5; 2];
     let filter = graph.add_node("transformation", [0.0; 2]);
     let output = graph.add_node("output", [0.0; 2]);

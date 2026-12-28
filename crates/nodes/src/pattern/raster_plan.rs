@@ -8,7 +8,7 @@ use super::{
     stamp_coordinates::StampCoordinates,
 };
 use crate::atomic::{BlurExecution, BlurExecutor, MaterialImage, MaterialInput, MaterialPlane};
-use materialcraft_core::OutputFormat;
+use snipematerial_core::OutputFormat;
 
 pub(super) struct RasterPlan<'a> {
     pub batch: GpuRaster<'a>,

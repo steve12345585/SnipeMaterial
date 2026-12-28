@@ -102,7 +102,7 @@ fn every_shortcut_is_a_chord_and_the_catalog_wins_a_shared_chord() {
 /// Shortcut dispatch through the runtime: the app's own gating of each chord.
 #[test]
 fn cleared_shortcuts_do_not_fall_back_to_framework_defaults() {
-    let mut harness = harness_of(MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default()));
+    let mut harness = harness_of(SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default()));
     let map = craft_ui::runtime::commands::keymap(&harness.ctx).unwrap();
     for old in ["Ctrl+Shift+Z", "Ctrl+X", "Ctrl+Q"] {
         assert_eq!(map.holder(&parse_shortcut(old).unwrap()), None, "{old} should be free");
@@ -245,8 +245,8 @@ fn delete_waits_behind_the_unsaved_prompt() {
 
 #[test]
 fn backspace_reconnects_the_selected_filters_input_and_output() {
-    use materialcraft_engine::core::NodeId;
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+    use snipematerial_engine::core::NodeId;
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
     let mut add = |name, source: Option<u64>| {
         let mut params = json!({"def": name});
         if let Some(source) = source {
@@ -358,14 +358,14 @@ fn every_help_link_row_asks_to_open_its_page() {
 
 #[test]
 fn graph_alignment_keys_move_only_the_selection_and_undo_as_one_edit() {
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
     let mut ids = Vec::new();
     for at in [[13, 25], [247, 221], [490, 379]] {
         ids.push(app.run("graph.node.add", json!({"def": "uniform", "at": at})).unwrap()["id"].as_u64().unwrap());
     }
     app.run("graph.select", json!({"ids": &ids[..2]})).unwrap();
     let mut harness = harness_of(app);
-    let positions = |h: &Harness<'_, MaterialCraftApp>| h.state().session.graph().unwrap().nodes.iter().map(|node| node.pos).collect::<Vec<_>>();
+    let positions = |h: &Harness<'_, SnipeMaterialApp>| h.state().session.graph().unwrap().nodes.iter().map(|node| node.pos).collect::<Vec<_>>();
     let before = positions(&harness);
 
     press(&mut harness, Modifiers::NONE, Key::H);
@@ -380,7 +380,7 @@ fn graph_alignment_keys_move_only_the_selection_and_undo_as_one_edit() {
     let snapped = positions(&harness);
     let grid = harness.state().session.grid_size;
     for i in 0..2 {
-        assert_eq!(snapped[i], materialcraft_engine::graph_grid::snap_position(before[i], Some(grid)));
+        assert_eq!(snapped[i], snipematerial_engine::graph_grid::snap_position(before[i], Some(grid)));
     }
     assert_eq!(snapped[2], before[2]);
 }
@@ -404,7 +404,7 @@ fn maximizing_the_panel_under_the_pointer_preserves_the_layout() {
 }
 
 /// The opacity the title `text` of a node card was last drawn with, 0 to 255.
-fn title_alpha(harness: &Harness<'static, MaterialCraftApp>, text: &str) -> u8 {
+fn title_alpha(harness: &Harness<'static, SnipeMaterialApp>, text: &str) -> u8 {
     fn titles(shape: &egui::Shape, text: &str, found: &mut Vec<u8>) {
         match shape {
             egui::Shape::Vec(shapes) => shapes.iter().for_each(|shape| titles(shape, text, found)),
@@ -430,7 +430,7 @@ fn title_alpha(harness: &Harness<'static, MaterialCraftApp>, text: &str) -> u8 {
 /// view nor the selection moves.
 #[test]
 fn graph_search_fades_the_other_nodes_while_typing_and_leaves_the_view() {
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
     for (label, at) in [("Dither", [0, 0]), ("Disc", [200, 0]), ("Moss", [400, 0])] {
         let id = app.run("graph.node.add", json!({"def": "uniform", "at": at})).unwrap()["id"].as_u64().unwrap();
         app.run("graph.node.rename", json!({"id": id, "label": label})).unwrap();
@@ -440,7 +440,7 @@ fn graph_search_fades_the_other_nodes_while_typing_and_leaves_the_view() {
     let mut harness = harness_of(app);
     let (before, camera) = (nodes(&harness), harness.state().ui.graph_camera);
     let plain = title_alpha(&harness, "Moss");
-    let faded = |harness: &Harness<'static, MaterialCraftApp>| ["Dither", "Disc", "Moss"].map(|title| title_alpha(harness, title) < plain);
+    let faded = |harness: &Harness<'static, SnipeMaterialApp>| ["Dither", "Disc", "Moss"].map(|title| title_alpha(harness, title) < plain);
 
     press(&mut harness, Modifiers::COMMAND, Key::F);
 
@@ -472,13 +472,13 @@ fn graph_search_fades_the_other_nodes_while_typing_and_leaves_the_view() {
 #[test]
 fn graph_search_takes_a_listed_variable_and_its_options() {
     use egui_kittest::kittest::By;
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
     let blend = app.run("graph.node.add", json!({"def": "blend"})).unwrap()["id"].clone();
     app.run("graph.node.add", json!({"def":"pixel_processor"})).unwrap();
     app.run("graph.exposed.add", json!({"id":"brightness", "bind":{"node":blend,"param":"opacity"}})).unwrap();
     app.graph.filter.text = "prior query".into();
     let mut harness = harness_of(app);
-    let matches = |harness: &Harness<'static, MaterialCraftApp>| harness.state().graph.filter.matches().unwrap().len();
+    let matches = |harness: &Harness<'static, SnipeMaterialApp>| harness.state().graph.filter.matches().unwrap().len();
 
     harness.get(By::new().role(egui::accesskit::Role::Button).label("Variables")).click();
     harness.run_steps(3);
@@ -528,7 +528,7 @@ fn graph_search_takes_a_listed_variable_and_its_options() {
     }
 }
 
-fn assert_finder_variables(harness: &Harness<'static, MaterialCraftApp>, canvas: &str) {
+fn assert_finder_variables(harness: &Harness<'static, SnipeMaterialApp>, canvas: &str) {
     use egui_kittest::kittest::By;
     let mut expected = vec!["$normalformat", "$physicalsize", "$pixelratio", "$size", "$sizelog2", "$tiling", "$time", "$uvtile"];
     if matches!(canvas, "pixel_processor" | "fx_map") {
@@ -549,7 +549,7 @@ fn assert_finder_variables(harness: &Harness<'static, MaterialCraftApp>, canvas:
 fn the_material_type_menu_offers_absent_nodes_and_groups_input_types() {
     use egui::accesskit::Role;
     use egui_kittest::kittest::By;
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
     for def in ["input_color", "input_grayscale", "input_value", "output"] {
         app.run("graph.node.add", json!({"def": def})).unwrap();
     }
@@ -571,10 +571,10 @@ fn the_material_type_menu_offers_absent_nodes_and_groups_input_types() {
 fn graph_search_finds_and_frames_nodes_in_each_subgraph_editor() {
     use crate::function::{FunctionEditor, FunctionTarget, library};
     use egui_kittest::kittest::By;
-    use materialcraft_engine::core::{NodeId, PatternNodeKind};
+    use snipematerial_engine::core::{NodeId, PatternNodeKind};
 
     for canvas in ["function", "pixel_processor", "value_processor", "fx_map"] {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         if canvas == "function" {
             app.run("file.new", json!({"kind": "function"})).unwrap();
             app.function_editor = Some(FunctionEditor::standalone(app.session.graph));
@@ -596,11 +596,11 @@ fn graph_search_finds_and_frames_nodes_in_each_subgraph_editor() {
             library::add(&mut app, &library::FunctionLibraryDrag::Operation("add".into()));
             let added = app.function_editor.as_ref().unwrap().selection[0];
             library::add(&mut app, &library::FunctionLibraryDrag::Operation("abs".into()));
-            let definition = materialcraft_engine::nodes::function::definition;
+            let definition = snipematerial_engine::nodes::function::definition;
             (definition("add").unwrap().label, definition("abs").unwrap().label, added)
         };
 
-        let picked = |app: &MaterialCraftApp| {
+        let picked = |app: &SnipeMaterialApp| {
             app.function_editor
                 .as_ref()
                 .map(|editor| &editor.selection)
@@ -685,7 +685,7 @@ fn graph_search_finds_and_frames_nodes_in_each_subgraph_editor() {
 /// Node ids are local to a graph, even when two graphs belong to the same package.
 #[test]
 fn graph_search_matches_the_graph_open_in_the_view() {
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
     let first = app.run("graph.node.add", json!({"def": "uniform"})).unwrap()["id"].as_u64().unwrap();
     app.run("graph.node.rename", json!({"id": first, "label": "Violet"})).unwrap();
 
@@ -695,7 +695,7 @@ fn graph_search_matches_the_graph_open_in_the_view() {
     app.run("graph.node.rename", json!({"id": first, "label": "Green"})).unwrap();
     app.run("graph.open", json!({"graph": 0})).unwrap();
     let mut harness = harness_of(app);
-    let matches = |harness: &Harness<'static, MaterialCraftApp>| harness.state().graph.filter.matches().unwrap().len();
+    let matches = |harness: &Harness<'static, SnipeMaterialApp>| harness.state().graph.filter.matches().unwrap().len();
 
     press(&mut harness, Modifiers::COMMAND, Key::F);
     harness.event(Event::Text("violet".into()));
@@ -713,7 +713,7 @@ fn graph_search_matches_the_graph_open_in_the_view() {
 fn modified_right_drags_zoom_and_pan_without_opening_the_menu() {
     let mut harness = harness_of(sample_app());
     let at = harness.state().graph.view.center();
-    let drag = |harness: &mut Harness<'static, MaterialCraftApp>, modifiers| {
+    let drag = |harness: &mut Harness<'static, SnipeMaterialApp>, modifiers| {
         harness.event(Event::PointerMoved(at));
         harness.run_steps(2);
         let to = at - egui::vec2(30.0, 45.0);
@@ -762,7 +762,7 @@ fn modified_right_drags_zoom_and_pan_without_opening_the_menu() {
 fn a_saved_node_key_precedes_alignment_with_two_nodes_selected() {
     let mut ui = UiState::default();
     ui.shortcut_overrides.insert("node.add.node:blur", vec!["H".into()]);
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), ui);
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), ui);
     let ids: Vec<_> =
         [[0, 0], [250, 150]].into_iter().map(|at| app.run("graph.node.add", json!({"def": "uniform", "at": at})).unwrap()["id"].as_u64().unwrap()).collect();
     let mut harness = harness_of(app);
@@ -783,13 +783,13 @@ fn a_saved_node_key_precedes_alignment_with_two_nodes_selected() {
 fn graph_toggle_uses_the_configured_chord_for_the_whole_click() {
     use crate::gesture::{Button, Gesture, Pointer};
 
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
     let id = app.run("graph.node.add", json!({"def": "uniform", "at": [0, 0]})).unwrap()["id"].as_u64().unwrap();
     Gesture::Toggle.assign(&mut app.ui.prefs, Platform::current(), 0, Some(Pointer { mods: craft_keymap::Mods::SHIFT, ..Pointer::plain(Button::Left) }));
     let mut h = harness_of(app);
     let pos = h.state().graph.rects.iter().find(|(key, _)| key.0 == id).unwrap().1.center();
     h.hover_at(pos);
-    let click = |h: &mut Harness<'static, MaterialCraftApp>, modifiers| {
+    let click = |h: &mut Harness<'static, SnipeMaterialApp>, modifiers| {
         h.event(Event::ModifiersChanged(modifiers));
         for pressed in [true, false] {
             h.event(Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers });
@@ -812,7 +812,7 @@ fn a_function_dot_uses_the_press_position_and_stays_selected() {
 
     let mut ui = UiState::default();
     ui.prefs.pointer_shortcuts.insert("node.function.node:dot".into(), vec![Pointer::plain(Button::Middle)]);
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), ui);
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), ui);
     app.run("file.new", json!({"kind":"function"})).unwrap();
     let mut h = harness_of(app);
     let pos = crate::annotation::camera(h.state()).rect.center();
@@ -829,18 +829,18 @@ fn a_function_dot_uses_the_press_position_and_stays_selected() {
     assert_eq!(graph.nodes.len(), count + 1);
     let added = graph.nodes.last().unwrap().id;
     assert_eq!(app.function_editor.as_ref().unwrap().selection, [added]);
-    assert_eq!(app.session.selection, [materialcraft_engine::core::NodeId(u64::from(added))]);
+    assert_eq!(app.session.selection, [snipematerial_engine::core::NodeId(u64::from(added))]);
 }
 
 #[test]
 fn the_same_node_key_follows_the_focused_graph() {
-    use materialcraft_engine::core::NodeId;
+    use snipematerial_engine::core::NodeId;
     for kind in ["material", "function", "pixel_processor", "fx_map"] {
         let mut ui = UiState::default();
         for id in ["node.add.node:blur", "node.function.function:add", "node.pattern.pattern:markov2"] {
             ui.shortcut_overrides.insert(id, vec!["B".into()]);
         }
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), ui);
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), ui);
         if kind == "function" {
             app.run("file.new", json!({"kind":"function"})).unwrap();
             app.function_editor = Some(crate::function::FunctionEditor::standalone(app.session.graph));
@@ -854,7 +854,7 @@ fn the_same_node_key_follows_the_focused_graph() {
             }
         }
         let mut harness = harness_of(app);
-        let counts = |app: &MaterialCraftApp| {
+        let counts = |app: &SnipeMaterialApp| {
             [
                 app.session.graph().unwrap().nodes.len(),
                 app.function_editor.as_ref().and_then(|editor| editor.current(app)).map_or(0, |graph| graph.nodes.len()),

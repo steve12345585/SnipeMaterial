@@ -6,7 +6,7 @@ use super::toolbar::{ATOMIC_QUICK, alignment_panel, alignment_tools, import_menu
 use super::{NodeBadge, NodePalette, NodeType};
 use super::{quick_group::QuickGroup, quick_group_target::QuickGroupTarget};
 use super::{quick_node_tile::QuickNodeTile, quick_strip_plan::QuickStripPlan};
-use crate::{MaterialCraftApp, i18n::tr};
+use crate::{SnipeMaterialApp, i18n::tr};
 use craft_behavior::IconId;
 use craft_theme::{ControlSize, CustomVariant, Tokens, Variant, VariantLook};
 use craft_ui::{
@@ -27,8 +27,8 @@ use serde_json::json;
 /// The clear line between two tiles, in points.
 const SEAM: f32 = 1.0;
 
-pub(super) const ANNOTATION_BUTTON: CustomVariant = CustomVariant::new::<IconButtonStyleKey>("materialcraft.graph-annotation-button", add_button_look);
-const NODE_TILE: CustomVariant = CustomVariant::new::<IconButtonStyleKey>("materialcraft.graph-node-tile", |tokens| {
+pub(super) const ANNOTATION_BUTTON: CustomVariant = CustomVariant::new::<IconButtonStyleKey>("snipematerial.graph-annotation-button", add_button_look);
+const NODE_TILE: CustomVariant = CustomVariant::new::<IconButtonStyleKey>("snipematerial.graph-node-tile", |tokens| {
     let mut look = add_button_look(tokens);
     // The ToolRail role uses muted ink at rest
     look.text.hover = tokens.color.text.muted;
@@ -43,7 +43,7 @@ fn add_button_look(tokens: &Tokens) -> VariantLook {
     look
 }
 
-pub(super) fn show(app: &mut MaterialCraftApp, ui: &mut Ui, annotations: Vec<(&'static str, CommandRef, &'static str)>) {
+pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, annotations: Vec<(&'static str, CommandRef, &'static str)>) {
     let env = Env::of(ui);
     let grip = StyleCx::of_env(ui.ctx(), &env).control_of(ControlSize::Md).icon;
     let prefs = &app.ui.prefs;
@@ -147,7 +147,7 @@ fn bar(label: &'static str) -> Bar<'static> {
     Bar::new(tr(label), BarKind::Tool).control_size(ControlSize::Md).gap(Gap::None).pad_edges(PadEdges::Inline)
 }
 
-fn group_row(app: &mut MaterialCraftApp, ui: &mut Ui, group: QuickGroup, tiles: &[QuickNodeTile], plan: QuickStripPlan) -> (egui::Rect, bool) {
+fn group_row(app: &mut SnipeMaterialApp, ui: &mut Ui, group: QuickGroup, tiles: &[QuickNodeTile], plan: QuickStripPlan) -> (egui::Rect, bool) {
     let gap = if group == QuickGroup::Nodes { Gap::None } else { Gap::Tight };
     let mut moving = false;
     let row = Row::new()
@@ -208,7 +208,7 @@ pub(super) fn function_dot(ui: &mut Ui) {
 
 /// The three FX-Map operations fold before the annotation buttons and routing Dot.
 pub(super) fn pattern(ui: &mut Ui, annotations: &[(&'static str, CommandRef, &'static str)]) {
-    use materialcraft_engine::core::PatternNodeKind;
+    use snipematerial_engine::core::PatternNodeKind;
     let tile = |kind: PatternNodeKind| QuickNodeTile {
         command: CommandRef::with_params("ui.graph.quickAdd", json!({"def": kind.native_id()})),
         icon: crate::pattern::kind::icon_name(kind),
@@ -288,7 +288,7 @@ fn more_tiles(ui: &mut Ui, tiles: &[QuickNodeTile]) {
 }
 
 /// The parent size, folded to its caption and a button that opens it.
-fn folded_parent_size(app: &mut MaterialCraftApp, ui: &mut Ui) {
+fn folded_parent_size(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     Text::new(tr("Parent size:")).shade(Shade::Muted).elide(Elide::End).show(ui);
     let label = tr("Show the parent size");
     let button = more_button(ui, label, PopupKind::Dialog);
@@ -302,7 +302,7 @@ fn folded_parent_size(app: &mut MaterialCraftApp, ui: &mut Ui) {
 }
 
 /// The alignment tools, folded to a button that opens them in a panel, which stays open while they are used.
-fn folded_alignment_tools(app: &mut MaterialCraftApp, ui: &mut Ui) {
+fn folded_alignment_tools(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let label = tr("More alignment tools");
     let button = more_button(ui, label, PopupKind::Dialog);
     if button.clicked() {

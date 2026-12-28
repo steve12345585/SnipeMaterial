@@ -103,7 +103,7 @@ fn failed_materialx_reexport_preserves_the_last_complete_material() {
 #[test]
 fn headless_mcp_requires_both_workspace_roots_at_startup() {
     let temp = tempfile::tempdir().unwrap();
-    let cli = env!("CARGO_BIN_EXE_materialcraft-cli");
+    let cli = env!("CARGO_BIN_EXE_snipematerial-cli");
     for root in [None, Some("--automation-read-root"), Some("--automation-write-root")] {
         let mut child = std::process::Command::new(cli);
         child.args(["mcp", "--headless"]);

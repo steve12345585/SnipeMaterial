@@ -3,7 +3,7 @@
 use super::{
     graph_destination::GraphDestination, graph_header_navigation::GraphHeaderNavigation, graph_header_segment::GraphHeaderSegment, subgraph_navigation,
 };
-use crate::{MaterialCraftApp, function::FunctionEditor, i18n::tr, pattern::PatternEditor};
+use crate::{SnipeMaterialApp, function::FunctionEditor, i18n::tr, pattern::PatternEditor};
 use craft_behavior::IconId;
 use craft_theme::{Rgba, Variant};
 use craft_ui::{
@@ -16,10 +16,10 @@ use craft_ui::{
     runtime::env::Env,
     style::{GlyphRole, StyleCx},
 };
-use materialcraft_engine::{GraphTarget, core::NodeId};
+use snipematerial_engine::{GraphTarget, core::NodeId};
 
 const BREADCRUMB_FACE: Variant =
-    Variant::Custom(craft_theme::CustomVariant::new::<<ToggleButton<'static> as Meta>::StyleKey>("materialcraft.breadcrumb", |tokens| {
+    Variant::Custom(craft_theme::CustomVariant::new::<<ToggleButton<'static> as Meta>::StyleKey>("snipematerial.breadcrumb", |tokens| {
         let mut face = Variant::GHOST.resolve(tokens);
         face.fill.hover = Rgba::TRANSPARENT;
         face.fill.pressed = Rgba::TRANSPARENT;
@@ -27,7 +27,7 @@ const BREADCRUMB_FACE: Variant =
         face
     }));
 
-pub(crate) fn reset(app: &mut MaterialCraftApp, command: &str) {
+pub(crate) fn reset(app: &mut SnipeMaterialApp, command: &str) {
     app.graph.header_path.clear();
     app.graph.header_revision = None;
 
@@ -54,7 +54,7 @@ fn append(
     }
 }
 
-fn path(app: &MaterialCraftApp) -> Vec<GraphHeaderSegment> {
+fn path(app: &SnipeMaterialApp) -> Vec<GraphHeaderSegment> {
     let mut path = Vec::new();
     let mut instance = None;
     for parent in &app.graph_parents {
@@ -66,12 +66,12 @@ fn path(app: &MaterialCraftApp) -> Vec<GraphHeaderSegment> {
 }
 
 #[cfg(test)]
-pub(super) fn labels(app: &MaterialCraftApp) -> Vec<String> {
+pub(super) fn labels(app: &SnipeMaterialApp) -> Vec<String> {
     path(app).iter().filter_map(|segment| segment.label(&app.session)).collect()
 }
 
 /// Keep only reachable descendants. A new editor reached through the canvas also becomes a breadcrumb choice.
-fn remember(app: &mut MaterialCraftApp, live: &[GraphHeaderSegment]) {
+fn remember(app: &mut SnipeMaterialApp, live: &[GraphHeaderSegment]) {
     let revision = (app.session.revision(), app.session.library_generation());
     if app.graph.header_revision != Some(revision) {
         for route in &mut app.graph.visited_paths {
@@ -92,7 +92,7 @@ fn remember(app: &mut MaterialCraftApp, live: &[GraphHeaderSegment]) {
     }
 }
 
-fn visit(app: &mut MaterialCraftApp, ctx: &egui::Context, route: &[GraphHeaderSegment], active: usize, index: usize) -> bool {
+fn visit(app: &mut SnipeMaterialApp, ctx: &egui::Context, route: &[GraphHeaderSegment], active: usize, index: usize) -> bool {
     if index <= active {
         subgraph_navigation::back(app, active - index);
     } else {
@@ -106,7 +106,7 @@ fn visit(app: &mut MaterialCraftApp, ctx: &egui::Context, route: &[GraphHeaderSe
     path(app) == route[..=index]
 }
 
-pub(super) fn show(app: &mut MaterialCraftApp, ui: &mut egui::Ui) {
+pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut egui::Ui) {
     if !app.session.has_package() || app.session.graph().is_err() {
         app.graph.header_path.clear();
         app.graph.visited_paths.clear();
@@ -245,7 +245,7 @@ pub(super) fn show(app: &mut MaterialCraftApp, ui: &mut egui::Ui) {
 }
 
 /// The displayed trail can extend past the canvas while its retained descendants still exist.
-fn displayed(app: &mut MaterialCraftApp) -> (Vec<GraphHeaderSegment>, usize) {
+fn displayed(app: &mut SnipeMaterialApp) -> (Vec<GraphHeaderSegment>, usize) {
     let live = path(app);
     let active = live.len() - 1;
     remember(app, &live);
@@ -255,7 +255,7 @@ fn displayed(app: &mut MaterialCraftApp) -> (Vec<GraphHeaderSegment>, usize) {
 }
 
 /// Open a displayed breadcrumb in a separate graph view. A missing depth selects the current canvas.
-pub(crate) fn open_tab(app: &mut MaterialCraftApp, ctx: &egui::Context, depth: Option<usize>) -> bool {
+pub(crate) fn open_tab(app: &mut SnipeMaterialApp, ctx: &egui::Context, depth: Option<usize>) -> bool {
     if !app.session.has_package() || app.session.graph().is_err() {
         return false;
     }
@@ -297,18 +297,18 @@ mod tests {
     use egui_kittest::kittest::{By, NodeT as _, Queryable as _};
     use serde_json::json;
 
-    fn harness(app: MaterialCraftApp) -> egui_kittest::Harness<'static, MaterialCraftApp> {
+    fn harness(app: SnipeMaterialApp) -> egui_kittest::Harness<'static, SnipeMaterialApp> {
         egui_kittest::Harness::builder()
             .with_size(egui::vec2(750.0, 160.0))
             .with_context_setup(|ctx| {
-                MaterialCraftApp::install_headless_runtime(ctx, None).unwrap();
+                SnipeMaterialApp::install_headless_runtime(ctx, None).unwrap();
             })
-            .build_ui_state(|ui, app: &mut MaterialCraftApp| super::show(app, ui), app)
+            .build_ui_state(|ui, app: &mut SnipeMaterialApp| super::show(app, ui), app)
     }
 
-    fn window(app: MaterialCraftApp) -> egui_kittest::Harness<'static, MaterialCraftApp> {
+    fn window(app: SnipeMaterialApp) -> egui_kittest::Harness<'static, SnipeMaterialApp> {
         let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1600.0, 960.0)).build_eframe(|cc| {
-            MaterialCraftApp::install_headless_runtime(&cc.egui_ctx, None).unwrap();
+            SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).unwrap();
             app
         });
         h.run_steps(4);
@@ -332,7 +332,7 @@ mod tests {
     }
 
     /// Match the inked atlas image inside the closed button to the active icon pack's right chevron.
-    fn assert_caret_painted(h: &egui_kittest::Harness<'_, MaterialCraftApp>, bounds: egui::Rect) {
+    fn assert_caret_painted(h: &egui_kittest::Harness<'_, SnipeMaterialApp>, bounds: egui::Rect) {
         let actual =
             h.output().shapes.iter().find_map(|shape| icon_in(&shape.shape, bounds.intersect(shape.clip_rect))).expect("visible icon inside the child chooser");
         let env = Env::of_root(&h.ctx);
@@ -353,8 +353,8 @@ mod tests {
 
     #[test]
     fn breadcrumb_tabs_keep_the_original_nested_editor_when_the_other_view_navigates_or_closes() {
-        use materialcraft_engine::core::{FunctionGraph, Graph, Value};
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+        use snipematerial_engine::core::{FunctionGraph, Graph, Value};
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         app.run("graph.rename", json!({"name": "Surface"})).unwrap();
         let graph = app.session.graph_mut().unwrap();
         let instance = graph.add_node("graph_instance", [0.0; 2]);
@@ -462,7 +462,7 @@ mod tests {
     #[test]
     fn editing_a_parameter_function_draws_the_function_outline() {
         for (parameter, base, label) in [("intensity", false, "Intensity [Blur]"), ("randomseed", true, "Random seed [Blur]")] {
-            let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+            let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
             let owner = app.run("graph.node.add", json!({"def":"blur"})).unwrap()["id"].clone();
             let target = json!({"id":owner,"param":parameter,"base":base});
             app.run("graph.node.function", target.clone()).unwrap();
@@ -506,7 +506,7 @@ mod tests {
             }
         }
 
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         app.run("graph.rename", json!({"name":"Surface"})).unwrap();
         app.run("file.new", json!({"name":"Detail","template":"empty"})).unwrap();
         let detail = app.session.graph;
@@ -515,7 +515,7 @@ mod tests {
         let mut h = window(app);
         let control = |template, title: &str| crate::i18n::trf(template, &[("title", &title)]);
         let properties = crate::properties::title(h.state());
-        let sizes = |h: &egui_kittest::Harness<'_, MaterialCraftApp>, button: egui::Rect| {
+        let sizes = |h: &egui_kittest::Harness<'_, SnipeMaterialApp>, button: egui::Rect| {
             let glyph = h.output().shapes.iter().find_map(|s| icon_in(&s.shape, button.intersect(s.clip_rect))).expect("visible title glyph").calc_bounds();
             let pixels = glyph.min.to_vec2() * h.ctx.pixels_per_point();
             let rounded = egui::vec2(pixels.x.round(), pixels.y.round());
@@ -703,7 +703,7 @@ mod tests {
 
     #[test]
     fn graph_header_same_label_rows_reopen_their_own_processor() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         app.run("graph.rename", json!({"name":"Processors"})).unwrap();
         let ids: Vec<_> = (0..2).map(|_| NodeId(app.run("graph.node.add", json!({"def":"pixel_processor"})).unwrap()["id"].as_u64().unwrap())).collect();
         let mut h = harness(app);
@@ -731,7 +731,7 @@ mod tests {
 
     #[test]
     fn graph_header_caret_switches_children_and_open_replaces_the_visible_path() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         app.run("graph.rename", json!({"name":"Alpha"})).unwrap();
         app.run("graph.duplicate", json!({"graph": 0})).unwrap();
         app.run("graph.rename", json!({"name":"Beta"})).unwrap();
@@ -746,7 +746,7 @@ mod tests {
         }
 
         let function_label = |id| {
-            let definition = materialcraft_engine::nodes::find(id).unwrap();
+            let definition = snipematerial_engine::nodes::find(id).unwrap();
             format!("{} [{}]", definition.param("function").unwrap().label, definition.label)
         };
 
@@ -761,7 +761,7 @@ mod tests {
         let value_button = By::new().role(Role::Button).label(&value_label);
         assert_eq!(h.get(alpha.clone()).accesskit_node().data().toggled(), Some(Toggled::True));
         assert!(h.query(caret.clone()).is_none());
-        let enter = |app: &mut MaterialCraftApp, id| subgraph_navigation::open_function(app, id, FunctionTarget::Parameter("function".into()));
+        let enter = |app: &mut SnipeMaterialApp, id| subgraph_navigation::open_function(app, id, FunctionTarget::Parameter("function".into()));
         enter(h.state_mut(), pixel);
         h.run_steps(3);
 

@@ -206,9 +206,9 @@ fn export_layers(session: &mut Session, parameters: &J) -> Result<J> {
     }
 
     let name = library.file_name().and_then(|name| name.to_str()).ok_or_else(|| bad(COMMAND, "the path needs a file name"))?;
-    let (obj, mtl) = materialcraft_formats::mesh::obj_with_assignments(&mesh, name, &assignments)?;
-    let geometry = materialcraft_formats::StagedFile::write(&path, obj.as_bytes())?;
-    let materials = materialcraft_formats::StagedFile::write(&library, mtl.as_bytes())?;
+    let (obj, mtl) = snipematerial_formats::mesh::obj_with_assignments(&mesh, name, &assignments)?;
+    let geometry = snipematerial_formats::StagedFile::write(&path, obj.as_bytes())?;
+    let materials = snipematerial_formats::StagedFile::write(&library, mtl.as_bytes())?;
 
     drop(obj);
     drop(mtl);
@@ -221,8 +221,8 @@ fn export_layers(session: &mut Session, parameters: &J) -> Result<J> {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn publish_layers(
-    geometry: materialcraft_formats::StagedFile,
-    materials: materialcraft_formats::StagedFile,
+    geometry: snipematerial_formats::StagedFile,
+    materials: snipematerial_formats::StagedFile,
     library: &std::path::Path,
     replace_materials: bool,
 ) -> Result<()> {
@@ -230,7 +230,7 @@ fn publish_layers(
 
     // Preserve the previous library on disk until the OBJ rename succeeds
     let previous = if replace_materials && library.try_exists().map_err(|error| bad(COMMAND, error.to_string()))? {
-        Some(materialcraft_formats::StagedFile::backup(library)?)
+        Some(snipematerial_formats::StagedFile::backup(library)?)
     } else {
         None
     };
@@ -239,7 +239,7 @@ fn publish_layers(
     if let Err(error) = geometry.publish(true) {
         let rollback = match previous {
             Some(backup) => backup.publish(true),
-            None => std::fs::remove_file(library).map_err(|error| materialcraft_formats::FormatError::Io(error.to_string())),
+            None => std::fs::remove_file(library).map_err(|error| snipematerial_formats::FormatError::Io(error.to_string())),
         };
         if let Err(failure) = rollback {
             return Err(bad(COMMAND, format!("OBJ publication failed: {error}. Could not roll back {}: {failure}", library.display())));
@@ -254,7 +254,7 @@ fn publish_layers(
 #[cfg(all(test, not(target_arch = "wasm32")))]
 #[test]
 fn failed_geometry_publication_preserves_the_previous_library_or_removes_the_new_one() {
-    use materialcraft_formats::StagedFile;
+    use snipematerial_formats::StagedFile;
 
     let folder = tempfile::tempdir().unwrap();
     let path = folder.path().join("scene.obj");
@@ -292,16 +292,16 @@ fn create_resource(session: &mut Session, parameters: &J) -> Result<J> {
     let DisplaySnapshot::Geometry { mesh, .. } = snapshot else { return Err(bad(COMMAND, "a displayed 3D mesh is required")) };
     DisplaySnapshot::valid_geometry(COMMAND, &mesh)?;
 
-    let base = crate::commands::strp(parameters, "name").map(materialcraft_formats::safe_file_name).filter(|name| !name.is_empty());
+    let base = crate::commands::strp(parameters, "name").map(snipematerial_formats::safe_file_name).filter(|name| !name.is_empty());
     let base = base.unwrap_or_else(|| "Scene".into());
     crate::folder_path::name(&base)?;
 
-    let bytes = materialcraft_formats::mesh::obj_resource(&mesh)?;
+    let bytes = snipematerial_formats::mesh::obj_resource(&mesh)?;
 
     session.edit("Create 3D resource", |session| {
         let name = crate::file_cmds::resource_name(&session.pkg, "Resources", &base);
         let file = format!("{name}.obj");
-        session.pkg.resources.push(materialcraft_core::Resource::new(name.clone(), file, bytes));
+        session.pkg.resources.push(snipematerial_core::Resource::new(name.clone(), file, bytes));
 
         Ok(json!({"name": name, "triangles": mesh.triangle_count()}))
     })

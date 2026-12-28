@@ -38,9 +38,9 @@ pub(crate) fn read_with_recovery(
     bytes: &[u8],
     owner: &str,
     linked: &dyn Fn(&str) -> Option<Vec<u8>>,
-) -> materialcraft_formats::Result<materialcraft_formats::sbs::SbsRead> {
+) -> snipematerial_formats::Result<snipematerial_formats::sbs::SbsRead> {
     let moved = std::cell::RefCell::new(std::collections::BTreeMap::new());
-    let mut read = materialcraft_formats::sbs::read_sbs(bytes, owner, &|reference| {
+    let mut read = snipematerial_formats::sbs::read_sbs(bytes, owner, &|reference| {
         if let Some(bytes) = linked(reference) {
             return Some(bytes);
         }

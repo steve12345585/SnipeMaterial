@@ -91,7 +91,7 @@ pub fn obj_text(mesh: &Mesh) -> Result<String> {
 }
 
 /// An OBJ stored in a project must fit both the mesh reader and the package resource limit.
-pub fn obj_resource(mesh: &Mesh) -> Result<materialcraft_core::ResourceBytes> {
+pub fn obj_resource(mesh: &Mesh) -> Result<snipematerial_core::ResourceBytes> {
     if mesh.triangle_count() > MAX_TRIANGLES || mesh.positions.len() > MAX_VERTICES {
         return Err(bad("the mesh is too large to reload as a project resource"));
     }
@@ -103,7 +103,7 @@ pub fn obj_resource(mesh: &Mesh) -> Result<materialcraft_core::ResourceBytes> {
 
     // Resource snapshots share the writer's buffer through undo history
     text.shrink_to_fit();
-    Ok(materialcraft_core::ResourceBytes::new(text.into_bytes()))
+    Ok(snipematerial_core::ResourceBytes::new(text.into_bytes()))
 }
 
 /// `mesh` as Wavefront OBJ text with one group per part, each using its material, and the MTL
@@ -113,8 +113,8 @@ pub fn obj_with_materials(mesh: &Mesh, mtllib: &str) -> Result<(String, String)>
 }
 
 /// Export displayed group assignments as named matte materials. The graph textures stay in the project.
-pub fn obj_with_assignments(mesh: &Mesh, mtllib: &str, added: &[materialcraft_geom::view::SceneMaterial]) -> Result<(String, String)> {
-    use materialcraft_geom::view::View3d;
+pub fn obj_with_assignments(mesh: &Mesh, mtllib: &str, added: &[snipematerial_geom::view::SceneMaterial]) -> Result<(String, String)> {
+    use snipematerial_geom::view::View3d;
 
     // Resolve each group once, sharing one MTL entry across all parts assigned the same look
     let mut slots = [None; View3d::MAX_MATERIALS];
@@ -866,12 +866,12 @@ mod tests {
 
     #[test]
     fn layered_export_keeps_every_triangle_once_across_gaps_and_overlaps() {
-        let mut mesh = materialcraft_geom::primitives::cube(1.0);
+        let mut mesh = snipematerial_geom::primitives::cube(1.0);
         mesh.materials = vec!["Metal".into(), "Paint".into()];
         mesh.submeshes =
             vec![SubMesh { name: "Offset".into(), material: 0, start: 1, count: 6 }, SubMesh { name: "Overlap".into(), material: 1, start: 6, count: 6 }];
         mesh.validate().unwrap();
-        let added = materialcraft_geom::view::SceneMaterial { name: "Clay".into(), parts: vec!["Metal".into()], ..Default::default() };
+        let added = snipematerial_geom::view::SceneMaterial { name: "Clay".into(), parts: vec!["Metal".into()], ..Default::default() };
 
         let (obj, _) = obj_with_assignments(&mesh, "studio.mtl", &[added]).unwrap();
         let loaded = load_mesh("studio.obj", obj.as_bytes()).unwrap();

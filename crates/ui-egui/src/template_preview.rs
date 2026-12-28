@@ -5,8 +5,8 @@ use craft_host::queue::Cancel;
 use craft_ui::primitives::{LoadFailure, LoadedPicture, Revision, ThumbRender, ThumbRequest, ThumbSource};
 use craft_ui::shell::ThumbKey;
 use egui::ColorImage;
-use materialcraft_engine::core::Graph;
-use materialcraft_render::{Lighting, Maps, Scene, Settings};
+use snipematerial_engine::core::Graph;
+use snipematerial_render::{Lighting, Maps, Scene, Settings};
 
 #[cfg(not(target_arch = "wasm32"))]
 use super::{preview_cache_settings::PreviewCacheSettings, preview_disk_cache::PreviewDiskCache};
@@ -51,7 +51,7 @@ impl TemplatePreview {
             return Err(LoadFailure::Missing);
         }
 
-        let graph = materialcraft_engine::samples::template(id, "t", TEMPLATE_COOK_LOG2_SIDE).map_err(|_| LoadFailure::Missing)?;
+        let graph = snipematerial_engine::samples::template(id, "t", TEMPLATE_COOK_LOG2_SIDE).map_err(|_| LoadFailure::Missing)?;
 
         #[cfg(not(target_arch = "wasm32"))]
         let rgba = {
@@ -87,19 +87,19 @@ impl TemplatePreview {
         let settings = Settings {
             distance: STUDIO_CAMERA_DISTANCE_IN_RADII,
             supersample: STUDIO_RAYS_PER_PIXEL,
-            background: materialcraft_engine::geom::view::Background::Studio,
-            color_space: materialcraft_engine::geom::view::ColorSpace::Aces,
+            background: snipematerial_engine::geom::view::Background::Studio,
+            color_space: snipematerial_engine::geom::view::ColorSpace::Aces,
             shadows: false,
             ao_opacity: 1.0,
             ..Default::default()
         };
-        let mut session = materialcraft_engine::Session::new(materialcraft_engine::core::Package::new("t"));
+        let mut session = snipematerial_engine::Session::new(snipematerial_engine::core::Package::new("t"));
         session.pkg.graphs.push(graph);
-        session.material_preview = materialcraft_engine::MaterialPreview::for_graph(&session.pkg, 0);
+        session.material_preview = snipematerial_engine::MaterialPreview::for_graph(&session.pkg, 0);
 
         session.cook();
         let maps = Maps::from_usages(session.material_maps());
-        materialcraft_render::render_cancellable(scene, &maps, light, &settings, side, side, cancel.flag())
+        snipematerial_render::render_cancellable(scene, &maps, light, &settings, side, side, cancel.flag())
     }
 }
 
@@ -111,8 +111,8 @@ fn template_pixels(disk: Option<PreviewDiskCache>, graph: Graph, side: u32, canc
         let mut hash = Sha256::new();
 
         // Built-in graphs are self-contained and use a separate key space from flat library tiles
-        hash.update(b"materialcraft-template-studio-sphere-v2");
-        if materialcraft_engine::eval::write_graph_cook_content(&graph, &mut hash).is_ok() {
+        hash.update(b"snipematerial-template-studio-sphere-v2");
+        if snipematerial_engine::eval::write_graph_cook_content(&graph, &mut hash).is_ok() {
             return disk.get_or_render(hash.finalize().into(), side, cancel, || render(graph));
         }
     }

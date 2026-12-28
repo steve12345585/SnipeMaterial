@@ -51,7 +51,7 @@ pub struct Options<'a> {
 impl<'a> Options<'a> {
     pub(crate) fn decode_resource(&self, key: &str) -> Option<Image> {
         if let Some(package) = self.resource_package {
-            let (name, space) = materialcraft_nodes::BitmapColorSpace::split_resource_key(key);
+            let (name, space) = snipematerial_nodes::BitmapColorSpace::split_resource_key(key);
             (self.resource)(&space.resource_key(&format!("{package}\0{name}")))
         } else {
             (self.resource)(key)

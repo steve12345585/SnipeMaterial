@@ -4,7 +4,7 @@ use std::{
     sync::{Arc, LazyLock, Mutex},
 };
 
-use materialcraft_core::{OutputFormat, PatternGraph, PatternNodeKind, Value};
+use snipematerial_core::{OutputFormat, PatternGraph, PatternNodeKind, Value};
 
 use super::{
     catalog,
@@ -183,7 +183,7 @@ fn build(
             let mut computed = false;
             let (expression, kind) = if let Some(program) = function.filter(|_| !unbound) {
                 computed = true;
-                let kind = materialcraft_core::ValueType::from_code(program.output_type())?;
+                let kind = snipematerial_core::ValueType::from_code(program.output_type())?;
                 let random = match name {
                     "randomseed" => Some(FunctionRandom::uniform(0)),
                     "randominherited" => Some(FunctionRandom::image(0)),
@@ -213,9 +213,9 @@ fn build(
                 (expression, kind)
             } else {
                 let value = if unbound { default } else { node.parameters.get(name).unwrap_or(default) };
-                (shader.constant(value)?, materialcraft_core::ValueType::of(value)?)
+                (shader.constant(value)?, snipematerial_core::ValueType::of(value)?)
             };
-            use materialcraft_core::ValueType::{Boolean, Float, Float2, Float4, Integer};
+            use snipematerial_core::ValueType::{Boolean, Float, Float2, Float4, Integer};
             let source = if name == "opacity" {
                 match kind {
                     Float => format!("vec4f(1.0, 1.0, 1.0, {expression})"),
@@ -223,7 +223,7 @@ fn build(
                     _ => return None,
                 }
             } else {
-                let expected = materialcraft_core::ValueType::of(default)?;
+                let expected = snipematerial_core::ValueType::of(default)?;
                 match (expected, kind) {
                     (Float, Float) | (Float2, Float2) | (Integer, Integer) | (Boolean, Boolean) => expression,
                     (Boolean, Integer) => format!("({expression} != 0)"),
@@ -342,7 +342,7 @@ fn build(
                     if grayscale {
                         let parameter = definition.params.iter().find(|p| p.id == "opacity")?;
                         let literal = node.parameters.get("opacity").unwrap_or(&parameter.default);
-                        if materialcraft_core::ValueType::of(literal) == Some(materialcraft_core::ValueType::Float4) {
+                        if snipematerial_core::ValueType::of(literal) == Some(snipematerial_core::ValueType::Float4) {
                             writeln!(bodies, "                let luminance = ((draw_color.x + draw_color.y) + draw_color.z) / 3.0;").ok()?;
                             writeln!(bodies, "                if !finite4(vec4f(luminance)) {{ invalid = true; }}").ok()?;
                             writeln!(bodies, "                draw_color = vec4f(1.0, 1.0, 1.0, luminance);").ok()?;
@@ -459,7 +459,7 @@ fn regular_quadrants(graph: &PatternGraph, ids: &BTreeMap<u32, u32>) -> Option<(
 
 // Only one repeated leaf may draw. A switch adds routing visits and can carry
 // assignments between iterations, so it always uses the serial traversal
-pub(super) fn repeated_leaf(graph: &PatternGraph) -> Option<(&materialcraft_core::PatternNode, bool)> {
+pub(super) fn repeated_leaf(graph: &PatternGraph) -> Option<(&snipematerial_core::PatternNode, bool)> {
     let node = |id| graph.nodes.iter().find(|node| node.id == id);
     let root = node(graph.root?)?;
     if root.kind != PatternNodeKind::Iterate {

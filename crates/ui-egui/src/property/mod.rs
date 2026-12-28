@@ -42,7 +42,7 @@ use egui::Ui;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 /// The canvas and selection an explicit inspection remains attached to.
-pub(crate) fn panel_context(app: &MaterialCraftApp) -> u64 {
+pub(crate) fn panel_context(app: &SnipeMaterialApp) -> u64 {
     let mut hasher = DefaultHasher::new();
     let session = &app.session;
     (session.document_id, session.graph, &session.selection, app.graph.inspected_node, &app.inspected_folder).hash(&mut hasher);
@@ -231,11 +231,11 @@ struct NodeInspector<'a> {
     /// Scripted menu requests and pending text must visit their owning control on each pass.
     live_edit: Option<u64>,
     #[memo_props(covered_by = "edit", reason = "package edits, the displayed cook and inspector state are keyed above")]
-    app: &'a mut MaterialCraftApp,
+    app: &'a mut SnipeMaterialApp,
 }
 
 fn draw_node(view: &mut NodeInspector<'_>, ui: &mut Ui) {
-    let id = materialcraft_engine::core::NodeId(view.node);
+    let id = snipematerial_engine::core::NodeId(view.node);
     if let Some(node) = view.app.session.graph().ok().and_then(|graph| graph.node(id).ok()).cloned() {
         inspect(view.app, ui, (view.graph, Some(id)), |app, ui| node::show(app, ui, &node));
     }

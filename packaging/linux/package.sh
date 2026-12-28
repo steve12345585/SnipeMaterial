@@ -193,7 +193,7 @@ WRAPPER
   # The zsh link into Debian's vendor-completions is for the stable CLI's completion; a Nightly has none.
   DROP_ZSH_LINK=
   # shellcheck disable=SC2016
-  [[ "$IS_NIGHTLY" != 1 ]] || DROP_ZSH_LINK='\|^  - src: /usr/share/zsh/site-functions/_materialcraft-cli|,+3d;'
+  [[ "$IS_NIGHTLY" != 1 ]] || DROP_ZSH_LINK='\|^  - src: /usr/share/zsh/site-functions/_snipematerial-cli|,+3d;'
   sed "${DROP_LIB_TREE}${DROP_ZSH_LINK}s|\${STAGE}|$NFPM_STAGE|g;s|\${NFPM_BIN}|$NFPM_BIN|g;s|\${NFPM_CLI}|$NFPM_CLI|g" "$HERE/nfpm.yaml" >"$WORK/nfpm.yaml"
   # The riscv64 cross sysroot is Ubuntu 24.04, whose glibc floor is 2.39.
   if [[ "$ARCH" = riscv64 ]]; then sed -i "s/libc6 (>= 2.35)/libc6 (>= 2.39)/" "$WORK/nfpm.yaml"; fi

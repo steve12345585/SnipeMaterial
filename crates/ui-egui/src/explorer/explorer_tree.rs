@@ -382,7 +382,7 @@ pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) -> Output {
 
                 // A 3D resource shows in the 3D view; an image has no double-click action
                 ExplorerTarget::Resource { document, ref name } => {
-                    if session.package(document).is_ok_and(|package| package.resource(name).is_some_and(materialcraft_engine::core::Resource::is_mesh)) {
+                    if session.package(document).is_ok_and(|package| package.resource(name).is_some_and(snipematerial_engine::core::Resource::is_mesh)) {
                         out.action = Some((target, "view.3d.useResource"));
                     }
                 }

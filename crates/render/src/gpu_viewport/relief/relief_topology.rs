@@ -1,6 +1,6 @@
 use std::sync::{Arc, PoisonError};
 
-use materialcraft_geom::Bvh;
+use snipematerial_geom::Bvh;
 
 use super::super::geometry::{node_rows, triangle_rows, vertex_rows};
 use super::{LEVEL_BYTES, buffer};

@@ -2,7 +2,7 @@ use super::*;
 
 #[test]
 fn fused_pixel_calls_reuse_code_and_recheck_linked_bodies_and_bindings() {
-    use materialcraft_core::{GraphInstance, GraphPort};
+    use snipematerial_core::{GraphInstance, GraphPort};
 
     let graph = |bias, numerator, argument: &str| {
         let mut unit = FunctionGraph::input(argument, ValueType::Float3);

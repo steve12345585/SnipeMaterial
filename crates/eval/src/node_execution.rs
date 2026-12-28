@@ -85,7 +85,7 @@ pub(crate) async fn cook_node<'a>(
                     if let NodeOutput::DeviceValue(device) = output {
                         record_readback(device.take_readback_bytes(), options);
                     }
-                    if let Some(value) = value.filter(|value| materialcraft_core::ValueType::of(value) == Some(expected)) {
+                    if let Some(value) = value.filter(|value| snipematerial_core::ValueType::of(value) == Some(expected)) {
                         value.clone()
                     } else {
                         input_error = Some(format!("input '{}' requires {}", port.id, expected.label()));
@@ -311,7 +311,7 @@ pub(crate) async fn cook_node<'a>(
             let mut digests = calls.digests.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             let digest = digests.get_cached(registry, source, index, Some(cache));
             static_instance = digests.independent_of_context(registry, source, index);
-            independent = static_instance || source.graphs[index].seed_mode == materialcraft_core::ParameterInheritance::Absolute;
+            independent = static_instance || source.graphs[index].seed_mode == snipematerial_core::ParameterInheritance::Absolute;
             hash_of(&(digest, interface))
         })
     } else {
@@ -463,7 +463,7 @@ pub(crate) async fn cook_node<'a>(
         // A selected host texture can carry a restricted mip chain through an unchanged Blend
         let preserve_levels = node.def == "blend"
             && !dynamic_blend_opacity
-            && materialcraft_nodes::atomic::blend_crop(&parameters).is_none()
+            && snipematerial_nodes::atomic::blend_crop(&parameters).is_none()
             && sources.get(2).is_none_or(Option::is_none)
             && image_outputs.iter().take(2).any(|output| matches!(output, Some(NodeOutput::BaseLevel(_))))
             && (context.f("opacity") <= 0.0 || context.f("opacity") >= 1.0 && matches!(context.i("mode"), 0 | 7));
@@ -553,7 +553,7 @@ pub(crate) async fn cook_node<'a>(
                     resource: &|_| foreground.clone(),
                     vars: &fallback_variables,
                 };
-                let result = if opacity_can_change { materialcraft_nodes::atomic::blend_with_opacity(&context, true) } else { (definition.cook)(&context) };
+                let result = if opacity_can_change { snipematerial_nodes::atomic::blend_with_opacity(&context, true) } else { (definition.cook)(&context) };
                 result.ok()?.into_iter().next().map(|image| if blank_bridge { image } else { crate::output_precision::apply(image, format) })
             });
             let image = if blank_bridge { image.unstored_bridge() } else { image };
@@ -690,7 +690,7 @@ pub(crate) async fn cook_node<'a>(
                     materialize(image, options).ok_or("material input could not be read")?
                 }
             };
-            Ok(Some((materialcraft_nodes::sample_uniform(host, uv, format, bilinear, repeat), host.kind())))
+            Ok(Some((snipematerial_nodes::sample_uniform(host, uv, format, bilinear, repeat), host.kind())))
         };
         Some(evaluate_value(&parameters, &bindings, seed, [w, h], sample, tile))
     } else {
@@ -774,14 +774,14 @@ pub(crate) async fn cook_node<'a>(
             gpu = Some(Arc::new(execution));
             let original = source.retry_input();
             let image = MaterialImage::from_compute(options.blur_executor, [w, h], kind, base.format, plane, move || {
-                Some(materialcraft_nodes::resize_connected_image(original.host()?.clone(), (w, h), kind, format, base.format, base.tiling))
+                Some(snipematerial_nodes::resize_connected_image(original.host()?.clone(), (w, h), kind, format, base.format, base.tiling))
             });
             Ok(vec![NodeOutput::Device(Arc::new(image))])
         } else if let Some(host) = materialize(source, options) {
             let image = if wired {
-                materialcraft_nodes::resize_connected_image(host.clone(), (w, h), kind, format, base.format, base.tiling)
+                snipematerial_nodes::resize_connected_image(host.clone(), (w, h), kind, format, base.format, base.tiling)
             } else {
-                materialcraft_nodes::resize_bound_image(host.clone(), (w, h), kind, format, base.format, [false; 2])
+                snipematerial_nodes::resize_bound_image(host.clone(), (w, h), kind, format, base.format, [false; 2])
             };
             Ok(vec![NodeOutput::Image(image)])
         } else {
@@ -900,7 +900,7 @@ pub(crate) async fn cook_node<'a>(
         } else if matches!(node.def.as_str(), "fx_map" | "pixel_processor") {
             let pattern = node.def == "fx_map";
             let drawing = if pattern {
-                materialcraft_nodes::pattern::cook_with_material_inputs(
+                snipematerial_nodes::pattern::cook_with_material_inputs(
                     &context,
                     &base_level_only,
                     bound_image,
@@ -910,9 +910,9 @@ pub(crate) async fn cook_node<'a>(
                     options.cancel,
                 )
             } else if calls.sliced() && options.blur_executor.is_none() {
-                materialcraft_nodes::function::pixel_processor_sliced(&context, proceed).await.map(|(image, bound)| (ComputedImage::Host(image), bound, None))
+                snipematerial_nodes::function::pixel_processor_sliced(&context, proceed).await.map(|(image, bound)| (ComputedImage::Host(image), bound, None))
             } else {
-                materialcraft_nodes::function::pixel_processor_with_executor(&context, options.blur_executor, options.cancel)
+                snipematerial_nodes::function::pixel_processor_with_executor(&context, options.blur_executor, options.cancel)
             };
             for input in pattern_inputs.iter().flatten() {
                 record_readback(input.take_download_bytes(), options);
@@ -962,7 +962,7 @@ pub(crate) async fn cook_node<'a>(
                                 vars: &bindings,
                             };
                             let result = if pattern {
-                                materialcraft_nodes::pattern::cook_with_material_inputs(
+                                snipematerial_nodes::pattern::cook_with_material_inputs(
                                     &context,
                                     &base_level_only,
                                     bound_image,
@@ -973,7 +973,7 @@ pub(crate) async fn cook_node<'a>(
                                 )
                                 .and_then(|(image, bound, _)| Ok((image.into_host().ok_or("pattern rasterizer returned no host image")?, bound)))
                             } else {
-                                materialcraft_nodes::function::pixel_processor_with_dependencies(&context)
+                                snipematerial_nodes::function::pixel_processor_with_dependencies(&context)
                             };
                             result.ok().map(|(image, _)| crate::output_precision::apply(image, base.format))
                         });
@@ -985,10 +985,10 @@ pub(crate) async fn cook_node<'a>(
         } else {
             let sliced_warp = node.def == "directional_warp" && calls.sliced() && options.blur_executor.is_none();
             let result = if sliced_warp {
-                materialcraft_nodes::atomic::directional_warp_sliced(&context, proceed).await
+                snipematerial_nodes::atomic::directional_warp_sliced(&context, proceed).await
             } else if node.def == "text"
                 && !context.text("fontdata").is_empty()
-                && context.text("fontdata") != materialcraft_nodes::atomic::BUILTIN_STROKE_FONT
+                && context.text("fontdata") != snipematerial_nodes::atomic::BUILTIN_STROKE_FONT
                 && let Some(font) = package.resource(context.text("fontdata"))
             {
                 snipematerial_nodes::atomic::text_with_font(&context, font.bytes.as_slice())

@@ -92,7 +92,7 @@ A project-wide refactor starts with a retrospective audit of the existing
 workspace, including crates, apps, shaders, public commands, portability
 paths, tests and build tooling outside the current diff. Record what was
 investigated and give each subsystem a disposition. Use the portable playbook
-for the pass and the MaterialCraft baseline workloads for concrete replays.
+for the pass and the SnipeMaterial baseline workloads for concrete replays.
 Use the optimization reports as the model for the outputs. Include a coverage
 inventory, a review guide, replay instructions and raw results or a recipe
 to reproduce them, paired measurements and output checks, and verification by
@@ -100,7 +100,7 @@ revision and environment. Identify earlier-revision results, checks that
 did not exercise the expected path, and hardware that remains unmeasured.
 Give the calculation for headline results so a reviewer can reproduce them
 from the per-run observations, including which runs formed each pair.
-[Project-wide playbook](optimization-playbook/README.md) · [Evidence expectations](optimization-playbook/evidence-package.md#deliverables) · [MaterialCraft baseline workloads](optimization-refactor.md#first-measurements) · [Optimization reports](optimization/README.md)
+[Project-wide playbook](optimization-playbook/README.md) · [Evidence expectations](optimization-playbook/evidence-package.md#deliverables) · [SnipeMaterial baseline workloads](optimization-refactor.md#first-measurements) · [Optimization reports](optimization/README.md)
 
 | Target | Evidence to collect where the path applies |
 | --- | --- |
@@ -147,7 +147,7 @@ benchmark reports median times for pattern construction, Pixel Processor
 evaluation and warm cooks across several graph sizes. [Engine benchmark](../crates/engine/tests/it/optimization_perf.rs)
 
 ```sh
-cargo test --locked -p materialcraft-engine --release --test it -- --ignored --exact optimization_perf::optimization_baseline --nocapture
+cargo test --locked -p snipematerial-engine --release --test it -- --ignored --exact optimization_perf::optimization_baseline --nocapture
 ```
 
 For a graph preview change, trace the cook through GPU eligibility, CPU
@@ -165,7 +165,7 @@ uploads where those counts are available. The graph widget benchmark prints
 frame costs and work counts as the graph grows.
 
 ```sh
-cargo test --locked -p materialcraft-ui-egui --release --test it -- --ignored --exact graph_performance::shared_graph_scaling --nocapture
+cargo test --locked -p snipematerial-ui-egui --release --test it -- --ignored --exact graph_performance::shared_graph_scaling --nocapture
 ```
 
 The headless replays cover cooking and exporting through the CLI and MCP.
@@ -238,7 +238,7 @@ that may already address the cost. Summarize each upstream recommendation
 with the dependency, affected workload, available evidence, anticipated
 benefit and any relevant format, error or resource constraints. Mark
 unmeasured opportunities as hypotheses.
-[Upstream recommendations](optimization-playbook/dependencies-and-upstream.md) · [MaterialCraft upstream candidates](optimization/README.md#upstream-recommendations)
+[Upstream recommendations](optimization-playbook/dependencies-and-upstream.md) · [SnipeMaterial upstream candidates](optimization/README.md#upstream-recommendations)
 
 ### Memory optimization and leak detection
 
@@ -306,7 +306,7 @@ document replacement when identifiers are local to a document.
 
 For saved data, reopen distinctive content in a fresh session. Where GUI and
 automation promise the same result, compare their observable outputs.
-The [CLI integration tests](../apps/materialcraft-cli/tests/published.rs),
+The [CLI integration tests](../apps/snipematerial-cli/tests/published.rs),
 [engine session tests](../crates/engine/tests/session.rs),
 [package resource tests](../crates/engine/tests/package_resources.rs) and
 [UI integration tests](../crates/ui-egui/tests/it) exercise the normal entry

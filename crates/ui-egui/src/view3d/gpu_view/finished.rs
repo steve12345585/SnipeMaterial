@@ -1,4 +1,4 @@
-use materialcraft_render::gpu_viewport::{GpuViewport, RenderError, ViewportFrame};
+use snipematerial_render::gpu_viewport::{GpuViewport, RenderError, ViewportFrame};
 
 use crate::view3d::frame_scene::FrameScene;
 

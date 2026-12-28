@@ -78,7 +78,7 @@ fn matching_fixed_and_relative_images_share_pixels_and_keep_their_own_resize_beh
     let options = Options::new(&no_res);
     let relative = cook(&package, 0, &options, &cache);
     let node = package.graphs[0].node_mut(source).unwrap();
-    node.base.size_mode = materialcraft_core::SizeMode::Absolute;
+    node.base.size_mode = snipematerial_core::SizeMode::Absolute;
     node.base.size = [6; 2];
 
     let fixed = cook(&package, 0, &options, &cache);
@@ -602,12 +602,12 @@ fn instancing(name: &str, target: &str) -> (Graph, NodeId) {
 #[test]
 fn external_static_images_survive_reseeding_but_refresh_with_their_source() {
     let (mut parent, instance) = instancing("Parent", "External");
-    parent.node_mut(instance).unwrap().instance = Some(materialcraft_core::GraphInstance {
+    parent.node_mut(instance).unwrap().instance = Some(snipematerial_core::GraphInstance {
         package: "library".into(),
         graph: "External".into(),
         label: String::new(),
         inputs: Vec::new(),
-        outputs: vec![materialcraft_core::GraphPort { identifier: "output".into(), type_code: 1 }],
+        outputs: vec![snipematerial_core::GraphPort { identifier: "output".into(), type_code: 1 }],
         defaults: Default::default(),
     });
     let mut library = Package::new("library");
@@ -638,7 +638,7 @@ fn external_static_images_survive_reseeding_but_refresh_with_their_source() {
     assert!(cook(&package, 0, &options, &cache).nodes[&instance].cached);
 
     let library = std::sync::Arc::make_mut(package.dependencies.get_mut("library").unwrap());
-    library.graphs[0].node_mut(source).unwrap().params.insert("color".into(), materialcraft_core::Value::Color([0.21, 0.47, 0.34, 1.0]));
+    library.graphs[0].node_mut(source).unwrap().params.insert("color".into(), snipematerial_core::Value::Color([0.21, 0.47, 0.34, 1.0]));
     let replaced = cook(&package, 0, &options, &cache);
 
     assert!(!replaced.nodes[&instance].cached);
@@ -1949,7 +1949,7 @@ fn cached_input_fingerprint_tracks_copy_on_write_and_shape() {
 
 #[test]
 fn preview_preserves_adjacent_lookup_samples_inside_an_instance() {
-    use materialcraft_core::{FunctionGraph, Resource, ResourceBytes, SizeMode};
+    use snipematerial_core::{FunctionGraph, Resource, ResourceBytes, SizeMode};
 
     // Like the 3D Perlin table, the whole strip fits in a 128-square preview but its width does not
     let (mut parent, instance) = instancing("Parent", "Lookup");
@@ -2432,7 +2432,7 @@ fn instanced_seed_field() -> (Package, NodeId, NodeId) {
 
 #[test]
 fn processors_and_nested_outputs_reuse_only_invariant_contexts() {
-    use materialcraft_core::{FunctionGraph, ValueType};
+    use snipematerial_core::{FunctionGraph, ValueType};
     let (mut pkg, instance, _) = instanced_seed_field();
     let cache = Mutex::new(Cache::default());
     let mut options = Options::new(&no_res);
@@ -2912,7 +2912,7 @@ fn a_single_wide_pixel_processor_yields_before_finishing_its_row() {
     let mut graph = Graph::new("Pixels");
     graph.size = [10, 0];
     let node = graph.add_node("pixel_processor", [0.0; 2]);
-    let mut f = materialcraft_core::FunctionGraph::default();
+    let mut f = snipematerial_core::FunctionGraph::default();
     f.output = Some(f.add("get_float2", &[], Some(Value::Text("$pos".into()))));
     graph.node_mut(node).unwrap().params.insert("function".into(), Value::Function(Box::new(f)));
     let mut pkg = Package::new("Pixels");
@@ -2997,7 +2997,7 @@ fn packed_and_expanded_input_keys_match_including_the_final_odd_texel() {
 fn inherited_root_format_preserves_word_precision() {
     let mut graph = Graph::new("Inherited format");
     graph.size = [2; 2];
-    graph.format = materialcraft_core::OutputFormat::Inherit;
+    graph.format = snipematerial_core::OutputFormat::Inherit;
     let uniform = graph.add_node("uniform", [0.0; 2]);
     graph.node_mut(uniform).unwrap().params.insert("color".into(), Value::Color([1.0 / 65535.0; 4]));
     let mut package = Package::new("Inherited format");
@@ -3005,6 +3005,6 @@ fn inherited_root_format_preserves_word_precision() {
 
     let cooked = cook(&package, 0, &Options::new(&no_res), &Mutex::new(Cache::default()));
 
-    assert_eq!(cooked.nodes[&uniform].base.format, materialcraft_core::OutputFormat::U16);
+    assert_eq!(cooked.nodes[&uniform].base.format, snipematerial_core::OutputFormat::U16);
     assert!(cooked.image(uniform, 0).unwrap().get(0, 0, false)[0] > 0.0);
 }

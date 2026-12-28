@@ -514,7 +514,7 @@ fn large_function_duplicate_undo_and_rejected_paste_preserve_the_document_and_hi
     execute(&mut session, "edit.undo", &json!({})).unwrap();
     assert_eq!(session.pkg, before);
     execute(&mut session, "edit.selectAll", &json!({})).unwrap();
-    let Some(materialcraft_engine::EmbeddedClipboard::Function { nodes, .. }) = &mut session.embedded_clipboard else { panic!("expected function clipboard") };
+    let Some(snipematerial_engine::EmbeddedClipboard::Function { nodes, .. }) = &mut session.embedded_clipboard else { panic!("expected function clipboard") };
     nodes[1].id = nodes[0].id;
     let clipboard = serde_json::to_value(&session.embedded_clipboard).unwrap();
     let history = session.history();

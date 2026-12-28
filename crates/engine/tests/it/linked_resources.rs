@@ -12,7 +12,7 @@ const TILE: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" width="2" height
 fn bundled_voronoi_bitmaps_load_the_shared_resource_and_survive_portable_saving() {
     let path = "sbs://noise_voronoi.sbs";
     let bytes = sbs::library::read(path).unwrap();
-    let read = materialcraft_engine::formats::project::read(&bytes, path).unwrap();
+    let read = snipematerial_engine::formats::project::read(&bytes, path).unwrap();
 
     assert!(!read.warnings.iter().any(|warning| warning.contains("resource")), "{:?}", read.warnings);
 
@@ -232,7 +232,7 @@ fn verify_library_resources(root: &std::path::Path) {
 #[test]
 fn reload_reuses_unchanged_packages_and_rechecks_missing_and_changed_sidecars() {
     with_library_files("reload_reuses_unchanged_packages_and_rechecks_missing_and_changed_sidecars", |root| {
-        use materialcraft_engine::NodeLibrary;
+        use snipematerial_engine::NodeLibrary;
         use std::sync::Arc;
         let old = NodeLibrary::shared();
         let key = "sbs://nested/source.sbs";
@@ -263,7 +263,7 @@ fn reload_reuses_unchanged_packages_and_rechecks_missing_and_changed_sidecars() 
 #[test]
 fn a_nested_sbs_link_prefers_the_archive_and_falls_back_to_xml() {
     with_library_files("a_nested_sbs_link_prefers_the_archive_and_falls_back_to_xml", |root| {
-        use materialcraft_engine::{NodeLibrary, formats::project::ProjectFiles};
+        use snipematerial_engine::{NodeLibrary, formats::project::ProjectFiles};
 
         let uri = "sbs://nested/source.sbs";
         let archive = root.join("assets/sbs/nested/source.McRaFt");
@@ -277,7 +277,7 @@ fn a_nested_sbs_link_prefers_the_archive_and_falls_back_to_xml() {
         assert!(library.packages[uri].graph_by_name("Archived").is_some());
         assert_eq!(library.packages[uri].resources[0].bytes.as_slice(), TILE);
 
-        let mut session = materialcraft_engine::new_session();
+        let mut session = snipematerial_engine::new_session();
         file_cmds::open_file(&mut session, uri).unwrap();
         assert_eq!(session.path.as_deref(), Some(uri));
         assert_eq!(session.graph().unwrap().name, "Archived");
@@ -301,7 +301,7 @@ fn a_nested_sbs_link_prefers_the_archive_and_falls_back_to_xml() {
 #[test]
 fn saving_catalog_archives_releases_replaced_private_members() {
     with_library_files("saving_catalog_archives_releases_replaced_private_members", |root| {
-        use materialcraft_engine::{NodeLibrary, core::GraphInstance, formats::project::ProjectFiles};
+        use snipematerial_engine::{NodeLibrary, core::GraphInstance, formats::project::ProjectFiles};
         use std::sync::Arc;
 
         let alias = "sbs://nested/source.sbs";

@@ -1,6 +1,6 @@
 use super::*;
 use crate::function::FunctionScope;
-use materialcraft_core::{FunctionGraph, OutputFormat};
+use snipematerial_core::{FunctionGraph, OutputFormat};
 use std::collections::BTreeMap;
 
 #[test]

@@ -2,7 +2,7 @@
 
 use super::Panel;
 use super::title_actions::{self, PanelTitleAction, PanelTitleTarget};
-use crate::{MaterialCraftApp, i18n::trf};
+use crate::{SnipeMaterialApp, i18n::trf};
 use craft_behavior::IconId;
 use craft_i18n::Direction;
 use craft_theme::{ControlSize, Rgba, Tokens, Variant};
@@ -39,7 +39,7 @@ fn hover_fill(tokens: &Tokens) -> Rgba {
 }
 
 const TITLE_BUTTON: Variant =
-    Variant::Custom(craft_theme::CustomVariant::new::<<IconButton<'static> as Meta>::StyleKey>("materialcraft.panel-title", |tokens| {
+    Variant::Custom(craft_theme::CustomVariant::new::<<IconButton<'static> as Meta>::StyleKey>("snipematerial.panel-title", |tokens| {
         const PRESSED_OPACITY: f32 = 0.32;
         let mut face = Variant::GHOST.resolve(tokens);
         face.fill.hover = hover_fill(tokens);
@@ -86,7 +86,7 @@ pub(crate) fn pixel_rect(ui: &egui::Ui, layer: egui::LayerId, rect: egui::Rect) 
 
 /// Give a lone dock tab the panel's bold caption while the dock retains its tab, menu, focus and drag target.
 /// The rail spans the whole panel, including the portion outside the dock's optional host-items slot.
-pub(crate) fn caption(app: &mut MaterialCraftApp, ui: &mut egui::Ui, target: PanelTitleTarget, title: &str, rect: egui::Rect, focused: bool) {
+pub(crate) fn caption(app: &mut SnipeMaterialApp, ui: &mut egui::Ui, target: PanelTitleTarget, title: &str, rect: egui::Rect, focused: bool) {
     let rect = pixel_rect(ui, ui.layer_id(), rect);
     let mut bar = ui.new_child(egui::UiBuilder::new().id_salt("panel title").max_rect(rect).layout(egui::Layout::left_to_right(egui::Align::Center)));
     bar.set_clip_rect(rect);
@@ -190,7 +190,7 @@ pub(crate) fn heading(bar: &egui::Ui, painter: &egui::Painter, target: PanelTitl
 }
 
 /// The trailing group fits in a narrow title bar before the title takes its remaining room.
-pub(crate) fn trailing(app: &MaterialCraftApp, ui: &mut egui::Ui, target: PanelTitleTarget, title: &str, rect: egui::Rect) -> (Option<PanelTitleAction>, f32) {
+pub(crate) fn trailing(app: &SnipeMaterialApp, ui: &mut egui::Ui, target: PanelTitleTarget, title: &str, rect: egui::Rect) -> (Option<PanelTitleAction>, f32) {
     let rect = pixel_rect(ui, ui.layer_id(), rect);
     let gap = Env::of(ui).tokens.space.gap.tight;
     let count = if can_pin(target) { 4.0 } else { 3.0 };
@@ -203,7 +203,7 @@ pub(crate) fn trailing(app: &MaterialCraftApp, ui: &mut egui::Ui, target: PanelT
     (action, bounds.left())
 }
 
-pub(crate) fn show(app: &MaterialCraftApp, ui: &mut egui::Ui, target: PanelTitleTarget, title: &str, active: bool) -> (Option<PanelTitleAction>, egui::Rect) {
+pub(crate) fn show(app: &SnipeMaterialApp, ui: &mut egui::Ui, target: PanelTitleTarget, title: &str, active: bool) -> (Option<PanelTitleAction>, egui::Rect) {
     let key = match target {
         PanelTitleTarget::Graph(id) => format!("graph.tabs.{id}"),
         PanelTitleTarget::Properties => "properties".into(),

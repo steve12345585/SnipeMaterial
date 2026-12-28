@@ -1,7 +1,7 @@
-use crate::{MaterialCraftApp, i18n::tr};
+use crate::{SnipeMaterialApp, i18n::tr};
 use craft_ui::{contract::Show as _, display::Text};
 use egui::Ui;
-use materialcraft_engine::{
+use snipematerial_engine::{
     FunctionGraphTarget, GraphTarget,
     core::{BaseParameter, Graph, Node, NodeId, Value},
 };
@@ -19,11 +19,11 @@ impl OwnerProperties {
         match self {
             Self::Material(id) => graph.node(*id).ok().map(crate::graph::node_label),
             Self::Pattern { owner, node } => super::pattern_graph(graph, *owner)?.nodes.iter().find(|n| n.id == *node).map(|n| tr(n.kind.label()).to_owned()),
-            Self::Function { target, node } => Some(materialcraft_engine::nodes::function::node_label(target.in_graph(graph).ok()?.node(*node)?).to_owned()),
+            Self::Function { target, node } => Some(snipematerial_engine::nodes::function::node_label(target.in_graph(graph).ok()?.node(*node)?).to_owned()),
         }
     }
 
-    pub(super) fn show(&self, app: &mut MaterialCraftApp, ui: &mut Ui, graph: GraphTarget) {
+    pub(super) fn show(&self, app: &mut SnipeMaterialApp, ui: &mut Ui, graph: GraphTarget) {
         match self {
             Self::Material(id) => {
                 let Some(node) = graph.get(&app.session).ok().and_then(|g| g.node(*id).ok()).cloned() else { return };
@@ -44,7 +44,7 @@ impl OwnerProperties {
 }
 
 /// Active-canvas node commands require an active graph. Read the background owner's values from its own package.
-fn background_material(app: &mut MaterialCraftApp, ui: &mut Ui, graph: GraphTarget, node: &Node) {
+fn background_material(app: &mut SnipeMaterialApp, ui: &mut Ui, graph: GraphTarget, node: &Node) {
     if node.def == "output" {
         background_output(app, ui, graph, node);
         return;
@@ -52,7 +52,7 @@ fn background_material(app: &mut MaterialCraftApp, ui: &mut Ui, graph: GraphTarg
 
     let Ok(package) = graph.package(&app.session) else { return };
     Text::new(crate::graph::node_label(node)).show(ui);
-    let definition = materialcraft_engine::nodes::find(&node.def);
+    let definition = snipematerial_engine::nodes::find(&node.def);
     if let Some(definition) = definition {
         Text::new(tr(definition.description)).show(ui);
     }
@@ -63,7 +63,7 @@ fn background_material(app: &mut MaterialCraftApp, ui: &mut Ui, graph: GraphTarg
     });
     if node.def == "graph_instance" {
         super::section(ui, "instance", tr("Instance parameters"), |ui| {
-            if let Some((_, source)) = materialcraft_engine::eval::instance_graph(package, node) {
+            if let Some((_, source)) = snipematerial_engine::eval::instance_graph(package, node) {
                 Text::new(source.display_name().to_owned()).show(ui);
                 for input in &source.exposed {
                     display_value(ui, &input.label, node.params.get(&input.id).unwrap_or(&input.default));
@@ -81,7 +81,7 @@ fn background_material(app: &mut MaterialCraftApp, ui: &mut Ui, graph: GraphTarg
     }
 }
 
-fn background_output(app: &mut MaterialCraftApp, ui: &mut Ui, graph: GraphTarget, node: &Node) {
+fn background_output(app: &mut SnipeMaterialApp, ui: &mut Ui, graph: GraphTarget, node: &Node) {
     use craft_ui::contract::{Bind, Props as _, Sizing};
     use craft_ui::text::TextField;
     use serde_json::json;
@@ -95,7 +95,7 @@ fn background_output(app: &mut MaterialCraftApp, ui: &mut Ui, graph: GraphTarget
         params
     };
     let _ = crate::edit_commit::send(app, &events, "graph.node.rename", |label| target(json!({"label": label})));
-    let Some(definition) = materialcraft_engine::nodes::find("output") else { return };
+    let Some(definition) = snipematerial_engine::nodes::find("output") else { return };
     Text::new(tr(definition.description)).show(ui);
     super::section(ui, "base", tr("Base parameters"), |ui| {
         for parameter in BaseParameter::ALL {
@@ -112,7 +112,7 @@ fn background_output(app: &mut MaterialCraftApp, ui: &mut Ui, graph: GraphTarget
                 parameter,
                 value,
                 false,
-                materialcraft_engine::nodes::numeric_limits(&node.def, parameter).unwrap_or((f32::MIN, f32::MAX)),
+                snipematerial_engine::nodes::numeric_limits(&node.def, parameter).unwrap_or((f32::MIN, f32::MAX)),
                 &mut |app, events| {
                     let _ = crate::edit_commit::send(app, events, "graph.node.param", |value| target(json!({"param": parameter.id, "value": value})));
                 },

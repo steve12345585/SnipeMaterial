@@ -150,7 +150,7 @@ fn switching_graphs_never_shows_another_graphs_pixels_while_waiting_for_a_cook()
 
     execute(&mut session, "graph.open", &json!({"graph": 0})).unwrap();
     assert!(session.view2d_image().is_none(), "the new graph has not produced a preview");
-    let report = materialcraft_engine::inspect::session(&session, None);
+    let report = snipematerial_engine::inspect::session(&session, None);
     assert!(report["graph"]["nodes"].as_array().unwrap().iter().all(|node| node["cooked"].is_null()));
     session.cook();
     assert_eq!(session.view2d_image().unwrap().1.get(0, 0, false), [1.0, 0.0, 0.0, 1.0]);

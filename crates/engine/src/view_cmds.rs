@@ -28,7 +28,7 @@ pub const SCENES: &[(&str, &str)] = &[
 /// How many of [`SCENES`] are the plain shapes; the menu draws a line after them
 pub const PLAIN_SCENES: usize = 7;
 
-pub use materialcraft_geom::view::ENVIRONMENTS;
+pub use snipematerial_geom::view::ENVIRONMENTS;
 
 pub(crate) fn specs() -> Vec<CommandSpec> {
     vec![

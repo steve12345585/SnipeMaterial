@@ -2,7 +2,7 @@ use snipematerial_core::FunctionGraph;
 use std::collections::BTreeMap;
 
 struct Body<'a> {
-    remaining: BTreeMap<u32, &'a materialcraft_core::FunctionNode>,
+    remaining: BTreeMap<u32, &'a snipematerial_core::FunctionNode>,
     pending: Vec<u32>,
     has_value_source: bool,
 }

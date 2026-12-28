@@ -177,7 +177,7 @@ pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, target: GraphTarget)
 }
 
 /// The open material graph's physical size in centimetres: three sliders, x, y and z. Zero means none.
-fn physical_size(app: &mut MaterialCraftApp, ui: &mut Ui, target: GraphTarget) {
+fn physical_size(app: &mut SnipeMaterialApp, ui: &mut Ui, target: GraphTarget) {
     const TRACK_LENGTH_CM: f64 = 100.0;
 
     section(ui, "graph-physical-size", tr("Physical size (cm)"), |ui| {
@@ -261,7 +261,7 @@ fn input_previews(app: &mut SnipeMaterialApp, ui: &mut Ui, target: GraphTarget, 
     });
 }
 
-pub(super) fn input_preview(app: &mut MaterialCraftApp, ui: &mut Ui, target: GraphTarget, id: &str, bound: Option<&String>, label: &str) {
+pub(super) fn input_preview(app: &mut SnipeMaterialApp, ui: &mut Ui, target: GraphTarget, id: &str, bound: Option<&String>, label: &str) {
     let resources: Vec<String> = app.session.pkg.resources.iter().map(|resource| resource.name.clone()).collect();
     let mut entries: Vec<Entry<Option<String>>> = vec![Entry::new(None, tr("None").to_owned())];
     entries.extend(resources.iter().map(|name| Entry::new(Some(name.clone()), name.clone())));
@@ -316,7 +316,7 @@ fn presets_bar(app: &mut SnipeMaterialApp, ui: &mut Ui, target: GraphTarget, gra
 
 #[cfg(test)]
 mod tests {
-    use crate::{MaterialCraftApp, UiState};
+    use crate::{SnipeMaterialApp, UiState};
     use egui::{Event, Modifiers, PointerButton, accesskit::Role};
     use egui_kittest::{
         Harness,
@@ -326,16 +326,16 @@ mod tests {
 
     #[test]
     fn one_physical_width_drag_undoes_in_one_step_without_changing_height_or_depth() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         let initial = [10.0, 25.0, 50.0];
         app.session.graph_mut().unwrap().physical_size = initial;
         app.session.reset_history();
         let mut harness = Harness::builder()
             .with_size(egui::vec2(420.0, 600.0))
             .with_context_setup(|ctx| {
-                MaterialCraftApp::install_headless_runtime(ctx, None).expect("runtime");
+                SnipeMaterialApp::install_headless_runtime(ctx, None).expect("runtime");
             })
-            .build_ui_state(|ui, app: &mut MaterialCraftApp| super::physical_size(app, ui, materialcraft_engine::GraphTarget::active(&app.session)), app);
+            .build_ui_state(|ui, app: &mut SnipeMaterialApp| super::physical_size(app, ui, snipematerial_engine::GraphTarget::active(&app.session)), app);
 
         harness.run();
         let track = harness.get(By::new().role(Role::Slider).label("X physical size")).rect();

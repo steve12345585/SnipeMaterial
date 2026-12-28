@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
 use craft_texture::{Image, Kind};
-use materialcraft_core::OutputFormat;
-use materialcraft_geom::Mesh;
-use materialcraft_geom::glam::Vec4;
-use materialcraft_geom::view::View3d;
-use materialcraft_nodes::atomic::MaterialImage;
+use snipematerial_core::OutputFormat;
+use snipematerial_geom::Mesh;
+use snipematerial_geom::glam::Vec4;
+use snipematerial_geom::view::View3d;
+use snipematerial_nodes::atomic::MaterialImage;
 
 use super::*;
 use crate::gpu_viewport::{CHANNELS, GpuViewport, geometry, tests::compute_device};
@@ -138,8 +138,8 @@ fn a_relief_raised_on_the_device_keeps_tangents_near_the_host_mikktspace_tangent
 fn a_texel_center_does_not_sample_its_nonfinite_neighbor() {
     let _adapter_test = crate::NATIVE_ADAPTER_TEST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let Some(device) = compute_device() else { return };
-    let mut mesh = materialcraft_geom::primitives::plane(1.0, 1);
-    mesh.uvs.fill(materialcraft_geom::glam::Vec2::new(0.25, 0.5));
+    let mut mesh = snipematerial_geom::primitives::plane(1.0, 1);
+    mesh.uvs.fill(snipematerial_geom::glam::Vec2::new(0.25, 0.5));
     let base = Arc::new(Scene::new(mesh));
     let height = resident_height(&device, [2, 1], |x, _| if x == 0 { 0.25 } else { f32::INFINITY });
     let relief = Relief { depth: 0.1, level: 0.25 };
@@ -159,11 +159,11 @@ fn check_large_constant_height(value: f32) {
 
     // Sample fractional coordinates throughout a single texel interval
     const FRACTIONS: usize = 100;
-    let mut mesh = materialcraft_geom::primitives::plane(1.0, FRACTIONS - 1);
+    let mut mesh = snipematerial_geom::primitives::plane(1.0, FRACTIONS - 1);
     for (index, uv) in mesh.uvs.iter_mut().enumerate() {
         let u = (0.5 + (index % FRACTIONS) as f32 / FRACTIONS as f32) * 0.5;
         let v = (0.5 + (index / FRACTIONS) as f32 / FRACTIONS as f32) * 0.5;
-        *uv = materialcraft_geom::glam::Vec2::new(u, v);
+        *uv = snipematerial_geom::glam::Vec2::new(u, v);
     }
     let base = Arc::new(Scene::new(mesh));
     let height = resident_height(&device, [2, 2], |_, _| value);

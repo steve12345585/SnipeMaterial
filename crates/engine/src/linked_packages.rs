@@ -40,17 +40,17 @@ fn reaches(package: &Package, changed: &BTreeSet<String>, sources: &BTreeMap<Str
 
 /// The declared interface is shared by every instance of the same source during a refresh.
 struct Interface {
-    inputs: Vec<materialcraft_core::GraphPort>,
-    outputs: Vec<materialcraft_core::GraphPort>,
+    inputs: Vec<snipematerial_core::GraphPort>,
+    outputs: Vec<snipematerial_core::GraphPort>,
     input_names: BTreeSet<String>,
     output_names: BTreeSet<String>,
-    defaults: BTreeMap<String, materialcraft_core::Value>,
+    defaults: BTreeMap<String, snipematerial_core::Value>,
     label: String,
 }
 
 impl Interface {
-    fn new(graph: &materialcraft_core::Graph) -> Self {
-        let (inputs, outputs) = materialcraft_nodes::graph_interface::graph_ports(graph);
+    fn new(graph: &snipematerial_core::Graph) -> Self {
+        let (inputs, outputs) = snipematerial_nodes::graph_interface::graph_ports(graph);
         Self {
             input_names: inputs.iter().map(|p| p.identifier.clone()).collect(),
             output_names: outputs.iter().map(|p| p.identifier.clone()).collect(),
@@ -63,11 +63,11 @@ impl Interface {
 }
 
 fn keep_connected_ports(
-    declared: &[materialcraft_core::GraphPort],
+    declared: &[snipematerial_core::GraphPort],
     names: &BTreeSet<String>,
-    previous: &[materialcraft_core::GraphPort],
+    previous: &[snipematerial_core::GraphPort],
     connected: impl Fn(&str) -> bool,
-) -> Vec<materialcraft_core::GraphPort> {
+) -> Vec<snipematerial_core::GraphPort> {
     let mut ports = declared.to_vec();
     let mut added = BTreeSet::new();
     ports.extend(previous.iter().filter(|p| !names.contains(&p.identifier) && connected(&p.identifier) && added.insert(&p.identifier)).cloned());
@@ -157,7 +157,7 @@ pub(crate) fn interfaces(package: &mut Package, sources: &BTreeMap<String, Arc<P
         return changed;
     }
     let local = package.clone();
-    let mut resolver = materialcraft_nodes::function::InstanceResolver::new(&local, sources);
+    let mut resolver = snipematerial_nodes::function::InstanceResolver::new(&local, sources);
     for function in package
         .graphs
         .iter_mut()

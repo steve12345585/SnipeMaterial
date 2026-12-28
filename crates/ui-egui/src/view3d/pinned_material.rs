@@ -1,5 +1,5 @@
-use crate::MaterialCraftApp;
-use materialcraft_engine::{GraphTab, GraphTarget, MaterialPreview, MaterialSource, Session, core::MaterialChannel, eval::NodeOutput};
+use crate::SnipeMaterialApp;
+use snipematerial_engine::{GraphTab, GraphTarget, MaterialPreview, MaterialSource, Session, core::MaterialChannel, eval::NodeOutput};
 use std::{
     collections::BTreeMap,
     hash::{DefaultHasher, Hash, Hasher},
@@ -38,7 +38,7 @@ pub(super) fn outputs<'a>(pin: &'a Option<PinnedMaterial>, session: &'a Session)
     }
 }
 
-pub(super) fn rendered_view(app: &MaterialCraftApp) -> materialcraft_engine::View3d {
+pub(super) fn rendered_view(app: &SnipeMaterialApp) -> snipematerial_engine::View3d {
     if let Some(pin) = &app.view3d.pinned
         && let Ok(package) = app.session.package(pin.document)
     {
@@ -48,7 +48,7 @@ pub(super) fn rendered_view(app: &MaterialCraftApp) -> materialcraft_engine::Vie
     app.session.rendered_view3d()
 }
 
-pub(super) fn key(app: &MaterialCraftApp) -> (u64, u64) {
+pub(super) fn key(app: &SnipeMaterialApp) -> (u64, u64) {
     let Some(pin) = &app.view3d.pinned else { return (app.session.document_id, app.session.material_key()) };
     let mut hash = DefaultHasher::new();
     for (channel, (key, _)) in &pin.images {
@@ -57,18 +57,18 @@ pub(super) fn key(app: &MaterialCraftApp) -> (u64, u64) {
     (pin.document, hash.finish())
 }
 
-pub(super) fn height_key(app: &MaterialCraftApp) -> Option<u64> {
+pub(super) fn height_key(app: &SnipeMaterialApp) -> Option<u64> {
     match &app.view3d.pinned {
         Some(pin) => pin.images.get(&MaterialChannel::Height).map(|(key, _)| *key),
         None => app.session.material_channel_key(MaterialChannel::Height),
     }
 }
 
-pub(crate) fn is_pinned(app: &MaterialCraftApp) -> bool {
+pub(crate) fn is_pinned(app: &SnipeMaterialApp) -> bool {
     app.view3d.pinned.is_some()
 }
 
-pub(crate) fn toggle_pin(app: &mut MaterialCraftApp) -> bool {
+pub(crate) fn toggle_pin(app: &mut SnipeMaterialApp) -> bool {
     if app.view3d.pinned.take().is_some() {
         crate::cook::release_unused_previews(app);
         return false;
@@ -85,7 +85,7 @@ pub(crate) fn toggle_pin(app: &mut MaterialCraftApp) -> bool {
     true
 }
 
-pub(crate) fn refresh_pin(app: &mut MaterialCraftApp, command: &str) {
+pub(crate) fn refresh_pin(app: &mut SnipeMaterialApp, command: &str) {
     let Some(mut pin) = app.view3d.pinned.take() else { return };
 
     // A replacement can reuse the channel bindings while supplying different pixels
@@ -121,7 +121,7 @@ pub(crate) fn refresh_pin(app: &mut MaterialCraftApp, command: &str) {
     app.view3d.pinned = Some(pin);
 }
 
-pub(crate) fn cook_graphs(app: &MaterialCraftApp) -> std::collections::BTreeSet<usize> {
+pub(crate) fn cook_graphs(app: &SnipeMaterialApp) -> std::collections::BTreeSet<usize> {
     let mut graphs = app.session.material_preview.graphs();
     if let Some(pin) = &app.view3d.pinned
         && pin.document == app.session.document_id
@@ -141,11 +141,11 @@ mod tests {
     fn reloading_the_pinned_graph_does_not_display_its_previous_material() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("replacement.mcraft");
-        let mut replacement = materialcraft_engine::sample_session();
+        let mut replacement = snipematerial_engine::sample_session();
         replacement.graph_mut().unwrap().size = [5; 2];
-        materialcraft_engine::commands::execute_request(&mut replacement, "file.saveAs", &json!({"path": path})).unwrap();
+        snipematerial_engine::commands::execute_request(&mut replacement, "file.saveAs", &json!({"path": path})).unwrap();
 
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::sample_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), crate::UiState::default());
         app.session.graph_mut().unwrap().size = [4; 2];
         app.session.path = Some(path.display().to_string());
         app.session.cook();
@@ -162,7 +162,7 @@ mod tests {
 
     #[test]
     fn pinned_3d_material_keeps_its_cooked_channels_while_another_graph_is_open() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::sample_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), crate::UiState::default());
         app.session.graph_mut().unwrap().size = [4; 2];
         app.session.cook();
 

@@ -5,7 +5,7 @@ use crate::docking::{
     title_actions::{self, PanelTitleAction, PanelTitleTarget},
     title_controls,
 };
-use crate::{MaterialCraftApp, i18n::tr};
+use crate::{SnipeMaterialApp, i18n::tr};
 use craft_behavior::IconId;
 use craft_ui::contract::Show as _;
 use craft_ui::primitives::IconSpec;
@@ -41,7 +41,7 @@ fn caption(ui: &mut Ui, id: usize, label: &str, selected: bool, index: usize, ma
 }
 
 /// The title and action buttons of each tab stay together, including in a horizontally scrolled group.
-pub(crate) fn strip(app: &mut MaterialCraftApp, ui: &mut Ui, views: &[(usize, String)], selected: usize) {
+pub(crate) fn strip(app: &mut SnipeMaterialApp, ui: &mut Ui, views: &[(usize, String)], selected: usize) {
     title_controls::keyboard_navigation(ui.ctx());
     let env = Env::of(ui);
     let height = env.tokens.size.panel_header;
@@ -156,7 +156,7 @@ pub(crate) fn strip(app: &mut MaterialCraftApp, ui: &mut Ui, views: &[(usize, St
     }
 }
 
-pub(crate) fn canvas(app: &mut MaterialCraftApp, ui: &mut Ui, id: usize) {
+pub(crate) fn canvas(app: &mut SnipeMaterialApp, ui: &mut Ui, id: usize) {
     let area = ui.available_rect_before_wrap();
     let floating = view_tabs::is_floating(app, id);
     app.ui.dock.record_graph_view(id, ui, floating);
@@ -182,7 +182,7 @@ pub(crate) fn canvas(app: &mut MaterialCraftApp, ui: &mut Ui, id: usize) {
 
 /// A detached tab uses the same title and actions as its docked presentation. Maximizing uses a separate
 /// window geometry key so restoring the floating view also restores its previous size and position.
-pub(crate) fn floating(app: &mut MaterialCraftApp, ui: &mut Ui) {
+pub(crate) fn floating(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let detached = view_tabs::floating_ids(app);
     if detached.is_empty() {
         return;
@@ -195,7 +195,7 @@ pub(crate) fn floating(app: &mut MaterialCraftApp, ui: &mut Ui) {
     for id in detached {
         let Some((_, label, _)) = views.iter().find(|(candidate, _, _)| *candidate == id) else { continue };
         let maximized = title_actions::is_maximized(app, PanelTitleTarget::Graph(id));
-        let contents = |app: &mut MaterialCraftApp, ui: &mut Ui| {
+        let contents = |app: &mut SnipeMaterialApp, ui: &mut Ui| {
             strip(app, ui, &[(id, label.clone())], id);
             if view_tabs::is_floating(app, id) {
                 canvas(app, ui, id);

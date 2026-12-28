@@ -120,7 +120,7 @@ impl MaterialOptions {
         let mut options = session.evaluation_options(&decoder);
 
         // Fresh sampling shares first-preview keys without reusing edited mip levels
-        let fresh_sampling = materialcraft_eval::PreviewSampling::default();
+        let fresh_sampling = snipematerial_eval::PreviewSampling::default();
         options.previous_sampling = Some(&fresh_sampling);
         options.max_size = max_size;
         options.only = Some(roots);
@@ -138,7 +138,7 @@ impl MaterialOptions {
 
     pub(crate) fn cook_outputs(&self, session: &Session, request: &crate::ExportRequest) -> Result<Cooked> {
         let graph = session.pkg.graph(request.graph)?;
-        let probes = request.filename_probes(graph, |id, usage| materialcraft_formats::output_name(&request.pattern, &graph.name, id, usage));
+        let probes = request.filename_probes(graph, |id, usage| snipematerial_formats::output_name(&request.pattern, &graph.name, id, usage));
         self.cook_output_images(session, request.graph, request.outputs.as_deref(), &probes)
     }
 
@@ -147,7 +147,7 @@ impl MaterialOptions {
         let graph = session.pkg.graph(index)?;
         if let Some(ids) = selected {
             for node in graph.nodes.iter().filter(|node| node.def == "output" && cooked.image(node.id, 0).is_none()) {
-                let id = materialcraft_eval::identifier(node);
+                let id = snipematerial_eval::identifier(node);
                 if ids.contains(&id) {
                     return Err(bad("file.export", format!("selected output `{id}` produced no image")));
                 }

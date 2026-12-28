@@ -238,7 +238,7 @@ fn resizing_from_fit_draws_a_resampled_image_on_the_first_frame_until_exact_pixe
     use egui_kittest::kittest::{By, NodeT};
     use std::sync::Arc;
 
-    fn picture(h: &Harness<'_, MaterialCraftApp>, size: [usize; 2]) -> (egui::TextureId, Rect) {
+    fn picture(h: &Harness<'_, SnipeMaterialApp>, size: [usize; 2]) -> (egui::TextureId, Rect) {
         let output = h.output();
         let textures = h.ctx.tex_manager();
         h.ctx
@@ -253,7 +253,7 @@ fn resizing_from_fit_draws_a_resampled_image_on_the_first_frame_until_exact_pixe
             .expect("the image texture is drawn")
     }
 
-    use materialcraft_engine::core::{FunctionGraph, Value};
+    use snipematerial_engine::core::{FunctionGraph, Value};
     let mut app = app(true);
     let noise = add(&mut app, json!({"def": "pixel_processor"}));
     let mut function = FunctionGraph::default();
@@ -269,7 +269,7 @@ fn resizing_from_fit_draws_a_resampled_image_on_the_first_frame_until_exact_pixe
     assert!(source.as_chunks::<4>().0.windows(2).any(|pair| pair[0] != pair[1]));
     let (_, before) = picture(&h, [GRAPH_SIZE as usize; 2]);
     let ctx = h.ctx.clone();
-    let copy = |app: &mut MaterialCraftApp| materialcraft_ui_egui::control::handle(app, &ctx, "command.run", &json!({"id":"view.2d.copyImage"}));
+    let copy = |app: &mut SnipeMaterialApp| snipematerial_ui_egui::control::handle(app, &ctx, "command.run", &json!({"id":"view.2d.copyImage"}));
 
     for [width, height] in [[GRAPH_SIZE * 2; 2], [GRAPH_SIZE * 2, GRAPH_SIZE / 2], [GRAPH_SIZE / 2, GRAPH_SIZE * 2]] {
         h.state_mut().run("graph.size", json!({"width": width, "height": height})).unwrap();
@@ -295,12 +295,12 @@ fn resizing_from_fit_draws_a_resampled_image_on_the_first_frame_until_exact_pixe
         assert_eq!(picture(&h, [width as usize, height as usize]).0, drawn, "successive draws reuse the resized texture");
     }
 
-    materialcraft_ui_egui::cook::toggle_suspended(h.state_mut());
+    snipematerial_ui_egui::cook::toggle_suspended(h.state_mut());
     h.step();
     assert!(h.query(By::new().label_contains("Rendering suspended")).is_some());
     assert!(h.query(By::new().label_contains("Rendering · resized from")).is_none());
     assert_eq!(copy(h.state_mut())["ok"], false);
-    materialcraft_ui_egui::cook::toggle_suspended(h.state_mut());
+    snipematerial_ui_egui::cook::toggle_suspended(h.state_mut());
     h.step();
     assert!(h.query(By::new().label_contains("Rendering · resized from")).is_some());
 
@@ -459,8 +459,8 @@ fn a_gray_image_only_offers_its_luminance() {
 fn the_checkerboard_toolbar_floats_and_redocks_above_the_image() {
     use egui::accesskit::Role;
     let mut harness = harness(app(false));
-    let grip = |h: &Harness<'_, MaterialCraftApp>| h.get_by_role_and_label(Role::Button, "Move 2D view display bar").rect().center();
-    let image = |h: &Harness<'_, MaterialCraftApp>| h.get_by_role_and_label(Role::Canvas, "2D view").rect();
+    let grip = |h: &Harness<'_, SnipeMaterialApp>| h.get_by_role_and_label(Role::Button, "Move 2D view display bar").rect().center();
+    let image = |h: &Harness<'_, SnipeMaterialApp>| h.get_by_role_and_label(Role::Canvas, "2D view").rect();
     let from = grip(&harness);
     let before = image(&harness);
     super::view3d::drag(&mut harness, PointerButton::Primary, Modifiers::NONE, from, before.center());
@@ -488,7 +488,7 @@ fn view2d_panel() {
         }
 
         let mut harness = Harness::builder().with_size(vec2(1500.0, 1100.0)).wgpu().build_eframe(|cc| {
-            MaterialCraftApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
+            SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
             app
         });
         harness.run();
@@ -524,7 +524,7 @@ fn a_2d_screenshot_includes_the_loaded_background() {
     harness.state_mut().run("view.2d", json!({"background": path, "backgroundMix": 1.0, "checkerboard": true})).unwrap();
     harness.run();
 
-    let screenshot = materialcraft_ui_egui::control::handle(harness.state_mut(), &context, "view.screenshot", &json!({"view": "2d"}));
+    let screenshot = snipematerial_ui_egui::control::handle(harness.state_mut(), &context, "view.screenshot", &json!({"view": "2d"}));
 
     assert_eq!(screenshot["ok"], true);
     let bytes = base64::engine::general_purpose::STANDARD.decode(screenshot["result"]["base64"].as_str().unwrap()).unwrap();

@@ -1,8 +1,8 @@
 use craft_behavior::{DisplayOrder, ItemSource};
-use materialcraft_engine::geom::view::PARAMETERS;
+use snipematerial_engine::geom::view::PARAMETERS;
 
 use super::{scene_browser::SceneBrowser, scene_item::SceneItem, scene_row::SceneRow};
-use crate::{MaterialCraftApp, i18n::tr};
+use crate::{SnipeMaterialApp, i18n::tr};
 
 #[derive(Default)]
 pub(super) struct SceneRows(pub(super) Vec<SceneRow>);
@@ -18,7 +18,7 @@ impl SceneRows {
         open
     }
 
-    pub(super) fn of(app: &MaterialCraftApp) -> Self {
+    pub(super) fn of(app: &SnipeMaterialApp) -> Self {
         let browser = &app.view3d.browser;
         let mut rows = Self::default();
         if !rows.branch(browser, SceneItem::Root, 0, "tree-structure", tr("Root").to_string()) {

@@ -72,7 +72,7 @@ pub struct View3dState {
     /// A primary click picks the mesh while dragging still operates the camera or light
     pub selection_tool: bool,
     /// The backdrop to restore when the environment button is switched off
-    pub(super) previous_background: materialcraft_engine::geom::view::Background,
+    pub(super) previous_background: snipematerial_engine::geom::view::Background,
     /// What the Properties panel shows of the 3D view, with what else was inspected when it was
     /// chosen: picking a node or a graph afterwards takes the panel back
     pub(super) inspected: Option<(Subject, u64)>,
@@ -167,7 +167,7 @@ impl View3dState {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) fn attach_gpu(&mut self, display: &eframe::egui_wgpu::RenderState) -> Option<materialcraft_render::DeviceHealth> {
+    pub(crate) fn attach_gpu(&mut self, display: &eframe::egui_wgpu::RenderState) -> Option<snipematerial_render::DeviceHealth> {
         self.gpu = super::gpu_view::GpuView::new(display);
         self.gpu.as_ref().map(|gpu| gpu.health.clone())
     }
@@ -240,7 +240,7 @@ impl View3dState {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use materialcraft_engine::View3d;
+    use snipematerial_engine::View3d;
 
     #[test]
     fn render_progress_uses_the_displayed_frames_sample_budget() {

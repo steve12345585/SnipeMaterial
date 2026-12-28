@@ -7,7 +7,7 @@ use craft_ui::style::TokenGroup;
 macro_rules! node_palette {
     ($($($field:ident)|+: ($r:literal, $g:literal, $b:literal)),+ $(,)?) => {
         #[derive(Clone, Debug, TokenGroup)]
-        #[group(path = "materialcraft.graph_toolbar")]
+        #[group(path = "snipematerial.graph_toolbar")]
         pub(crate) struct MaterialColors {
             ink_light: Rgba,
             pub(super) unknown: Rgba,

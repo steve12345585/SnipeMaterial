@@ -1,7 +1,7 @@
 use crate::{DeviceValue, NodeOutput, Options, ResolvedBaseParameters, node_execution::BoundVariables, value_execution::evaluate_value};
 use craft_texture::{Kind, StoredSamples};
-use materialcraft_core::{OutputFormat, Value};
-use materialcraft_nodes::{
+use snipematerial_core::{OutputFormat, Value};
+use snipematerial_nodes::{
     CookContext, GraphVariables,
     atomic::{BlurExecution, MaterialImage, MaterialInput, MaterialPass},
     function::{EvaluationContext, FunctionScope, GpuFunctionBinding, GpuFunctionOutput, compile_gpu_function},
@@ -128,7 +128,7 @@ pub(crate) fn cook_gpu_function(
                     |_, index, uv, bilinear, repeat| {
                         let Some(source) = sources.get(index).and_then(Option::as_ref) else { return Ok(None) };
                         let image = source.as_image().ok_or("material input could not be read")?;
-                        let pixel = materialcraft_nodes::sample_uniform(image, uv, formats[index], bilinear, repeat);
+                        let pixel = snipematerial_nodes::sample_uniform(image, uv, formats[index], bilinear, repeat);
                         Ok(Some((pixel, image.kind())))
                     },
                     tile,
@@ -160,9 +160,9 @@ pub(crate) fn cook_gpu_function(
                 resource: &|_| None,
                 vars: &variables,
             };
-            materialcraft_nodes::function::pixel_processor_with_dependencies(&context)
+            snipematerial_nodes::function::pixel_processor_with_dependencies(&context)
                 .ok()
-                .map(|(image, _)| materialcraft_nodes::output_precision::apply(image, base.format))
+                .map(|(image, _)| snipematerial_nodes::output_precision::apply(image, base.format))
         });
         Some((NodeOutput::Device(Arc::new(image)), execution, shader.reads_graph_parameter))
     }

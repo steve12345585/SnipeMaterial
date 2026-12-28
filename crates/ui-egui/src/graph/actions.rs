@@ -51,7 +51,7 @@ pub(crate) fn enabled(app: &SnipeMaterialApp, command: &str, params: &Value) -> 
 }
 
 /// Queues a view change on the canvas of the open editor: the material graph, or the Function or FX-Map editor.
-pub(crate) fn request_view(app: &mut MaterialCraftApp, request: ViewRequest) {
+pub(crate) fn request_view(app: &mut SnipeMaterialApp, request: ViewRequest) {
     match super::editor_target::EditorTarget::resolve(app) {
         super::editor_target::EditorTarget::Material => app.graph.request_view(request),
         super::editor_target::EditorTarget::Function => {

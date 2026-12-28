@@ -123,7 +123,7 @@ fn supplied_function_package_round_trip() {
     assert!(read.warnings.is_empty(), "{:?}", read.warnings);
     assert!(read.pkg.graphs.iter().all(|graph| graph.function.as_ref().is_some_and(|function| !function.nodes.is_empty())));
     let saved = read_sbs(&write_sbs(&read.pkg).unwrap(), "saved.sbs", &|_| None).unwrap();
-    let bundled = materialcraft_formats::project::read(include_bytes!("../../../assets/sbs/functions.mcraft"), "functions.mcraft").unwrap();
+    let bundled = snipematerial_formats::project::read(include_bytes!("../../../assets/sbs/functions.mcraft"), "functions.mcraft").unwrap();
     assert!(saved.warnings.is_empty(), "{:?}", saved.warnings);
     assert!(bundled.warnings.is_empty(), "{:?}", bundled.warnings);
     assert_eq!(read.pkg.graphs.len(), 171);
@@ -220,7 +220,7 @@ fn bundled_vector_equality_compares_each_lane() {
 
 #[test]
 fn bundled_library_has_complete_bodies_and_current_export_metadata() {
-    let archive = materialcraft_formats::project::unpack(include_bytes!("../../../assets/sbs/functions.mcraft")).unwrap();
+    let archive = snipematerial_formats::project::unpack(include_bytes!("../../../assets/sbs/functions.mcraft")).unwrap();
     let bytes = archive.xml().unwrap();
     let read = read_sbs(bytes, "functions.sbs", &|_| None).unwrap();
     let xml = roxmltree::Document::parse(std::str::from_utf8(bytes).unwrap()).unwrap();

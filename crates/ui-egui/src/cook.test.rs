@@ -16,7 +16,7 @@ mod cook_tests {
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
 
-        let result = materialcraft_engine::PreviewCook { graph: app.session.graph, materials: [(pinned, background)].into(), ..Default::default() };
+        let result = snipematerial_engine::PreviewCook { graph: app.session.graph, materials: [(pinned, background)].into(), ..Default::default() };
         worker.send(Ok(result)).unwrap();
         drive(&mut app, &ctx);
         if !before_delivery {

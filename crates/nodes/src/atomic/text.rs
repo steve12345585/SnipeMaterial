@@ -112,15 +112,15 @@ pub(super) const WHITE: [f32; 4] = [1.0; 4];
 pub(super) const MAX_CHARS: usize = 10_000;
 
 /// Explicit authoring choice for the built-in strokes, separate from an empty package font reference.
-pub const BUILTIN_STROKE_FONT: &str = "materialcraft://font/stroke";
+pub const BUILTIN_STROKE_FONT: &str = "snipematerial://font/stroke";
 
-pub fn uses_builtin_font(node: &materialcraft_core::Node) -> bool {
-    node.def == "text" && matches!(node.params.get("fontdata"), Some(materialcraft_core::Value::Text(name)) if name == BUILTIN_STROKE_FONT)
+pub fn uses_builtin_font(node: &snipematerial_core::Node) -> bool {
+    node.def == "text" && matches!(node.params.get("fontdata"), Some(snipematerial_core::Value::Text(name)) if name == BUILTIN_STROKE_FONT)
 }
 
 pub(super) fn definition() -> NodeDefinition {
     node("text", "Text", ATOMIC)
-        .desc("Draws text with the selected package font or the MaterialCraft-only built-in stroke font. \\n starts a new line.")
+        .desc("Draws text with the selected package font or the SnipeMaterial-only built-in stroke font. \\n starts a new line.")
         .atomic()
         .generator()
         .any_in("background", "Background")
@@ -262,14 +262,14 @@ mod tests {
         let definition = find("text").unwrap();
         let vars = BTreeMap::new();
         let extent = |matrix: [f32; 4]| {
-            use materialcraft_core::Value;
+            use snipematerial_core::Value;
             let controls = BTreeMap::from([("text".into(), Value::Text("AB".into())), ("matrix".into(), Value::Float4(matrix))]);
             let params = resolve_params(definition, &controls);
             let context = CookContext {
                 w: 256,
                 h: 256,
                 seed: 0,
-                format: materialcraft_core::OutputFormat::U16,
+                format: snipematerial_core::OutputFormat::U16,
                 tile: false,
                 inputs: &[],
                 input_formats: &[],
@@ -297,7 +297,7 @@ mod tests {
     }
 
     fn scaled_strokes(content: &str, scale: f32, tile: bool) -> Result<CapsuleRaster, String> {
-        use materialcraft_core::Value;
+        use snipematerial_core::Value;
 
         let controls = BTreeMap::from([
             ("fontdata".into(), Value::Text(BUILTIN_STROKE_FONT.into())),
@@ -310,7 +310,7 @@ mod tests {
             w: 1024,
             h: 1024,
             seed: 0,
-            format: materialcraft_core::OutputFormat::F32,
+            format: snipematerial_core::OutputFormat::F32,
             tile,
             inputs: &[],
             input_formats: &[],
@@ -364,7 +364,7 @@ mod tests {
         let definition = find("text").unwrap();
         let vars = BTreeMap::new();
         let geometry = |text: &str, font: &str| {
-            use materialcraft_core::Value;
+            use snipematerial_core::Value;
             let controls = BTreeMap::from([
                 ("text".into(), Value::Text(text.into())),
                 ("fontdata".into(), Value::Text(font.into())),
@@ -375,7 +375,7 @@ mod tests {
                 w: 64,
                 h: 64,
                 seed: 0,
-                format: materialcraft_core::OutputFormat::U16,
+                format: snipematerial_core::OutputFormat::U16,
                 tile: true,
                 inputs: &[],
                 input_formats: &[],
@@ -420,14 +420,14 @@ mod tests {
     #[test]
     fn unassigned_text_preserves_the_connected_background_including_hidden_rgb() {
         use craft_texture::{Image, Kind};
-        use materialcraft_core::Value;
+        use snipematerial_core::Value;
 
         let params = resolve_params(&definition(), &BTreeMap::from([("color_mode".into(), Value::Bool(true)), ("text".into(), Value::Text("Ab".into()))]));
         let background = Image::generate(32, 16, Kind::Color, |x, y| [x as f32 / 31.0, 0.25, y as f32 / 15.0, 0.0]);
         let inputs = [Some(background.clone())];
         let context = CookContext {
             input_formats: &[],
-            format: materialcraft_core::OutputFormat::F32,
+            format: snipematerial_core::OutputFormat::F32,
             w: 32,
             h: 16,
             seed: 0,
@@ -444,7 +444,7 @@ mod tests {
 
     #[test]
     fn text_takes_the_font_color_over_the_background() {
-        use materialcraft_core::Value;
+        use snipematerial_core::Value;
         let definition = find("text").unwrap();
         let vars = BTreeMap::new();
         let cook = |color_mode: bool, font: Option<[f32; 4]>| {
@@ -462,7 +462,7 @@ mod tests {
                 w: 32,
                 h: 32,
                 seed: 0,
-                format: materialcraft_core::OutputFormat::F32,
+                format: snipematerial_core::OutputFormat::F32,
                 tile: false,
                 inputs: &[],
                 input_formats: &[],

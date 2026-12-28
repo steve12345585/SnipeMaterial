@@ -101,8 +101,8 @@ fn output_description_group_and_user_data_survive_a_save() {
         <compNodes><compNode><uid v="9"/><compImplementation><compOutputBridge><output v="7"/></compOutputBridge></compImplementation></compNode></compNodes>
         <root><rootOutputs><rootOutput><output v="7"/><format v="0"/><usertag v="pipeline tag"/></rootOutput></rootOutputs></root>
         </graph></content></package>"#;
-    let text = |package: &materialcraft_core::Package, name: &str| match package.graphs[0].nodes[0].params.get(name) {
-        Some(materialcraft_core::Value::Text(text)) => text.clone(),
+    let text = |package: &snipematerial_core::Package, name: &str| match package.graphs[0].nodes[0].params.get(name) {
+        Some(snipematerial_core::Value::Text(text)) => text.clone(),
         _ => String::new(),
     };
     let imported = read_sbs(xml, "out.sbs", &|_| None).unwrap().pkg;
@@ -123,10 +123,10 @@ fn image_input_label_description_group_and_user_data_survive_a_save() {
         <isConnectable v="1"/><type v="1"/><defaultValue><constantValueFloat4 v="0.5 0.5 0.5 1"/></defaultValue><group v="Inputs"/></paraminput></paraminputs>
         <compNodes><compNode><uid v="9"/><compImplementation><compInputBridge><entry v="3"/></compInputBridge></compImplementation></compNode></compNodes>
         </graph></content></package>"#;
-    let texts = |package: &materialcraft_core::Package| {
+    let texts = |package: &snipematerial_core::Package| {
         let node = &package.graphs[0].nodes[0];
         let text = |name: &str| match node.params.get(name) {
-            Some(materialcraft_core::Value::Text(text)) => text.clone(),
+            Some(snipematerial_core::Value::Text(text)) => text.clone(),
             _ => String::new(),
         };
         [node.label.clone(), text("description"), text("group"), text("user_data")]
@@ -164,8 +164,8 @@ fn an_output_export_format_and_mipmaps_survive_a_save() {
 
 #[test]
 fn an_unassigned_and_an_explicit_stroke_font_remain_distinct_after_save() {
-    use materialcraft_core::{Graph, Package, Value};
-    use materialcraft_nodes::atomic::{BUILTIN_STROKE_FONT, uses_builtin_font};
+    use snipematerial_core::{Graph, Package, Value};
+    use snipematerial_nodes::atomic::{BUILTIN_STROKE_FONT, uses_builtin_font};
 
     let mut graph = Graph::new("Lettering");
     graph.add_node("text", [0.0; 2]);

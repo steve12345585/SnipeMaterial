@@ -1,5 +1,5 @@
 use crate::{CookContext, function::ProgramKey};
-use materialcraft_core::{PatternGraph, Value};
+use snipematerial_core::{PatternGraph, Value};
 use std::sync::Arc;
 
 /// No device handles, images, random stream or mutable traversal state.

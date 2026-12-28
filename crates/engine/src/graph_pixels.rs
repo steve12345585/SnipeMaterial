@@ -2,7 +2,7 @@
 
 use crate::image::{Image, linear_to_srgb};
 
-pub use materialcraft_nodes::thumbnail::stored_byte;
+pub use snipematerial_nodes::thumbnail::stored_byte;
 
 /// Interpret a graph channel as sRGB or linear light before displaying it.
 pub fn display_byte(value: f32, srgb: bool) -> u8 {

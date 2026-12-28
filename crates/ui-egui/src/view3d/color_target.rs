@@ -1,10 +1,10 @@
 use craft_behavior::value::EditEvents;
 use craft_theme::Srgba;
-use materialcraft_engine::geom::view::Background;
-use materialcraft_engine::image::{linear_to_srgb, srgb_to_linear};
+use snipematerial_engine::geom::view::Background;
+use snipematerial_engine::image::{linear_to_srgb, srgb_to_linear};
 use serde_json::{Value, json};
 
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) enum ColorTarget {
@@ -26,7 +26,7 @@ impl ColorTarget {
         }
     }
 
-    pub(super) fn read(self, app: &MaterialCraftApp) -> (bool, Srgba) {
+    pub(super) fn read(self, app: &SnipeMaterialApp) -> (bool, Srgba) {
         let view = &app.session.view3d;
         let (enabled, color, alpha) = match self {
             Self::CameraBackground => (view.background == Background::Color, view.background_color, view.background_alpha),
@@ -48,11 +48,11 @@ impl ColorTarget {
         }
     }
 
-    pub(super) fn edits(self, app: &mut MaterialCraftApp, events: EditEvents<Srgba>) {
+    pub(super) fn edits(self, app: &mut SnipeMaterialApp, events: EditEvents<Srgba>) {
         crate::edit_commit::send(app, &events, "view.3d", |c| self.params(*c));
     }
 
-    pub(super) fn set(self, app: &mut MaterialCraftApp, color: Srgba) {
+    pub(super) fn set(self, app: &mut SnipeMaterialApp, color: Srgba) {
         app.run("view.3d", self.params(color));
     }
 }

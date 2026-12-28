@@ -306,7 +306,7 @@ fn a_layout_lists_what_it_places_and_a_library_package_makes_it_available() {
 
 #[test]
 fn hiding_graphs_from_scans_preserves_explicit_library_placements() {
-    let frames = materialcraft_formats::sbs::read_layout(LAYOUT.as_bytes(), "sbs://layout.sbs").unwrap();
+    let frames = snipematerial_formats::sbs::read_layout(LAYOUT.as_bytes(), "sbs://layout.sbs").unwrap();
     let library = NodeLibrary { placements: placements(&frames), ..Default::default() };
     let mut package = Package::new("3d_perlin_noise");
     for name in ["3D_perlin_noise", "Loose"] {
@@ -383,7 +383,7 @@ fn library_graphs_cook_previews_from_sample_inputs() {
 #[test]
 fn small_perlin_previews_match_a_native_lookup_at_the_same_output_size() {
     use craft_texture::{Image, Kind};
-    use materialcraft_core::Value;
+    use snipematerial_core::Value;
 
     let source = "sbs://3d_perlin_noise.sbs";
     let library = Arc::new(NodeLibrary::load(&[source.into(), "sbs://functions.sbs".into()]));
@@ -394,15 +394,15 @@ fn small_perlin_previews_match_a_native_lookup_at_the_same_output_size() {
         let graph = &mut session.pkg.graphs[index];
         graph.absolute_output_size = Some([7, 7]);
         let output = graph.nodes.iter().find(|node| node.def == "output").unwrap().id;
-        let mut options = materialcraft_eval::Options::new(&decode);
+        let mut options = snipematerial_eval::Options::new(&decode);
         options.only = Some(vec![output]);
         options.inputs.insert("position".into(), Image::generate_uv(128, 128, Kind::Color, |u, v| [u, v, 0.5, 1.0]));
         options.overrides.insert("scale".into(), Value::Float(8.0));
 
-        let reference = materialcraft_eval::cook(&session.pkg, index, &options, &session.cache);
+        let reference = snipematerial_eval::cook(&session.pkg, index, &options, &session.cache);
         options.max_size = Some(128);
         options.preserve_preview_lookups = true;
-        let preview = materialcraft_eval::cook(&session.pkg, index, &options, &session.cache);
+        let preview = snipematerial_eval::cook(&session.pkg, index, &options, &session.cache);
 
         for cooked in [&reference, &preview] {
             assert!(cooked.nodes.values().all(|node| node.error.is_none()), "{name}");

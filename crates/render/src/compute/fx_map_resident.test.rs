@@ -1,7 +1,7 @@
 use crate::compute::NativeFilters;
 use craft_texture::{Image, Kind};
-use materialcraft_core::{FunctionGraph, OutputFormat, PatternGraph, PatternNodeKind, Value};
-use materialcraft_nodes::{
+use snipematerial_core::{FunctionGraph, OutputFormat, PatternGraph, PatternNodeKind, Value};
+use snipematerial_nodes::{
     CookContext,
     atomic::{BlurAxis, BlurExecution, BlurExecutor, ComputedImage, MaterialPlane},
     find,

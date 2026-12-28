@@ -1,5 +1,5 @@
 use super::Source;
-use materialcraft_core::ValueType;
+use snipematerial_core::ValueType;
 
 pub(super) struct Register {
     pub(super) kind: ValueType,

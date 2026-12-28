@@ -157,7 +157,7 @@ fn catalog_keeps_root_package_references_for_single_document_archives() {
     <compNode><uid v="1"/><compImplementation><compInstance><path v="pkg:///Source?dependency=2"/></compInstance></compImplementation></compNode>
     </compNodes></graph></content></package>"#;
     let archive = project::unpack(&zip(&[("package.sbs", xml)])).unwrap();
-    let document = materialcraft_formats::sbs::SbsDocument::parse(archive.xml().unwrap()).unwrap();
+    let document = snipematerial_formats::sbs::SbsDocument::parse(archive.xml().unwrap()).unwrap();
 
     let read = project::read_files(&archive, "sbs://example.sbs", Some(&document), &|_| None).unwrap();
 

@@ -4,7 +4,7 @@ use craft_behavior::{CanvasTransform, Selection, keyed};
 use craft_ui::contract::{Bind, ShowCollection};
 use craft_ui::graph::{Node, NodeGraph, NodeId, NodeKind, PortDirection, PortRef, Wire};
 use egui::{Event, Modifiers, PointerButton, Pos2, RawInput, Rect, Vec2, pos2, vec2};
-use materialcraft_ui_egui::MaterialCraftApp;
+use snipematerial_ui_egui::SnipeMaterialApp;
 use std::time::Instant;
 
 struct BenchNode;
@@ -34,7 +34,7 @@ fn sample(count: usize, wired: bool, overview: bool, access: bool) {
     if access {
         ctx.enable_accesskit();
     }
-    let _fonts = MaterialCraftApp::install_headless_runtime(&ctx, None).expect("runtime");
+    let _fonts = SnipeMaterialApp::install_headless_runtime(&ctx, None).expect("runtime");
     let ids: Vec<_> = (0..count).map(|at| NodeId::new(at as u32)).collect();
     let source = keyed(&ids, |id| *id);
     let kind = BenchNode;

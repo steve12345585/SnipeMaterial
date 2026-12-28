@@ -2,7 +2,7 @@ use crate::{
     Session, cmd,
     commands::{CommandSpec, always, bad},
 };
-use materialcraft_nodes::atomic::BlurExecutor;
+use snipematerial_nodes::atomic::BlurExecutor;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -17,7 +17,7 @@ pub struct CookResources {
 
 impl Default for CookResources {
     fn default() -> Self {
-        Self { cache_mib: materialcraft_eval::Cache::DEFAULT_MIB, gpu_filters: true }
+        Self { cache_mib: snipematerial_eval::Cache::DEFAULT_MIB, gpu_filters: true }
     }
 }
 
@@ -46,7 +46,7 @@ impl Session {
     /// End the workspace's cook history. A finishing worker keeps its own result and cannot refill the next workspace.
     pub(crate) fn release_cook_resources(&mut self) {
         self.cache.lock().unwrap_or_else(PoisonError::into_inner).set_limit(0);
-        self.cache = Arc::new(Mutex::new(materialcraft_eval::Cache::new((self.cook_resources.cache_mib as usize) << 20)));
+        self.cache = Arc::new(Mutex::new(snipematerial_eval::Cache::new((self.cook_resources.cache_mib as usize) << 20)));
         *self.inspection_means.get_mut().unwrap_or_else(PoisonError::into_inner) = Default::default();
         self.blur_executor = None;
     }
@@ -113,9 +113,9 @@ mod tests {
 
         crate::execute(&mut session, "package.close", &json!({"discard": true})).unwrap();
         assert!(plane.upgrade().is_none());
-        let mut options = materialcraft_eval::Options::new(&|_| None);
+        let mut options = snipematerial_eval::Options::new(&|_| None);
         options.max_size = Some(32);
-        let finished = materialcraft_eval::cook(&package, 0, &options, &worker_cache);
+        let finished = snipematerial_eval::cook(&package, 0, &options, &worker_cache);
         assert!(finished.nodes.values().all(|node| node.error.is_none()));
         let resources = crate::execute(&mut session, "session.resources", &json!({})).unwrap();
         assert_eq!(resources, json!({"cacheMib": 8, "gpuFilters": false, "retainedBytes": 0, "entries": 0}));
@@ -127,8 +127,8 @@ mod tests {
     #[test]
     fn the_last_close_releases_the_executor_until_another_package_opens() {
         use crate::image::Image;
-        use materialcraft_core::OutputFormat;
-        use materialcraft_nodes::atomic::{BlurAxis, BlurExecution};
+        use snipematerial_core::OutputFormat;
+        use snipematerial_nodes::atomic::{BlurAxis, BlurExecution};
         struct Device;
         impl BlurExecutor for Device {
             fn execute(&self, _: &Image, _: &[BlurAxis], _: OutputFormat, _: Option<&std::sync::atomic::AtomicBool>) -> Option<(Image, BlurExecution)> {

@@ -27,7 +27,7 @@ pub struct Cache {
     pub(crate) generation: u64,
     tick: u64,
     pub(crate) input_hashes: HashMap<usize, crate::input_fingerprint::InputFingerprint>,
-    pub(crate) graph_hashes: HashMap<usize, (std::sync::Weak<materialcraft_core::GraphData>, u64)>,
+    pub(crate) graph_hashes: HashMap<usize, (std::sync::Weak<snipematerial_core::GraphData>, u64)>,
 }
 
 #[cfg(test)]

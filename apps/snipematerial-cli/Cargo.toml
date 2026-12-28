@@ -7,11 +7,11 @@ license.workspace = true
 build = "build.rs"
 
 [lib]
-name = "materialcraft_cli"
+name = "snipematerial_cli"
 path = "src/lib.rs"
 
 [[bin]]
-name = "materialcraft-cli"
+name = "snipematerial-cli"
 path = "src/main.rs"
 
 [lints]

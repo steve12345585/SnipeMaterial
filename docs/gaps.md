@@ -36,7 +36,7 @@ dependency manager are listed but disabled until SnipeMaterial has them; copy an
 Explorer shortcut yet.
 
 The Library panel is laid out as the reference's. Its search toolbar sits over the entries, beside the category
-tree: a grip, the search field, Filter by type (Compositing, Functions and Fx-Map, then MaterialCraft's own
+tree: a grip, the search field, Filter by type (Compositing, Functions and Fx-Map, then SnipeMaterial's own
 availability filters) and the favourite star (Add to favorites / Remove from favorites) at the start, and the view
 menu and Toggle icon label at the end, over the tiles' sunken well; a pane too narrow for that line gives the field a
 line of its own and wraps the buttons under it. Large follows the theme's thumbnail size (68 points by default)

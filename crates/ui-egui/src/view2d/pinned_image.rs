@@ -1,6 +1,6 @@
 use super::Shown;
-use crate::MaterialCraftApp;
-use materialcraft_engine::{GraphTab, GraphTarget, core::NodeId};
+use crate::SnipeMaterialApp;
+use snipematerial_engine::{GraphTab, GraphTarget, core::NodeId};
 
 /// The chosen port keeps its last cooked image while another document supplies the editor canvas.
 pub(super) struct PinnedImage {
@@ -10,28 +10,28 @@ pub(super) struct PinnedImage {
     pub(super) image: Option<Shown>,
 }
 
-pub(crate) fn active_target(app: &MaterialCraftApp) -> Option<(NodeId, usize)> {
+pub(crate) fn active_target(app: &SnipeMaterialApp) -> Option<(NodeId, usize)> {
     (graph(app) == GraphTarget::active(&app.session)).then(|| target(app)).flatten()
 }
 
-pub(super) fn target(app: &MaterialCraftApp) -> Option<(NodeId, usize)> {
+pub(super) fn target(app: &SnipeMaterialApp) -> Option<(NodeId, usize)> {
     app.view2d.pinned.as_ref().map_or_else(|| app.session.view2d_target(), |pin| pin.target)
 }
 
-pub(crate) fn pinned_source(app: &MaterialCraftApp) -> Option<(usize, NodeId)> {
+pub(crate) fn pinned_source(app: &SnipeMaterialApp) -> Option<(usize, NodeId)> {
     let pin = app.view2d.pinned.as_ref()?;
     (pin.graph.target.document == app.session.document_id).then_some((pin.graph.target.graph, pin.target?.0))
 }
 
-pub(crate) fn is_pinned(app: &MaterialCraftApp) -> bool {
+pub(crate) fn is_pinned(app: &SnipeMaterialApp) -> bool {
     app.view2d.pinned.is_some()
 }
 
-pub(super) fn graph(app: &MaterialCraftApp) -> GraphTarget {
+pub(super) fn graph(app: &SnipeMaterialApp) -> GraphTarget {
     app.view2d.pinned.as_ref().map_or_else(|| GraphTarget::active(&app.session), |pin| pin.graph.target)
 }
 
-pub(crate) fn toggle_pin(app: &mut MaterialCraftApp) -> bool {
+pub(crate) fn toggle_pin(app: &mut SnipeMaterialApp) -> bool {
     if app.view2d.pinned.take().is_some() {
         crate::cook::release_unused_previews(app);
         return false;
@@ -42,7 +42,7 @@ pub(crate) fn toggle_pin(app: &mut MaterialCraftApp) -> bool {
     true
 }
 
-pub(crate) fn refresh_pin(app: &mut MaterialCraftApp, command: &str) {
+pub(crate) fn refresh_pin(app: &mut SnipeMaterialApp, command: &str) {
     let Some(mut pin) = app.view2d.pinned.take() else { return };
 
     // A replacement can reuse the node ID while supplying a different image port
@@ -68,7 +68,7 @@ pub(crate) fn refresh_pin(app: &mut MaterialCraftApp, command: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use materialcraft_engine::core::Value;
+    use snipematerial_engine::core::Value;
     use serde_json::json;
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -76,11 +76,11 @@ mod tests {
     fn reloading_the_pinned_graph_does_not_display_its_previous_image() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("replacement.mcraft");
-        let mut replacement = materialcraft_engine::new_session();
+        let mut replacement = snipematerial_engine::new_session();
         let other = replacement.graph_mut().unwrap().add_node("blur", [0.0; 2]);
-        materialcraft_engine::commands::execute_request(&mut replacement, "file.saveAs", &json!({"path": path})).unwrap();
+        snipematerial_engine::commands::execute_request(&mut replacement, "file.saveAs", &json!({"path": path})).unwrap();
 
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let graph = app.session.graph_mut().unwrap();
         graph.size = [4; 2];
         let original = graph.add_node("uniform", [0.0; 2]);
@@ -100,7 +100,7 @@ mod tests {
 
     #[test]
     fn pinned_2d_port_keeps_its_image_across_selection_and_graph_changes() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let graph = app.session.graph_mut().unwrap();
         graph.size = [4; 2];
         let red = graph.add_node("uniform", [0.0; 2]);
@@ -120,7 +120,7 @@ mod tests {
         let (source, _) = pinned_source(&app).unwrap();
         app.session.pkg.graphs[source].node_mut(red).unwrap().params.insert("color".into(), Value::Color([0.0, 1.0, 0.0, 1.0]));
         let background = app.session.cook_full(source);
-        app.session.accept_preview(materialcraft_engine::PreviewCook {
+        app.session.accept_preview(snipematerial_engine::PreviewCook {
             graph: app.session.graph,
             materials: [(source, background)].into(),
             ..Default::default()

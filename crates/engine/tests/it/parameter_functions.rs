@@ -64,7 +64,7 @@ fn empty_creation_has_no_output_and_constant_creation_uses_the_current_value() {
 
 #[test]
 fn replacing_a_function_with_its_value_uses_the_session_executor_and_its_cpu_fallback() {
-    use materialcraft_engine::{
+    use snipematerial_engine::{
         core::OutputFormat,
         image::Image,
         nodes::atomic::{BlurAxis, BlurExecution, BlurExecutor},
@@ -156,9 +156,9 @@ fn inherited_size_functions_use_nominal_input_size_before_preview_capping() {
     assert_eq!(cooked.nodes[&owner].base.size, [256, 64]);
     assert_eq!(cooked.nodes[&owner].base_values[&BaseParameter::OutputSize], Value::Int2([1, 0]));
     assert_eq!((cooked.image(owner, 0).unwrap().width(), cooked.image(owner, 0).unwrap().height()), (256, 64));
-    let mut options = materialcraft_engine::eval::Options::new(&|_| None);
+    let mut options = snipematerial_engine::eval::Options::new(&|_| None);
     options.max_size = Some(16);
-    let bounded = materialcraft_engine::eval::cook(&session.pkg, session.graph, &options, &session.cache);
+    let bounded = snipematerial_engine::eval::cook(&session.pkg, session.graph, &options, &session.cache);
     assert_eq!(bounded.nodes[&owner].base.size, [256, 64]);
     assert_eq!((bounded.image(owner, 0).unwrap().width(), bounded.image(owner, 0).unwrap().height()), (16, 4));
 

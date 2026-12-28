@@ -51,7 +51,7 @@ pub(super) fn floating_width(side: f32) -> f32 {
     (TOOL_BUTTON_COUNT + HELPER_BUTTON_COUNT + 2) as f32 * (side + BUTTON_GAP_POINTS)
 }
 
-pub(super) fn show(app: &mut MaterialCraftApp, ui: &mut Ui, vertical: bool) -> bool {
+pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, vertical: bool) -> bool {
     let mut moving = false;
     let bar = Bar::new(tr("3D view tools"), BarKind::Tool).gap(Gap::None).pad_edges(PadEdges::Inline);
     let env = Env::of(ui);
@@ -88,7 +88,7 @@ pub(super) fn show(app: &mut MaterialCraftApp, ui: &mut Ui, vertical: bool) -> b
 }
 
 /// The upper group: the scene browser, the tools, and what lights and raises the mesh
-fn tools(app: &mut MaterialCraftApp, ui: &mut Ui, body: &mut BodyCx<'_>) {
+fn tools(app: &mut SnipeMaterialApp, ui: &mut Ui, body: &mut BodyCx<'_>) {
     let browser = app.view3d.scene_browser;
     if toggle(ui, "tree-view-fill", "Scene browser", browser) {
         app.view3d.scene_browser = !browser;
@@ -129,7 +129,7 @@ fn tools(app: &mut MaterialCraftApp, ui: &mut Ui, body: &mut BodyCx<'_>) {
 }
 
 /// The lower group: the helpers drawn over the mesh
-fn helpers(app: &mut MaterialCraftApp, ui: &mut Ui) {
+fn helpers(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     setting(app, ui, "wire-quad", "Wireframe", "wireframe", |view| view.wireframe);
     setting(app, ui, "boxed-cube", "Bounding box", "boundingBox", |view| view.bounding_box);
     setting(app, ui, "clear-cube", "Backface culling", "backfaceCulling", |view| view.backface_culling);

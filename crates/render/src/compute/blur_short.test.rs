@@ -1,5 +1,5 @@
 use super::*;
-use materialcraft_core::Value;
+use snipematerial_core::Value;
 
 #[test]
 #[ignore = "requires an admitted compute adapter"]
@@ -47,7 +47,7 @@ fn short_blur_matches_cpu_for_direct_and_fractional_taps() {
 #[test]
 #[ignore = "requires an admitted compute adapter"]
 fn directional_blur_keeps_short_and_axial_filters_resident() {
-    use materialcraft_nodes::atomic::MaterialImage;
+    use snipematerial_nodes::atomic::MaterialImage;
     let executor = NativeFilters::new(true, None);
     let definition = find("directional_blur").unwrap();
     let size = [128, 64];
@@ -94,7 +94,7 @@ fn directional_blur_keeps_short_and_axial_filters_resident() {
 #[test]
 #[ignore = "requires an admitted compute adapter"]
 fn packed_color_blurs_preserve_all_channels_without_readback() {
-    use materialcraft_nodes::atomic::MaterialImage;
+    use snipematerial_nodes::atomic::MaterialImage;
     let executor = NativeFilters::new(true, None);
     let size = [64, 32];
     let input = output_precision::apply(

@@ -156,7 +156,7 @@ impl CanvasTool for ViewTool<'_> {
 }
 
 /// Move the camera nearer (negative) or farther by a share of its distance
-fn zoom(app: &mut MaterialCraftApp, amount: f32) {
+fn zoom(app: &mut SnipeMaterialApp, amount: f32) {
     let distance = (app.session.view3d.distance * amount.exp()).clamp(*View3d::DISTANCE.start(), *View3d::DISTANCE.end());
 
     app.run("view.3d", json!({"distance": distance}));
@@ -208,7 +208,7 @@ fn hits_mesh(app: &mut SnipeMaterialApp, pointer: Pos2, area: Rect) -> bool {
 
 /// Select the mesh from outside the viewport (the scene browser); a click still waiting for its host copy is
 /// older than this choice, so it is dropped instead of settling over it
-pub(super) fn select_mesh(app: &mut MaterialCraftApp) {
+pub(super) fn select_mesh(app: &mut SnipeMaterialApp) {
     app.view3d.set_selected(true);
 }
 
@@ -216,7 +216,7 @@ pub(super) fn select_mesh(app: &mut MaterialCraftApp) {
 /// built, the click selects the mesh when its ray meets the surface and nothing when it passes through a gap.
 /// A click whose relief left the screen or is no longer the current relief, or gave no host copy, is dropped
 /// and clears the selection: nothing would build the copy it waits for
-pub(super) fn settle_click(app: &mut MaterialCraftApp) {
+pub(super) fn settle_click(app: &mut SnipeMaterialApp) {
     let Some(click) = &app.view3d.pending_pick else { return };
     let scene = click.scene.clone();
     let host = scene.on_host_if_built();
@@ -240,7 +240,7 @@ pub(super) fn settle_click(app: &mut MaterialCraftApp) {
 }
 
 /// A click waits on the relief the view keeps now, the only one whose host copy the relief worker builds
-pub(super) fn waits_on_current_relief(app: &MaterialCraftApp) -> bool {
+pub(super) fn waits_on_current_relief(app: &SnipeMaterialApp) -> bool {
     let current = app.view3d.displaced.as_ref().map(|(_, scene)| scene);
     app.view3d.pending_pick.as_ref().is_some_and(|click| current.is_some_and(|scene| std::sync::Arc::ptr_eq(scene, &click.scene)))
 }
@@ -288,8 +288,8 @@ pub(super) fn reset_selected(app: &mut SnipeMaterialApp) {
 mod tests {
     use std::sync::Arc;
 
-    use materialcraft_engine::geom::Ray;
-    use materialcraft_render::Scene;
+    use snipematerial_engine::geom::Ray;
+    use snipematerial_render::Scene;
 
     use super::*;
 
@@ -297,7 +297,7 @@ mod tests {
     /// of the host copy: through the torus's hole it selects nothing, on the ring it selects the mesh
     #[test]
     fn a_click_waiting_on_the_bounds_selects_only_when_the_host_copy_is_hit() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let torus = Arc::new(Scene::builtin("torus"));
         app.view3d.shown_scene = Some(super::super::frame_scene::FrameScene { scene: torus.clone(), view: app.session.view3d.clone(), label: "Torus".into() });
         let (low, high) = torus.bounds;
@@ -325,7 +325,7 @@ mod tests {
     /// Choosing the mesh in the scene browser drops a click that still waits, so its miss cannot clear the choice
     #[test]
     fn selecting_the_mesh_in_the_browser_drops_a_waiting_click() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let torus = Arc::new(Scene::builtin("torus"));
 
         // Through the hole, so the click would settle as a miss
@@ -341,7 +341,7 @@ mod tests {
 
     #[test]
     fn a_completed_pick_cannot_select_a_replacement_scene() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let cube = Arc::new(Scene::builtin("cube"));
         let ray = Ray { origin: Vec3::new(0.0, cube.bounds.1.y + 1.0, 0.0), dir: Vec3::NEG_Y };
         let click = PendingPick { scene: cube, ray };
@@ -358,7 +358,7 @@ mod tests {
 
     #[test]
     fn selection_from_control_drops_a_waiting_click() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let torus = Arc::new(Scene::builtin("torus"));
         let middle = (torus.bounds.0 + torus.bounds.1) / 2.0;
         let ray = Ray { origin: Vec3::new(middle.x, torus.bounds.1.y + 1.0, middle.z), dir: Vec3::NEG_Y };

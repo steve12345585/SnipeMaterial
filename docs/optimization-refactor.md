@@ -1,4 +1,4 @@
-# MaterialCraft optimization refactor plan
+# SnipeMaterial optimization refactor plan
 
 Use the [project-wide optimization playbook](optimization-playbook/README.md) to plan the pass.
 
@@ -48,7 +48,7 @@ and use the [optimization benchmarks](../crates/engine/tests/it/optimization_per
 scaling, pattern construction and Pixel Processor cost.
 
 ```sh
-cargo test --locked -p materialcraft-engine --release --test it perf:: -- --ignored --nocapture --test-threads=1
+cargo test --locked -p snipematerial-engine --release --test it perf:: -- --ignored --nocapture --test-threads=1
 ```
 
 ## Work order

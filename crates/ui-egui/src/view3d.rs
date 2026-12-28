@@ -181,7 +181,7 @@ pub fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     });
 }
 
-fn scene(app: &mut MaterialCraftApp, ui: &mut Ui) {
+fn scene(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let _ = Row::new().gap(Gap::None).sizing(Sizing::Fill).show(ui, |ui, _| {
         if app.view3d.scene_browser {
             let browser = Stack::new().sizing(Sizing::FillHeight).width(LeastWidth::SideMenu);

@@ -1,5 +1,5 @@
-use materialcraft_engine::image::{Image, Kind};
-use materialcraft_engine::nodes::atomic::MaterialPlane;
+use snipematerial_engine::image::{Image, Kind};
+use snipematerial_engine::nodes::atomic::MaterialPlane;
 
 pub(super) struct Card;
 

@@ -84,7 +84,7 @@ impl ExportRequest {
     fn check_selection(&self, graph: &Graph) -> Result<()> {
         let connected: HashSet<_> = graph.connections.iter().map(|wire| wire.to).collect();
         for node in graph.nodes.iter().filter(|node| node.def == "output" && !connected.contains(&node.id)) {
-            let id = materialcraft_eval::identifier(node);
+            let id = snipematerial_eval::identifier(node);
             if self.includes(&id) {
                 return Err(bad(CMD, format!("selected output `{id}` is not connected")));
             }
@@ -102,8 +102,8 @@ impl ExportRequest {
         let mut selected = HashSet::new();
         let mut siblings = Vec::new();
         for node in graph.nodes.iter().filter(|node| node.def == "output" && connected.contains(&node.id)) {
-            let id = materialcraft_eval::identifier(node);
-            let name = stem(&id, materialcraft_eval::output_usage(node)).to_lowercase();
+            let id = snipematerial_eval::identifier(node);
+            let name = stem(&id, snipematerial_eval::output_usage(node)).to_lowercase();
             if self.includes(&id) {
                 selected.insert(name);
             } else {

@@ -27,7 +27,7 @@ impl ReadOnlyPackage {
 
 impl ComputerMut<&str, bool> for ReadOnlyPackage {
     fn compute(&mut self, path: &str) -> bool {
-        materialcraft_engine::file_cmds::check_save_path(path).is_err()
+        snipematerial_engine::file_cmds::check_save_path(path).is_err()
     }
 }
 

@@ -37,7 +37,7 @@ def release_cli(*, original=False, candidate=False):
         directory = root / "target/optimization/reproduction/candidate-build/release"
     else:
         directory = root / "target/release"
-    cli = directory / ("materialcraft-cli.exe" if os.name == "nt" else "materialcraft-cli")
+    cli = directory / ("snipematerial-cli.exe" if os.name == "nt" else "snipematerial-cli")
     if cli.resolve() != cli or not cli.is_file():
         raise SystemExit(f"Build the release CLI in {directory} first")
     return cli
@@ -127,7 +127,7 @@ def mcp_tools(cli, read_root, write_root, *, with_pid=False):
             return json.loads(result["content"][0]["text"])
 
         request("initialize", {"protocolVersion": "2025-11-25", "capabilities": {},
-                                  "clientInfo": {"name": "materialcraft-replay", "version": "1"}})
+                                  "clientInfo": {"name": "snipematerial-replay", "version": "1"}})
         send({"method": "notifications/initialized"})
         try:
             yield (tool, server.pid) if with_pid else tool
@@ -238,9 +238,9 @@ def replay(cli, root, sizes, repeats, reference, require_gpu, require_cpu, sweep
                 route = routes[(n + offset) % len(routes)]
                 env = os.environ.copy()
                 if route:
-                    env.pop("MATERIALCRAFT_COMPUTE", None)
+                    env.pop("SNIPEMATERIAL_COMPUTE", None)
                     if route in ("gpu", "cpu", "auto"):
-                        env["MATERIALCRAFT_COMPUTE"] = route
+                        env["SNIPEMATERIAL_COMPUTE"] = route
                 binary = baseline_cli if route == "base" else cli
                 result, elapsed, rss = run("cook", atomic, "--full", binary=binary, env=env)
                 assert all(node["error"] is None for node in result["nodes"])

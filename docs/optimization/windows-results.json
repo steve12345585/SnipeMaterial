@@ -3568,10 +3568,10 @@
   "debugTestExecutablesAtFinalSource": {
     "commit": "ce85ccf123a16e0b6962c6c184fba9dd64a37612",
     "sha256": {
-      "materialcraft_engine-430738051b5b9d88.exe": "f14e650a1cdbf3cf9dd39d61ab741f35ec1c1d3f4bbea3007c84e1fb3000a67e",
-      "materialcraft_eval-2636244c63d34693.exe": "03362ca978115fc7f745c96b45f1e0385fdc3c3c231f7c1316f6c2b2ac63f578",
-      "materialcraft_render-b07f17781abdc7c5.exe": "90b65b17c8866b6c020801a267ac79ce6d4a127bbd0bb30dd89f6588bcbb0a3e",
-      "materialcraft_ui_egui-33921386e299ebed.exe": "251327412ee2a4491026dc9e9284613c684881aa2865984eb8d3e93d001998ab"
+      "snipematerial_engine-430738051b5b9d88.exe": "f14e650a1cdbf3cf9dd39d61ab741f35ec1c1d3f4bbea3007c84e1fb3000a67e",
+      "snipematerial_eval-2636244c63d34693.exe": "03362ca978115fc7f745c96b45f1e0385fdc3c3c231f7c1316f6c2b2ac63f578",
+      "snipematerial_render-b07f17781abdc7c5.exe": "90b65b17c8866b6c020801a267ac79ce6d4a127bbd0bb30dd89f6588bcbb0a3e",
+      "snipematerial_ui_egui-33921386e299ebed.exe": "251327412ee2a4491026dc9e9284613c684881aa2865984eb8d3e93d001998ab"
     }
   },
   "offscreenSuite": {
@@ -4428,14 +4428,14 @@
     },
     "testExecutables": {
       "debug": {
-        "materialcraft_engine": "3f20d44d2983c7935315f7a45fce7205e6f3413a50a4d06947fac083a6ce6c3e",
-        "materialcraft_render": "a90e51dff4e56a4c882a0be530a5740ce4fc0a31bad36aa9188fc8c4496f91df",
-        "materialcraft_ui_egui": "5587d2ed23fb8b7e30eff4113ff118153ebfc940acfb58a8fd3f03c97dd0eff5"
+        "snipematerial_engine": "3f20d44d2983c7935315f7a45fce7205e6f3413a50a4d06947fac083a6ce6c3e",
+        "snipematerial_render": "a90e51dff4e56a4c882a0be530a5740ce4fc0a31bad36aa9188fc8c4496f91df",
+        "snipematerial_ui_egui": "5587d2ed23fb8b7e30eff4113ff118153ebfc940acfb58a8fd3f03c97dd0eff5"
       },
       "release": {
-        "materialcraft_engine": "a6b4d4d28292695c8573028cf93ef930e0ea24649dc319e16689a38f0fa77c5c",
-        "materialcraft_render": "d8a45a285636e051f79a052d3cc9fe319c4637f0f2fede1be234d1f28946226d",
-        "materialcraft_ui_egui": "828c91421b6c8bd918a4d92b415c86cfd74090f297de090c0752356930aeadaa"
+        "snipematerial_engine": "a6b4d4d28292695c8573028cf93ef930e0ea24649dc319e16689a38f0fa77c5c",
+        "snipematerial_render": "d8a45a285636e051f79a052d3cc9fe319c4637f0f2fede1be234d1f28946226d",
+        "snipematerial_ui_egui": "828c91421b6c8bd918a4d92b415c86cfd74090f297de090c0752356930aeadaa"
       }
     },
     "physicalComputeChecks": {
@@ -4910,6 +4910,6 @@
       "clippy 0",
       "wasm 0"
     ],
-    "afterExportVersion": "materialcraft-cli 0.5.0 (929a981 2026-12-10)"
+    "afterExportVersion": "snipematerial-cli 0.5.0 (929a981 2026-12-10)"
   }
 }

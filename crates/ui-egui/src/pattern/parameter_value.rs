@@ -29,7 +29,7 @@ pub(super) fn show(
     if parameter == "imageindex"
         && let Some(current) = value.as_i32()
     {
-        let target = materialcraft_engine::GraphTarget::active(&app.session);
+        let target = snipematerial_engine::GraphTarget::active(&app.session);
         let images = target
             .get(&app.session)
             .ok()

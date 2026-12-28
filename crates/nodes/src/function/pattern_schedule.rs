@@ -1,7 +1,7 @@
 //! Operand lists for acyclic property programs with branches. The GPU evaluates
 //! registers on first use, so shared random draws and assignments occur once.
 use super::{ProgramCode, pattern_bindings};
-use materialcraft_core::ValueType;
+use snipematerial_core::ValueType;
 use std::{collections::BTreeMap, fmt::Write};
 
 pub(super) struct PatternSchedule {

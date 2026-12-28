@@ -13,7 +13,7 @@ use craft_ui::style::{DataColor, rgba_color};
 use egui::emath::GuiRounding as _;
 use egui::{Align, Layout, Rect, Ui, UiBuilder, Vec2};
 
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::i18n::tr;
 
 mod bar_target;
@@ -86,11 +86,11 @@ fn paint_grip(ui: &Ui, bounds: Rect, across: bool) {
 }
 
 pub(crate) fn show(
-    app: &mut MaterialCraftApp,
+    app: &mut SnipeMaterialApp,
     ui: &mut Ui,
     bars: &[(Toolbar, f32)],
-    mut draw_bar: impl FnMut(Toolbar, &mut MaterialCraftApp, &mut Ui, bool) -> bool,
-    scene: impl FnOnce(&mut MaterialCraftApp, &mut Ui),
+    mut draw_bar: impl FnMut(Toolbar, &mut SnipeMaterialApp, &mut Ui, bool) -> bool,
+    scene: impl FnOnce(&mut SnipeMaterialApp, &mut Ui),
 ) {
     let room = ui.available_rect_before_wrap().intersect(ui.clip_rect());
     if !room.is_positive() {

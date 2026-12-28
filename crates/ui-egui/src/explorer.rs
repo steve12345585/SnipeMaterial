@@ -27,8 +27,8 @@ use serde_json::json;
 use crate::SnipeMaterialApp;
 use crate::i18n::tr;
 
-/// True when the package `document` is one of MaterialCraft's bundled library packages, which cannot be saved over.
-pub(crate) fn bundled(app: &MaterialCraftApp, ctx: &egui::Context, document: u64) -> bool {
+/// True when the package `document` is one of SnipeMaterial's bundled library packages, which cannot be saved over.
+pub(crate) fn bundled(app: &SnipeMaterialApp, ctx: &egui::Context, document: u64) -> bool {
     if document == app.session.document_id {
         return app.session.has_package() && app.session.path.as_deref().is_some_and(|path| read_only_package::ReadOnlyPackage::for_path(ctx, path));
     }
@@ -44,7 +44,7 @@ fn requires_writable_package(command: &str) -> bool {
 }
 
 /// Shared availability for Explorer commands added to both the menu and its automation path.
-pub(crate) fn unavailable_reason(app: &MaterialCraftApp, ctx: &egui::Context, target: &ExplorerTarget, command: &str) -> Option<&'static str> {
+pub(crate) fn unavailable_reason(app: &SnipeMaterialApp, ctx: &egui::Context, target: &ExplorerTarget, command: &str) -> Option<&'static str> {
     if requires_writable_package(command) && bundled(app, ctx, target.document()) {
         return Some(read_only_package::READ_ONLY_HINT);
     }
@@ -78,7 +78,7 @@ fn inspect_folder(app: &mut SnipeMaterialApp, target: (u64, String)) {
 }
 
 /// Inspects the package in the Properties panel.
-fn inspect_package(app: &mut MaterialCraftApp, document: u64) {
+fn inspect_package(app: &mut SnipeMaterialApp, document: u64) {
     // Picking the package again also ends a 3D view part shown in Properties
     crate::view3d::uninspect(app);
     app.begin_inspection();
@@ -88,7 +88,7 @@ fn inspect_package(app: &mut MaterialCraftApp, document: u64) {
 
 /// Selects the node `node` of graph `index` in its package, opening that graph first when it is not the open one.
 /// Returns false when the package or the graph could not be opened.
-fn select_node(app: &mut MaterialCraftApp, document: u64, index: usize, node: materialcraft_engine::core::NodeId) -> bool {
+fn select_node(app: &mut SnipeMaterialApp, document: u64, index: usize, node: snipematerial_engine::core::NodeId) -> bool {
     let shown = (app.session.document_id, app.session.graph);
     if !actions::activate(app, document) {
         return false;
@@ -112,7 +112,7 @@ fn select_node(app: &mut MaterialCraftApp, document: u64, index: usize, node: ma
     app.function_editor = None;
 
     // Closing embedded editors directs annotation commands to the material graph
-    crate::annotation::activate(app, materialcraft_engine::AnnotationTarget::Graph);
+    crate::annotation::activate(app, snipematerial_engine::AnnotationTarget::Graph);
     app.run("graph.annotation.select", json!({}));
 
     // Clear wires too so Delete removes only the selected node
@@ -123,9 +123,9 @@ fn select_node(app: &mut MaterialCraftApp, document: u64, index: usize, node: ma
     true
 }
 
-fn pick_node(app: &mut MaterialCraftApp, document: u64, graph: usize, node: materialcraft_engine::core::NodeId) -> bool {
-    let target = materialcraft_engine::GraphTarget { document, graph };
-    if target != materialcraft_engine::GraphTarget::active(&app.session)
+fn pick_node(app: &mut SnipeMaterialApp, document: u64, graph: usize, node: snipematerial_engine::core::NodeId) -> bool {
+    let target = snipematerial_engine::GraphTarget { document, graph };
+    if target != snipematerial_engine::GraphTarget::active(&app.session)
         && target.get(&app.session).is_ok_and(|graph| graph.node(node).is_ok_and(|node| node.def == "output"))
     {
         crate::properties::inspect_owner(app, target, crate::properties::OwnerProperties::Material(node));
@@ -290,7 +290,7 @@ pub fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
         app.ui.dock.focus(crate::docking::Panel::View2d);
 
         if app.session.graph().is_ok_and(|graph| graph.node(node).is_ok_and(|graph_node| graph_node.def == "output")) {
-            app.graph.center_output = Some((materialcraft_engine::GraphTarget::active(&app.session), node));
+            app.graph.center_output = Some((snipematerial_engine::GraphTarget::active(&app.session), node));
             app.ui.dock.focus(crate::docking::Panel::Graph);
             ui.ctx().request_repaint();
         }

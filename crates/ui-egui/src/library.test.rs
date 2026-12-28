@@ -280,7 +280,7 @@ fn large_library_tiles_follow_the_thumbnail_token() {
     use craft_ui::runtime::frame::{self, FrameInput};
 
     let ctx = egui::Context::default();
-    MaterialCraftApp::install_headless_runtime(&ctx, None).expect("runtime");
+    SnipeMaterialApp::install_headless_runtime(&ctx, None).expect("runtime");
     let measure = |large_points| {
         let mut root = crate::appearance::root_env(&crate::state::Prefs::default());
         let sizes = format!(r#"{{"all": {{"size.thumb.lg": {large_points}}}}}"#);
@@ -384,7 +384,7 @@ fn rules_compare_fields_without_case() {
 
 #[test]
 fn base_name_rules_keep_every_placement_of_a_tagged_function() {
-    use materialcraft_engine::core::{FunctionGraph, Graph, Package};
+    use snipematerial_engine::core::{FunctionGraph, Graph, Package};
 
     let mut app = app();
     let name = "Tagged";
@@ -407,7 +407,7 @@ fn base_name_rules_keep_every_placement_of_a_tagged_function() {
 
 #[test]
 fn base_name_rules_preserve_punctuation_in_graph_names() {
-    use materialcraft_engine::core::{Graph, Package};
+    use snipematerial_engine::core::{Graph, Package};
 
     let mut app = app();
     let name = "Material@v2:#end";
@@ -424,7 +424,7 @@ fn base_name_rules_preserve_punctuation_in_graph_names() {
     assert_eq!(labels(&mut app), ["Polished Metal"]);
 }
 
-fn set_base_name_filter(app: &mut MaterialCraftApp, name: &str) {
+fn set_base_name_filter(app: &mut SnipeMaterialApp, name: &str) {
     let folder = app.ui.library_user.add_folder("Folder").expect("folder");
     let category = app.ui.library_user.add_filter(&folder, "Matching names").expect("filter");
     app.ui.library_user.rules_mut(&category).expect("rules")[0] =

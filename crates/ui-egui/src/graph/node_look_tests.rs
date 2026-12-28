@@ -105,7 +105,7 @@ fn material_card_titles_clear_on_hover_with_or_without_a_thumbnail() {
 
 #[test]
 fn fx_map_card_title_stays_visible_on_hover() {
-    use materialcraft_engine::core::{PatternGraph, PatternNodeKind};
+    use snipematerial_engine::core::{PatternGraph, PatternNodeKind};
 
     let mut frames = Frames::new(new_session());
     let owner = add(&mut frames, "fx_map", [0.0; 2]);

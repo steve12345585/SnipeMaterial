@@ -2,8 +2,8 @@
 //! batches, move the most distant readers to full-precision host storage first.
 use crate::{Cooked, NodeOutput, Options, cook_reuse::CookReuse, node_execution::materialize, prepared_graph::PreparedGraph};
 use craft_texture::ImageBacking;
-use materialcraft_core::NodeId;
-use materialcraft_nodes::atomic::MaterialImage;
+use snipematerial_core::NodeId;
+use snipematerial_nodes::atomic::MaterialImage;
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::{Arc, atomic::Ordering},

@@ -25,11 +25,11 @@ pub(super) fn bitmap(
     let source = context.bitmap_resource(name);
 
     // Placed, padded or nearest-sampled bitmaps draw on the host
-    if let Some(placement) = materialcraft_nodes::atomic::BitmapPlacement::of(context)
+    if let Some(placement) = snipematerial_nodes::atomic::BitmapPlacement::of(context)
         && let Some(image) = source.as_ref()
     {
         let source_format = if image.integer_sampling() {
-            package.resource(name).and_then(|resource| materialcraft_core::png_sample_format(resource.bytes.as_slice())).unwrap_or(OutputFormat::F32)
+            package.resource(name).and_then(|resource| snipematerial_core::png_sample_format(resource.bytes.as_slice())).unwrap_or(OutputFormat::F32)
         } else {
             OutputFormat::F32
         };
@@ -51,7 +51,7 @@ pub(super) fn bitmap(
     let size = [context.w, context.h];
     let (color, tile, format) = (context.b("color_mode"), context.tile, context.format);
     let render =
-        move || materialcraft_nodes::atomic::bitmap_image(source, &name, size, color, tile, format).map(|image| crate::output_precision::apply(image, format));
+        move || snipematerial_nodes::atomic::bitmap_image(source, &name, size, color, tile, format).map(|image| crate::output_precision::apply(image, format));
     if let Some((kind, plane, execution)) = submitted {
         let image = MaterialImage::from_compute(executor, size, kind, format, plane, move || render().ok());
         Ok((NodeOutput::Device(Arc::new(image)), Some(execution)))
@@ -284,7 +284,7 @@ mod tests {
 
     #[test]
     fn placed_bitmap_uses_decoded_sampling_precision() {
-        use materialcraft_core::{Resource, ResourceBytes, Value};
+        use snipematerial_core::{Resource, ResourceBytes, Value};
         use std::collections::BTreeMap;
 
         // The PNG header says U8, while sRGB decoding produces off-grid linear samples
@@ -329,7 +329,7 @@ mod tests {
 
     #[test]
     fn cancelled_smooth_bitmap_placement_returns_no_image() {
-        use materialcraft_core::Value;
+        use snipematerial_core::Value;
         use std::{collections::BTreeMap, sync::atomic::Ordering};
 
         let cancel = AtomicBool::new(false);

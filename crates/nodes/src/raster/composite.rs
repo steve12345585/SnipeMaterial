@@ -31,7 +31,7 @@ pub(crate) fn text_background(context: &CookContext) -> Image {
 
 pub(crate) fn composite_text(context: &CookContext, coverage: impl Fn(u32, u32) -> f32 + Sync) -> Image {
     let background = background(context);
-    let font = context.value("font_color").and_then(materialcraft_core::Value::as_vec4).unwrap_or([1.0; 4]);
+    let font = context.value("font_color").and_then(snipematerial_core::Value::as_vec4).unwrap_or([1.0; 4]);
     let font = if background.kind() == Kind::Gray { [mean_rgb(font); 4] } else { font };
     Image::generate(context.w, context.h, background.kind(), |x, y| {
         let ink = coverage(x, y).clamp(0.0, 1.0);

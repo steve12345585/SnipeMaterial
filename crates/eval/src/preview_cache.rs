@@ -1,7 +1,7 @@
 //! Optional editor images compete for a byte budget. Required images, transient
 //! kernel inputs and the small node cards are outside this budget.
 use crate::{Cooked, NodeOutput, NodeResult, PreviewSource, cook_reuse::CookReuse, editor_preview::EditorPreview};
-use materialcraft_core::NodeId;
+use snipematerial_core::NodeId;
 use std::{collections::BTreeMap, sync::Arc};
 
 mod budget;

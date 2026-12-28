@@ -2,8 +2,8 @@
 //! match keep their look and the others fade. The view and the selection stay as they are.
 
 use super::graph_filter_query::GraphFilterQuery;
-use crate::MaterialCraftApp;
-use materialcraft_engine::{GraphTarget, NodeSearch, SelectionTarget, core::NodeId};
+use crate::SnipeMaterialApp;
+use snipematerial_engine::{GraphTarget, NodeSearch, SelectionTarget, core::NodeId};
 use std::collections::HashSet;
 
 /// The search field's text and Node type filter, and the nodes they match.
@@ -28,7 +28,7 @@ impl GraphFilter {
     }
 }
 
-pub(super) fn target(app: &MaterialCraftApp) -> Option<SelectionTarget> {
+pub(super) fn target(app: &SnipeMaterialApp) -> Option<SelectionTarget> {
     if let Some(editor) = &app.function_editor {
         return editor.command_target().map(SelectionTarget::Function);
     }
@@ -37,7 +37,7 @@ pub(super) fn target(app: &MaterialCraftApp) -> Option<SelectionTarget> {
 }
 
 /// Brings the matches up to date with the field, the filter and the open graph.
-pub(super) fn update(app: &mut MaterialCraftApp) {
+pub(super) fn update(app: &mut SnipeMaterialApp) {
     if !app.graph.filter.active() {
         app.graph.filter.found = None;
         return;
@@ -104,12 +104,12 @@ pub(super) fn update(app: &mut MaterialCraftApp) {
 }
 
 /// Instances share a type even when their cards show different graph names.
-pub(super) fn function_type_label(node: &materialcraft_engine::core::FunctionNode) -> &str {
+pub(super) fn function_type_label(node: &snipematerial_engine::core::FunctionNode) -> &str {
     if node.instance.is_some() {
         return crate::i18n::tr("Function instance");
     }
 
-    materialcraft_engine::nodes::function::definition(&node.op).map_or(node.op.as_str(), |def| crate::i18n::tr(def.label))
+    snipematerial_engine::nodes::function::definition(&node.op).map_or(node.op.as_str(), |def| crate::i18n::tr(def.label))
 }
 
 #[cfg(test)]
@@ -121,7 +121,7 @@ mod tests {
         use crate::function::{FunctionEditor, FunctionTarget, library};
         use serde_json::json;
 
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let mut editor_for = |definition: &str, operation: &str| {
             let owner = NodeId(app.run("graph.node.add", json!({"def": definition})).unwrap()["id"].as_u64().unwrap());
             app.function_editor = Some(FunctionEditor::new(app.session.graph, owner, FunctionTarget::Parameter("function".into())));
@@ -145,15 +145,15 @@ mod tests {
 
     #[test]
     fn search_rechecks_reused_node_ids_after_a_package_replacement() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let id = app.session.graph_mut().unwrap().add_node("blur", [0.0; 2]);
         app.graph.filter.text = "blur".into();
         update(&mut app);
         assert!(app.graph.filter.matches().unwrap().contains(&id));
 
-        let mut replacement = materialcraft_engine::new_session();
+        let mut replacement = snipematerial_engine::new_session();
         assert_eq!(replacement.graph_mut().unwrap().add_node("uniform", [0.0; 2]), id);
-        materialcraft_engine::file_cmds::replace_package(&mut app.session, replacement.pkg, None);
+        snipematerial_engine::file_cmds::replace_package(&mut app.session, replacement.pkg, None);
         update(&mut app);
 
         assert!(app.graph.filter.matches().unwrap().is_empty());

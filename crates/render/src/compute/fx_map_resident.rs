@@ -1,6 +1,6 @@
 use super::{blur_device::BlurDevice, function_device::scoped, fx_map_float_plane::FxMapFloatPlane, initialized_buffer};
 use craft_texture::Kind;
-use materialcraft_nodes::{
+use snipematerial_nodes::{
     atomic::{BlurExecution, MaterialPlane},
     pattern::{BLOCK_STATUS_BYTES, GpuTraversal, ResidentQuadrants, TILE_SIDE, TRAVERSAL_WORDS},
 };
@@ -81,7 +81,7 @@ impl QuadrantPipelines {
                 cache: None,
             })
         };
-        let coefficients = materialcraft_nodes::function::gpu_reciprocal_coefficients().map(|[a, b, c]| [a, b, c, 0]);
+        let coefficients = snipematerial_nodes::function::gpu_reciprocal_coefficients().map(|[a, b, c]| [a, b, c, 0]);
         let reciprocals = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("FX-Map scale coefficients"),
             contents: bytemuck::bytes_of(&coefficients),
@@ -89,7 +89,7 @@ impl QuadrantPipelines {
         });
         let rotations = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("FX-Map quarter wave coefficients"),
-            contents: bytemuck::bytes_of(&materialcraft_nodes::function::gpu_rotation_coefficients()),
+            contents: bytemuck::bytes_of(&snipematerial_nodes::function::gpu_rotation_coefficients()),
             usage: Usage::UNIFORM,
         });
         let plans = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -141,12 +141,12 @@ impl BlurDevice {
         let start = Instant::now();
         let depth = u32::try_from(params.levels.len()).ok()?.checked_sub(1)?;
         let bitmap = params.bitmap.is_some();
-        let ordered = params.copy_order != materialcraft_nodes::pattern::CopyOrder::Traversal;
+        let ordered = params.copy_order != snipematerial_nodes::pattern::CopyOrder::Traversal;
         if !job.sampled_images.is_empty() || cancelled() {
             return None;
         }
-        let deep = params.copy_order == materialcraft_nodes::pattern::CopyOrder::Deep;
-        let paired = params.copy_order == materialcraft_nodes::pattern::CopyOrder::Paired;
+        let deep = params.copy_order == snipematerial_nodes::pattern::CopyOrder::Deep;
+        let paired = params.copy_order == snipematerial_nodes::pattern::CopyOrder::Paired;
         let repeated = depth == 0 && job.quadrant_groups == 0;
         // A switch can skip individual draws, so the root iteration count
         // does not predict the length of its serial record stream.
@@ -332,7 +332,7 @@ impl BlurDevice {
                     levels
                 } else {
                     let levels = super::fx_map_bitmap::bitmap_levels(device, &mut encoder, fx, &self.normalized, input, format, !base, &mut stats)?;
-                    if levels.original != levels.mips || matches!(input, materialcraft_nodes::atomic::MaterialInput::Host(_)) {
+                    if levels.original != levels.mips || matches!(input, snipematerial_nodes::atomic::MaterialInput::Host(_)) {
                         built_levels = Some((input, key, levels.clone()));
                     }
                     levels

@@ -57,7 +57,7 @@ pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut egui::Ui, target: GraphT
 }
 
 /// The graph type picker. A type this version does not know stays selected under its id.
-fn show_type(app: &mut MaterialCraftApp, ui: &mut egui::Ui, target: GraphTarget, current: String) {
+fn show_type(app: &mut SnipeMaterialApp, ui: &mut egui::Ui, target: GraphTarget, current: String) {
     let mut entries: Vec<Entry<String>> = GRAPH_TYPES.iter().map(|(id, label)| Entry::new((*id).to_string(), tr(label).to_owned())).collect();
     if !GRAPH_TYPES.iter().any(|(id, _)| *id == current) {
         entries.push(Entry::new(current.clone(), current.clone()));
@@ -73,7 +73,7 @@ mod tests {
     use super::*;
     use egui_kittest::Harness;
     use egui_kittest::kittest::{By, Queryable};
-    use materialcraft_engine::{
+    use snipematerial_engine::{
         NodeLibrary, Session,
         core::{Graph, Package},
     };
@@ -85,14 +85,14 @@ mod tests {
         let mut graph = Graph::new("Surface");
         graph.add_node("output", [0.0; 2]);
         package.graphs.push(graph);
-        let app = MaterialCraftApp::headless(Session::with_library(package, Arc::default()), crate::UiState::default());
+        let app = SnipeMaterialApp::headless(Session::with_library(package, Arc::default()), crate::UiState::default());
         let mut harness = Harness::builder()
             .with_size(egui::vec2(460.0, 1200.0))
             .with_context_setup(|ctx| {
-                MaterialCraftApp::install_headless_runtime(ctx, None).expect("runtime");
+                SnipeMaterialApp::install_headless_runtime(ctx, None).expect("runtime");
             })
             .build_ui_state(
-                |ui, app: &mut MaterialCraftApp| {
+                |ui, app: &mut SnipeMaterialApp| {
                     let target = GraphTarget::active(&app.session);
                     show(app, ui, target);
                 },

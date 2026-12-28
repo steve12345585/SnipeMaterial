@@ -1,4 +1,4 @@
-use materialcraft_nodes::atomic::BlurExecution;
+use snipematerial_nodes::atomic::BlurExecution;
 use std::collections::BTreeMap;
 
 /// Actual device evaluations and transfers within one cook, including nested instances.
@@ -21,7 +21,7 @@ impl GpuWork {
         self.record_submission(execution);
     }
 
-    pub(crate) fn record_filters(&mut self, inputs: usize, filters: &[materialcraft_nodes::atomic::GrayFilter], execution: &BlurExecution) {
+    pub(crate) fn record_filters(&mut self, inputs: usize, filters: &[snipematerial_nodes::atomic::GrayFilter], execution: &BlurExecution) {
         // The shared filter plan can skip an unused branch of a Switch
         let mut live = Vec::new();
         if execution.dispatches as usize != filters.len() {
@@ -60,8 +60,8 @@ impl GpuWork {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use materialcraft_core::OutputFormat;
-    use materialcraft_nodes::atomic::{GrayFilter, WarpSampling};
+    use snipematerial_core::OutputFormat;
+    use snipematerial_nodes::atomic::{GrayFilter, WarpSampling};
 
     #[test]
     fn filter_counts_exclude_a_branch_discarded_by_the_device_plan() {

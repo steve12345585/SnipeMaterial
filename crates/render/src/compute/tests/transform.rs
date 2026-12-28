@@ -1,9 +1,9 @@
 use super::*;
-use materialcraft_core::{FunctionGraph, Value, ValueType};
-use materialcraft_nodes::function::{EvaluationContext, EvaluationState, FunctionScope, compile_with_literal_inputs, gpu_parameter};
+use snipematerial_core::{FunctionGraph, Value, ValueType};
+use snipematerial_nodes::function::{EvaluationContext, EvaluationState, FunctionScope, compile_with_literal_inputs, gpu_parameter};
 
 fn next_odd_cell(graph: &mut FunctionGraph, cell: u32) -> u32 {
-    use materialcraft_core::{GraphInstance, GraphPort};
+    use snipematerial_core::{GraphInstance, GraphPort};
 
     let mut body = FunctionGraph::input("cell", ValueType::Float);
     let input = body.output.unwrap();

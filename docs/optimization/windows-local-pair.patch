@@ -21,9 +21,9 @@ diff --git a/Cargo.lock b/Cargo.lock
 -checksum = "c2459377285ad874054d797f3ccebf984978aa39129f6eafde5cdc8315b612f8"
 +checksum = "be95d4a884358a21a199689323c29e9256b4a1b315e22f183d155422041d3a9a"
 @@ -989 +997,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1001 +1008,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1002,0 +1010,2 @@ dependencies = [
 + "cap-std",
 + "renamore",
@@ -31,20 +31,20 @@ diff --git a/Cargo.lock b/Cargo.lock
 + "winapi-util",
 + "winx",
 @@ -1009 +1019,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1026 +1036 @@ dependencies = [
 - "sha2",
 + "sha2 0.10.9",
 @@ -1034 +1043,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1053 +1061,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1067 +1074,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1075 +1081,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1084 +1090,7 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 +
 +[[package]]
 +name = "craft-color"
@@ -53,21 +53,21 @@ diff --git a/Cargo.lock b/Cargo.lock
 + "serde",
 +]
 @@ -1089 +1100,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1109 +1119,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1125 +1134,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1135 +1143,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1143 +1150,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1169 +1175,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1177 +1182,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1187 +1191,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1188,0 +1193 @@ dependencies = [
 + "craft-font-os-windows",
 @@ -1198,0 +1204,9 @@ dependencies = [
@@ -81,87 +81,87 @@ diff --git a/Cargo.lock b/Cargo.lock
 +]
 +
 @@ -1202 +1215,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1207 +1219,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1216 +1227,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1225 +1235,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1236 +1245,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1249 +1257,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1279 +1286,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1284 +1290,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1300,0 +1307 @@ dependencies = [
 + "sha2 0.10.9",
 @@ -1311 +1317,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1313,0 +1320 @@ dependencies = [
 + "craft-color",
 @@ -1329 +1335,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1337 +1342,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1352 +1356,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1361 +1364,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1372 +1374,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1390 +1391,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1391,0 +1393 @@ dependencies = [
 + "rayon",
 @@ -1398 +1399,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1410 +1410,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1420 +1419,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1429 +1427,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1440 +1437,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1448 +1444,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1469 +1465,2 @@ dependencies = [
 - "sha2",
 + "sha2 0.10.9",
 + "sysinfo",
 @@ -1483 +1479,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1492 +1487,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1505 +1499,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1510,0 +1505 @@ dependencies = [
 + "quick-xml 0.41.0",
 @@ -1511,0 +1507 @@ dependencies = [
 + "sha2 0.10.9",
 @@ -1518 +1513,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1535 +1529,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1556 +1549,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1567 +1559,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1582 +1573,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1592 +1582,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1597 +1586,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1611 +1599,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1616,0 +1605 @@ dependencies = [
 + "craft-texture",
 @@ -1628 +1616,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1654,0 +1643 @@ dependencies = [
 + "sha2 0.10.9",
 @@ -1659,0 +1649 @@ dependencies = [
@@ -169,32 +169,32 @@ diff --git a/Cargo.lock b/Cargo.lock
 @@ -1660,0 +1651 @@ dependencies = [
 + "web-sys",
 @@ -1667 +1657,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1678 +1667,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1696 +1684,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1702,0 +1691 @@ dependencies = [
 + "craft-platform",
 @@ -1717 +1705,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1737 +1724,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1757 +1743,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1775 +1761 @@ dependencies = [
 - "sha2",
 + "sha2 0.10.9",
 @@ -1789 +1774,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1790,0 +1776 @@ dependencies = [
 + "windows-sys 0.61.2",
 @@ -1797 +1782,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1821 +1805,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1831 +1814,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -1896,0 +1880,9 @@ dependencies = [
 +[[package]]
 +name = "crypto-common"
@@ -240,8 +240,8 @@ diff --git a/Cargo.lock b/Cargo.lock
 +]
 +
 @@ -2174 +2176 @@ version = "0.37.0"
--source = "git+https://github.com/storytold/egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
-+source = "git+https://github.com/storytold/egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
+-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
++source = "git+https://github.com/steve12345585/snipe-egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
 @@ -2183 +2185 @@ name = "ed25519"
 -version = "2.2.3"
 +version = "3.0.0"
@@ -259,32 +259,32 @@ diff --git a/Cargo.lock b/Cargo.lock
 + "sha2 0.11.3",
 + "signature",
 @@ -2208 +2211 @@ version = "0.37.0"
--source = "git+https://github.com/storytold/egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
-+source = "git+https://github.com/storytold/egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
+-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
++source = "git+https://github.com/steve12345585/snipe-egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
 @@ -2245 +2248 @@ version = "0.37.0"
--source = "git+https://github.com/storytold/egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
-+source = "git+https://github.com/storytold/egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
+-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
++source = "git+https://github.com/steve12345585/snipe-egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
 @@ -2273 +2276 @@ version = "0.37.0"
--source = "git+https://github.com/storytold/egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
-+source = "git+https://github.com/storytold/egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
+-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
++source = "git+https://github.com/steve12345585/snipe-egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
 @@ -2292 +2295 @@ version = "0.37.0"
--source = "git+https://github.com/storytold/egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
-+source = "git+https://github.com/storytold/egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
+-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
++source = "git+https://github.com/steve12345585/snipe-egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
 @@ -2315 +2318 @@ version = "0.37.0"
--source = "git+https://github.com/storytold/egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
-+source = "git+https://github.com/storytold/egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
+-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
++source = "git+https://github.com/steve12345585/snipe-egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
 @@ -2328 +2331 @@ version = "0.37.0"
--source = "git+https://github.com/storytold/egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
-+source = "git+https://github.com/storytold/egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
+-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
++source = "git+https://github.com/steve12345585/snipe-egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
 @@ -2354 +2357 @@ version = "0.37.0"
--source = "git+https://github.com/storytold/egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
-+source = "git+https://github.com/storytold/egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
+-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
++source = "git+https://github.com/steve12345585/snipe-egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
 @@ -2427 +2430 @@ version = "0.37.0"
--source = "git+https://github.com/storytold/egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
-+source = "git+https://github.com/storytold/egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
+-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
++source = "git+https://github.com/steve12345585/snipe-egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
 @@ -2454 +2457 @@ version = "0.37.0"
--source = "git+https://github.com/storytold/egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
-+source = "git+https://github.com/storytold/egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
+-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
++source = "git+https://github.com/steve12345585/snipe-egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
 @@ -2557 +2560 @@ name = "fiat-crypto"
 -version = "0.2.9"
 +version = "0.3.0"
@@ -314,9 +314,9 @@ diff --git a/Cargo.lock b/Cargo.lock
 +]
 +
 @@ -3795 +3806,0 @@ version = "0.13.1"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -3907 +3917,0 @@ version = "0.5.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -4053 +4063 @@ dependencies = [
 - "sha2",
 + "sha2 0.10.9",
@@ -460,158 +460,158 @@ diff --git a/Cargo.lock b/Cargo.lock
 +checksum = "712e227841d057c1ee1cd2fb22fa7e5a5461ae8e48fa2ca79ec42cfc1931183f"
 +
 @@ -8368 +8442 @@ version = "0.37.0"
--source = "git+https://github.com/storytold/egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
-+source = "git+https://github.com/storytold/egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
+-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
++source = "git+https://github.com/steve12345585/snipe-egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
 @@ -8373 +8447 @@ version = "0.37.0"
--source = "git+https://github.com/storytold/egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
-+source = "git+https://github.com/storytold/egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
+-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
++source = "git+https://github.com/steve12345585/snipe-egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
 @@ -8378 +8452 @@ version = "0.37.0"
--source = "git+https://github.com/storytold/egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
-+source = "git+https://github.com/storytold/egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
+-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
++source = "git+https://github.com/steve12345585/snipe-egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
 @@ -8383 +8457 @@ version = "0.37.0"
--source = "git+https://github.com/storytold/egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
-+source = "git+https://github.com/storytold/egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
+-source = "git+https://github.com/steve12345585/snipe-egui.git?rev=079906a4e03f06680c1e971808416a25827c6685#079906a4e03f06680c1e971808416a25827c6685"
++source = "git+https://github.com/steve12345585/snipe-egui.git?rev=c4550042e06a4bb43b2c453464b21e247e295dff#c4550042e06a4bb43b2c453464b21e247e295dff"
 @@ -8388 +8461,0 @@ version = "0.7.1"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -8393 +8465,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -8398 +8469,0 @@ version = "0.7.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -8403 +8473,0 @@ version = "0.3.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -8408 +8477,0 @@ version = "0.1.0"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -8413 +8481,0 @@ version = "0.7.2"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -8418 +8485,0 @@ version = "0.8.2"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -8423 +8489,0 @@ version = "0.0.8"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 @@ -8428 +8493,0 @@ version = "0.0.8"
--source = "git+https://github.com/storytold/craft-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
+-source = "git+https://github.com/steve12345585/snipe-libs?rev=b8c299587211efa43d6dc7891924670b997d75ed#b8c299587211efa43d6dc7891924670b997d75ed"
 diff --git a/Cargo.toml b/Cargo.toml
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -42 +42 @@ license = "MIT OR Apache-2.0"
--craft-mime = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed", version = "0.1.0" }
+-craft-mime = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed", version = "0.1.0" }
 +craft-mime = { path = "../craft-libs/crates/mime", version = "0.1.0" }
-@@ -44 +44 @@ craft-mime = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587
--craft-mesh = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed", default-features = false, features = ["obj", "gltf"] }
+@@ -44 +44 @@ craft-mime = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587
+-craft-mesh = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed", default-features = false, features = ["obj", "gltf"] }
 +craft-mesh = { version = "0.1.0", path = "../craft-libs/crates/mesh", default-features = false, features = ["obj", "gltf"] }
-@@ -46 +46 @@ craft-mesh = { version = "0.1.0", git = "https://github.com/storytold/craft-libs
--craft-xml = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+@@ -46 +46 @@ craft-mesh = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs
+-craft-xml = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
 +craft-xml = { version = "0.1.0", path = "../craft-libs/crates/xml" }
-@@ -48 +48 @@ craft-xml = { version = "0.1.0", git = "https://github.com/storytold/craft-libs"
--craft-sbs = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+@@ -48 +48 @@ craft-xml = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs"
+-craft-sbs = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
 +craft-sbs = { version = "0.1.0", path = "../craft-libs/crates/sbs" }
-@@ -50 +50 @@ craft-sbs = { version = "0.1.0", git = "https://github.com/storytold/craft-libs"
--craft-zip = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+@@ -50 +50 @@ craft-sbs = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs"
+-craft-zip = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
 +craft-zip = { version = "0.1.0", path = "../craft-libs/crates/zip" }
-@@ -52 +52 @@ craft-zip = { version = "0.1.0", git = "https://github.com/storytold/craft-libs"
--craft-svg = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed", features = ["tree-render"] }
+@@ -52 +52 @@ craft-zip = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs"
+-craft-svg = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed", features = ["tree-render"] }
 +craft-svg = { version = "0.1.0", path = "../craft-libs/crates/svg", features = ["tree-render"] }
-@@ -54 +54 @@ craft-svg = { version = "0.1.0", git = "https://github.com/storytold/craft-libs"
--craft-image-codecs = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+@@ -54 +54 @@ craft-svg = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs"
+-craft-image-codecs = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
 +craft-image-codecs = { version = "0.1.0", path = "../craft-libs/crates/image-codecs" }
 @@ -67 +67 @@ materialcraft-ui-egui = { path = "crates/ui-egui" }
--craft-gpu-device = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed", default-features = false }
+-craft-gpu-device = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed", default-features = false }
 +craft-gpu-device = { path = "../craft-libs/crates/gpu-device", default-features = false }
 @@ -102 +102 @@ egui_kittest = "0.37"
--craft-materialx = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+-craft-materialx = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
 +craft-materialx = { path = "../craft-libs/crates/materialx" }
-@@ -104,2 +104,2 @@ craft-materialx = { git = "https://github.com/storytold/craft-libs", rev = "b8c2
--craft-mcmat = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
--craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+@@ -104,2 +104,2 @@ craft-materialx = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c2
+-craft-mcmat = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+-craft-ui = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
 +craft-mcmat = { path = "../craft-libs/crates/mcmat" }
 +craft-ui = { path = "../craft-libs/crates/ui" }
-@@ -107 +107 @@ craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "b8c29958721
--craft-keymap = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed", features = ["egui"] }
+@@ -107 +107 @@ craft-ui = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c29958721
+-craft-keymap = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed", features = ["egui"] }
 +craft-keymap = { path = "../craft-libs/crates/keymap", features = ["egui"] }
-@@ -109,2 +109,2 @@ craft-keymap = { git = "https://github.com/storytold/craft-libs", rev = "b8c2995
--craft-dialogs = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
--craft-platform = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+@@ -109,2 +109,2 @@ craft-keymap = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c2995
+-craft-dialogs = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+-craft-platform = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
 +craft-dialogs = { path = "../craft-libs/crates/dialogs" }
 +craft-platform = { path = "../craft-libs/crates/platform" }
-@@ -112,2 +112,2 @@ craft-platform = { git = "https://github.com/storytold/craft-libs", rev = "b8c29
--craft-quit = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed", features = ["ui"] }
--craft-menu = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+@@ -112,2 +112,2 @@ craft-platform = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c29
+-craft-quit = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed", features = ["ui"] }
+-craft-menu = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
 +craft-quit = { path = "../craft-libs/crates/quit", features = ["ui"] }
 +craft-menu = { path = "../craft-libs/crates/menu" }
-@@ -115 +115 @@ craft-menu = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587
--craft-window = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed", features = ["ui"] }
+@@ -115 +115 @@ craft-menu = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587
+-craft-window = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed", features = ["ui"] }
 +craft-window = { path = "../craft-libs/crates/window", features = ["ui"] }
-@@ -117 +117 @@ craft-window = { git = "https://github.com/storytold/craft-libs", rev = "b8c2995
--craft-update = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed", features = ["ui"] }
+@@ -117 +117 @@ craft-window = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c2995
+-craft-update = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed", features = ["ui"] }
 +craft-update = { path = "../craft-libs/crates/update", features = ["ui"] }
-@@ -119,3 +119,3 @@ craft-update = { git = "https://github.com/storytold/craft-libs", rev = "b8c2995
--craft-behavior = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
--craft-host = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
--craft-i18n = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+@@ -119,3 +119,3 @@ craft-update = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c2995
+-craft-behavior = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+-craft-host = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+-craft-i18n = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
 +craft-behavior = { path = "../craft-libs/crates/behavior" }
 +craft-host = { path = "../craft-libs/crates/host" }
 +craft-i18n = { path = "../craft-libs/crates/i18n" }
-@@ -123,4 +123,4 @@ craft-i18n = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587
--craft-i18n-build = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
--craft-settings = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
--craft-theme = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
--craft-tracked = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+@@ -123,4 +123,4 @@ craft-i18n = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587
+-craft-i18n-build = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+-craft-settings = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+-craft-theme = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+-craft-tracked = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
 +craft-i18n-build = { path = "../craft-libs/crates/i18n-build" }
 +craft-settings = { path = "../craft-libs/crates/settings" }
 +craft-theme = { path = "../craft-libs/crates/theme" }
 +craft-tracked = { path = "../craft-libs/crates/tracked" }
-@@ -130,3 +130,3 @@ craft-tracked = { git = "https://github.com/storytold/craft-libs", rev = "b8c299
--craft-automation = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
--craft-control = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
--craft-imaging = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+@@ -130,3 +130,3 @@ craft-tracked = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299
+-craft-automation = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+-craft-control = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+-craft-imaging = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
 +craft-automation = { path = "../craft-libs/crates/automation" }
 +craft-control = { path = "../craft-libs/crates/control" }
 +craft-imaging = { path = "../craft-libs/crates/imaging" }
-@@ -134 +134 @@ craft-imaging = { git = "https://github.com/storytold/craft-libs", rev = "b8c299
--craft-color-ui = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+@@ -134 +134 @@ craft-imaging = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299
+-craft-color-ui = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
 +craft-color-ui = { path = "../craft-libs/crates/color-ui" }
-@@ -136 +136 @@ craft-color-ui = { git = "https://github.com/storytold/craft-libs", rev = "b8c29
--craft-font-catalog = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed", default-features = false }
+@@ -136 +136 @@ craft-color-ui = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c29
+-craft-font-catalog = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed", default-features = false }
 +craft-font-catalog = { path = "../craft-libs/crates/font-catalog", default-features = false }
 @@ -144 +144 @@ ron = "0.12"
--craft-atomic = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+-craft-atomic = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
 +craft-atomic = { path = "../craft-libs/crates/atomic" }
-@@ -146,2 +146,2 @@ craft-atomic = { git = "https://github.com/storytold/craft-libs", rev = "b8c2995
--craft-nightly = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
--craft-png = { version = "0.1.0", git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+@@ -146,2 +146,2 @@ craft-atomic = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c2995
+-craft-nightly = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+-craft-png = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
 +craft-nightly = { path = "../craft-libs/crates/nightly" }
 +craft-png = { version = "0.1.0", path = "../craft-libs/crates/png" }
-@@ -149 +149 @@ craft-png = { version = "0.1.0", git = "https://github.com/storytold/craft-libs"
--craft-fonts-build = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+@@ -149 +149 @@ craft-png = { version = "0.1.0", git = "https://github.com/steve12345585/snipe-libs"
+-craft-fonts-build = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
 +craft-fonts-build = { path = "../craft-libs/crates/fonts-build" }
-@@ -151 +151 @@ craft-fonts-build = { git = "https://github.com/storytold/craft-libs", rev = "b8
--craft-texture = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed", features = ["parallel"] }
+@@ -151 +151 @@ craft-fonts-build = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8
+-craft-texture = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed", features = ["parallel"] }
 +craft-texture = { path = "../craft-libs/crates/texture", features = ["parallel"] }
-@@ -156,25 +156,25 @@ craft-texture = { git = "https://github.com/storytold/craft-libs", rev = "b8c299
--krilla = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
--hayro = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
--hayro-interpret = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
--hayro-syntax = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
--hayro-jbig2 = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
--hayro-cmap = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
--hayro-postscript = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
--linesweeper = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
--vello_common = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
--vello_cpu = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
--kurbo = { git = "https://github.com/storytold/craft-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
--ecolor = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
--emath = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
--epaint = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
--epaint_default_fonts = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
--egui = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
--egui-winit = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
--egui-wgpu = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
--egui_glow = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
--egui_extras = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
--egui_kittest = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
--egui_system_font_provider = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
--eframe = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
--egui_demo_lib = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
--egui_inspection = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
+@@ -156,25 +156,25 @@ craft-texture = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299
+-krilla = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+-hayro = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+-hayro-interpret = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+-hayro-syntax = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+-hayro-jbig2 = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+-hayro-cmap = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+-hayro-postscript = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+-linesweeper = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+-vello_common = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+-vello_cpu = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+-kurbo = { git = "https://github.com/steve12345585/snipe-libs", rev = "b8c299587211efa43d6dc7891924670b997d75ed" }
+-ecolor = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
+-emath = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
+-epaint = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
+-epaint_default_fonts = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
+-egui = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
+-egui-winit = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
+-egui-wgpu = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
+-egui_glow = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
+-egui_extras = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
+-egui_kittest = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
+-egui_system_font_provider = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
+-eframe = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
+-egui_demo_lib = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
+-egui_inspection = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
 +krilla = { path = "../craft-libs/vendor/krilla" }
 +hayro = { path = "../craft-libs/vendor/hayro" }
 +hayro-interpret = { path = "../craft-libs/vendor/hayro-interpret" }
@@ -623,42 +623,42 @@ diff --git a/Cargo.toml b/Cargo.toml
 +vello_common = { path = "../craft-libs/vendor/vello_common" }
 +vello_cpu = { path = "../craft-libs/vendor/vello_cpu" }
 +kurbo = { path = "../craft-libs/vendor/kurbo" }
-+ecolor = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-+emath = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-+epaint = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-+epaint_default_fonts = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-+egui = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-+egui-winit = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-+egui-wgpu = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-+egui_glow = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-+egui_extras = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-+egui_kittest = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-+egui_system_font_provider = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-+eframe = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-+egui_demo_lib = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-+egui_inspection = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-@@ -183,9 +183,9 @@ winit = { git = "https://github.com/storytold/winit.git", rev = "3fd7ae64762f82a
--# port-kit overridden: ecolor = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
--# port-kit overridden: emath = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
--# port-kit overridden: epaint = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
--# port-kit overridden: epaint_default_fonts = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
--# port-kit overridden: egui = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
--# port-kit overridden: egui-winit = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
--# port-kit overridden: egui-wgpu = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
--# port-kit overridden: egui_glow = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
--# port-kit overridden: eframe = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
-+# port-kit overridden: ecolor = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-+# port-kit overridden: emath = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-+# port-kit overridden: epaint = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-+# port-kit overridden: epaint_default_fonts = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-+# port-kit overridden: egui = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-+# port-kit overridden: egui-winit = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-+# port-kit overridden: egui-wgpu = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-+# port-kit overridden: egui_glow = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-+# port-kit overridden: eframe = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
-@@ -193 +193 @@ winit = { git = "https://github.com/storytold/winit.git", rev = "3fd7ae64762f82a
--# port-kit overridden: egui_kittest = { git = "https://github.com/storytold/egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
-+# port-kit overridden: egui_kittest = { git = "https://github.com/storytold/egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
++ecolor = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
++emath = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
++epaint = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
++epaint_default_fonts = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
++egui = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
++egui-winit = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
++egui-wgpu = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
++egui_glow = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
++egui_extras = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
++egui_kittest = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
++egui_system_font_provider = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
++eframe = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
++egui_demo_lib = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
++egui_inspection = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+@@ -183,9 +183,9 @@ winit = { git = "https://github.com/steve12345585/snipe-winit.git", rev = "3fd7ae64762f82a
+-# port-kit overridden: ecolor = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
+-# port-kit overridden: emath = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
+-# port-kit overridden: epaint = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
+-# port-kit overridden: epaint_default_fonts = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
+-# port-kit overridden: egui = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
+-# port-kit overridden: egui-winit = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
+-# port-kit overridden: egui-wgpu = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
+-# port-kit overridden: egui_glow = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
+-# port-kit overridden: eframe = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
++# port-kit overridden: ecolor = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
++# port-kit overridden: emath = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
++# port-kit overridden: epaint = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
++# port-kit overridden: epaint_default_fonts = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
++# port-kit overridden: egui = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
++# port-kit overridden: egui-winit = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
++# port-kit overridden: egui-wgpu = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
++# port-kit overridden: egui_glow = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
++# port-kit overridden: eframe = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
+@@ -193 +193 @@ winit = { git = "https://github.com/steve12345585/snipe-winit.git", rev = "3fd7ae64762f82a
+-# port-kit overridden: egui_kittest = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "079906a4e03f06680c1e971808416a25827c6685" }
++# port-kit overridden: egui_kittest = { git = "https://github.com/steve12345585/snipe-egui.git", rev = "c4550042e06a4bb43b2c453464b21e247e295dff" }
 diff --git a/crates/ui-egui/Cargo.toml b/crates/ui-egui/Cargo.toml
 --- a/crates/ui-egui/Cargo.toml
 +++ b/crates/ui-egui/Cargo.toml

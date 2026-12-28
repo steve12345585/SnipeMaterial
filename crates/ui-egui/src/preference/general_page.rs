@@ -26,7 +26,7 @@ const COOK_CACHE: &str = "general.cookCache";
 const GPU_FILTERS: &str = "general.gpuFilters";
 
 fn cook_cache_range() -> std::ops::RangeInclusive<i64> {
-    0..=i64::from(materialcraft_engine::CookResources::MAX_CACHE_MIB)
+    0..=i64::from(snipematerial_engine::CookResources::MAX_CACHE_MIB)
 }
 /// The Brightness options' ids: the index of each `appearance::brightness_choices` entry.
 const BRIGHTNESS_IDS: [&str; 4] = ["0", "1", "2", "3"];

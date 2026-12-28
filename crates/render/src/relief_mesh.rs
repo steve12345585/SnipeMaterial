@@ -6,9 +6,9 @@ use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
 use craft_texture::Image;
-use materialcraft_geom::bvh::BvhLayout;
-use materialcraft_geom::glam::Vec3;
-use materialcraft_geom::{Bvh, Mesh};
+use snipematerial_geom::bvh::BvhLayout;
+use snipematerial_geom::glam::Vec3;
+use snipematerial_geom::{Bvh, Mesh};
 use rayon::prelude::*;
 
 use crate::{Displacement, MAX_RELIEF_TRIANGLES, RELIEF_HEIGHT_SIDE};
@@ -259,9 +259,9 @@ fn group<'a>(starts: &[u32], items: &'a [u32], s: usize) -> &'a [u32] {
 mod tests {
     use super::*;
     use crate::{Relief, Scene, builtin_mesh, relief_triangles};
-    use materialcraft_geom::Hit;
-    use materialcraft_geom::primitives::BUILTINS;
-    use materialcraft_geom::view::View3d;
+    use snipematerial_geom::Hit;
+    use snipematerial_geom::primitives::BUILTINS;
+    use snipematerial_geom::view::View3d;
 
     /// The relief as it was built before its spots were kept: a subdivision and two hash maps per height edit
     fn raised_with_hash_maps(base: &Mesh, height: &Image, displacement: &Displacement) -> Mesh {
@@ -326,7 +326,7 @@ mod tests {
         let factor = subdivision_factor(&base, usize::MAX);
 
         let triangles = |factor: usize| base.triangle_count() * factor * factor;
-        assert!(triangles(factor) <= materialcraft_geom::MAX_TRIANGLES);
+        assert!(triangles(factor) <= snipematerial_geom::MAX_TRIANGLES);
         assert!(triangles(factor) <= MAX_RELIEF_TRIANGLES && triangles(factor + 1) > MAX_RELIEF_TRIANGLES);
         assert_eq!(subdivision_factor(&base, base.triangle_count() - 1), 1);
     }

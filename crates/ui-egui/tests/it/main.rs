@@ -21,8 +21,8 @@ mod view2d;
 mod view3d;
 
 /// Keep the Library visible while testing input without rendering unrelated material previews.
-fn input_test_ui() -> materialcraft_ui_egui::UiState {
-    let mut ui = materialcraft_ui_egui::UiState::default();
+fn input_test_ui() -> snipematerial_ui_egui::UiState {
+    let mut ui = snipematerial_ui_egui::UiState::default();
     ui.library_category = "Graph items".into();
     ui
 }

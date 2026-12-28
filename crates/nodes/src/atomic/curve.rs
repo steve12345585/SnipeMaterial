@@ -48,7 +48,7 @@ fn curve(context: &CookContext) -> CookResult {
     let identity = Curve::default();
     let mut channels: [Option<Image>; 4] = Default::default();
     for ((key, _), out) in CURVE_CHANNELS[1..].iter().zip(&mut channels) {
-        if let Some(materialcraft_core::Value::Curve(curve)) = context.value(key)
+        if let Some(snipematerial_core::Value::Curve(curve)) = context.value(key)
             && curve != &identity
         {
             *out = Some(lookup_table(curve)?);

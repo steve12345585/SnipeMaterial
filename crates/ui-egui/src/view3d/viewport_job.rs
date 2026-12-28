@@ -1,8 +1,8 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use materialcraft_engine::{eval::NodeOutput, nodes::atomic::BlurExecutor};
-use materialcraft_render::{Lighting, Settings};
+use snipematerial_engine::{eval::NodeOutput, nodes::atomic::BlurExecutor};
+use snipematerial_render::{Lighting, Settings};
 
 use super::frame_scene::FrameScene;
 

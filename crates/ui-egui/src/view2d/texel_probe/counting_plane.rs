@@ -1,8 +1,8 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, PoisonError};
 
-use materialcraft_engine::image::{Image, Kind};
-use materialcraft_engine::nodes::atomic::MaterialPlane;
+use snipematerial_engine::image::{Image, Kind};
+use snipematerial_engine::nodes::atomic::MaterialPlane;
 
 /// A device plane that counts what is read from it; a texel read waits while the test holds `gate`
 #[derive(Default)]

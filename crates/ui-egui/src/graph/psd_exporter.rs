@@ -12,11 +12,11 @@ use craft_ui::menu::{Menu, MenuItem};
 use craft_ui::primitives::IconSpec;
 use craft_ui::text::TextField;
 use egui::Ui;
-use materialcraft_engine::core::Node;
+use snipematerial_engine::core::Node;
 use serde_json::{Value, json};
 
 use super::{psd_entry::PsdEntry, psd_export_action::PsdExportAction, psd_layer::PsdLayer};
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::i18n::tr;
 use crate::native_dialogs::GraphRef;
 
@@ -42,7 +42,7 @@ impl PsdExporter {
 }
 
 /// Opens the panel for the open graph; it keeps its layers while it stays on that graph.
-pub(crate) fn open(app: &mut MaterialCraftApp) {
+pub(crate) fn open(app: &mut SnipeMaterialApp) {
     let graph = GraphRef::active(app);
     if app.graph.psd_export.as_ref().is_none_or(|panel| panel.graph != graph) {
         app.graph.psd_export = Some(PsdExporter { file: String::new(), entries: Vec::new(), selected: Selection::default(), next_row_key: 0, graph });
@@ -50,7 +50,7 @@ pub(crate) fn open(app: &mut MaterialCraftApp) {
 }
 
 /// History can restore the node allocator, so the old layer IDs no longer establish identity.
-pub(crate) fn after_history(app: &mut MaterialCraftApp, command: &str, parameters: &Value) {
+pub(crate) fn after_history(app: &mut SnipeMaterialApp, command: &str, parameters: &Value) {
     if !matches!(command, "edit.undo" | "edit.redo") {
         return;
     }
@@ -66,14 +66,14 @@ pub(crate) fn after_history(app: &mut MaterialCraftApp, command: &str, parameter
 
 /// The file the "..." button's save dialog picked.
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn picked_file(app: &mut MaterialCraftApp, path: String) {
+pub(crate) fn picked_file(app: &mut SnipeMaterialApp, path: String) {
     if let Some(panel) = &mut app.graph.psd_export {
         panel.file = path;
     }
 }
 
 /// Draws the panel while it is open on the open graph; another graph closes it.
-pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui) {
+pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let Some(mut panel) = app.graph.psd_export.take() else { return };
     if panel.graph != GraphRef::active(app) {
         return;
@@ -215,7 +215,7 @@ fn layer_count(entries: &[PsdEntry]) -> usize {
 
 /// Adds the selected nodes as layers on top: into the selected folder (or the folder of the selected layer), else
 /// at the top of the list.
-fn add_selection(app: &MaterialCraftApp, panel: &mut PsdExporter) {
+fn add_selection(app: &SnipeMaterialApp, panel: &mut PsdExporter) {
     let Ok(graph) = app.session.graph() else { return };
     let layers: Vec<PsdLayer> = app
         .session
@@ -251,7 +251,7 @@ fn layer_name(node: &Node) -> String {
         return if instance.label.is_empty() { instance.graph.clone() } else { instance.label.clone() };
     }
 
-    materialcraft_engine::nodes::find(&node.def).map_or_else(|| node.def.clone(), |definition| tr(definition.label).to_string())
+    snipematerial_engine::nodes::find(&node.def).map_or_else(|| node.def.clone(), |definition| tr(definition.label).to_string())
 }
 
 fn remove_selected(panel: &mut PsdExporter) {
@@ -267,7 +267,7 @@ fn remove_selected(panel: &mut PsdExporter) {
 
 /// Writes the file with `file.exportPsd` off the UI thread: the layers' nodes are computed at full size on a copy of
 /// the session, and the finished export reports in a toast and the Console.
-fn export(app: &mut MaterialCraftApp, panel: &PsdExporter) {
+fn export(app: &mut SnipeMaterialApp, panel: &PsdExporter) {
     // As the Export window: the file may lie outside the folders an agent may write to
     if app.agent_driven() {
         app.toast(tr("An AI agent can't export from this window: it writes outside the agent folders"), true);
@@ -296,7 +296,7 @@ mod tests {
     use super::*;
 
     fn check_undo_invalidates_layers(control: bool) {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let original = app.run("graph.node.add", json!({"def": "uniform", "label": "Original"})).unwrap()["id"].clone();
         open(&mut app);
         let mut panel = app.graph.psd_export.take().unwrap();
@@ -329,7 +329,7 @@ mod tests {
 
     #[test]
     fn history_in_another_document_keeps_the_layer_list() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let background = app.session.document_id;
         app.run("graph.node.add", json!({"def": "uniform"})).unwrap();
         app.run("file.newPackage", json!({"name": "Layers"})).unwrap();
@@ -356,7 +356,7 @@ mod tests {
             kittest::{By, NodeT, Queryable},
         };
 
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         app.run("graph.node.add", json!({"def": "uniform", "label": "First layer"})).unwrap();
         open(&mut app);
         let mut panel = app.graph.psd_export.take().unwrap();
@@ -368,7 +368,7 @@ mod tests {
         let mut harness = Harness::builder()
             .with_size(egui::vec2(900.0, 700.0))
             .with_context_setup(|ctx| {
-                MaterialCraftApp::install_headless_runtime(ctx, None).unwrap();
+                SnipeMaterialApp::install_headless_runtime(ctx, None).unwrap();
             })
             .build_ui_state(|ui, app| show(app, ui), app);
         harness.run_steps(3);
@@ -390,7 +390,7 @@ mod tests {
 
     #[test]
     fn a_replaced_package_cannot_inherit_layers_or_the_destination() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let id = app.session.graph_mut().unwrap().add_node("blur", [0.0; 2]);
         app.session.selection.push(id);
         open(&mut app);
@@ -400,9 +400,9 @@ mod tests {
         panel.file = "original.psd".into();
         app.graph.psd_export = Some(panel);
 
-        let mut replacement = materialcraft_engine::new_session();
+        let mut replacement = snipematerial_engine::new_session();
         assert_eq!(replacement.graph_mut().unwrap().add_node("uniform", [0.0; 2]), id);
-        materialcraft_engine::file_cmds::replace_package(&mut app.session, replacement.pkg, None);
+        snipematerial_engine::file_cmds::replace_package(&mut app.session, replacement.pkg, None);
         open(&mut app);
 
         let panel = app.graph.psd_export.unwrap();

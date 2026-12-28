@@ -186,7 +186,7 @@ fn scoped_publication_resolves_linked_graphs_and_images_using_the_granted_read_r
 mod gpu_pixel_processor {
     use super::*;
 
-    use materialcraft_engine::{
+    use snipematerial_engine::{
         NodeLibrary, commands,
         core::{OutputFormat, SizeMode},
         formats::project,
@@ -252,7 +252,7 @@ fn legacy_clouds_2_draws_all_three_fx_maps_on_gpu() {
 }
 
 fn check_clouds_2_gpu(path: &str, connected: bool) {
-    use materialcraft_engine::{NodeLibrary, file_cmds};
+    use snipematerial_engine::{NodeLibrary, file_cmds};
     use std::sync::Arc;
 
     let mut cpu = Session::with_library(Package::new("Clouds 2"), Arc::new(NodeLibrary::default()));

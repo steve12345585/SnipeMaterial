@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use materialcraft_engine::image::{Image, Kind};
-use materialcraft_engine::nodes::atomic::MaterialImage;
+use snipematerial_engine::image::{Image, Kind};
+use snipematerial_engine::nodes::atomic::MaterialImage;
 
 /// Where the pixels of the shown image are: on the host, or still on the device the window draws with
 #[derive(Clone)]

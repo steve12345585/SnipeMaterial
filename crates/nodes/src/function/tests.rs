@@ -53,7 +53,7 @@ fn pattern_shader_accepts_string_equality_but_not_numeric_operations() {
 }
 
 fn scalar_call(graph: &mut FunctionGraph, body: FunctionGraph, wires: &[(&str, u32)]) -> u32 {
-    use materialcraft_core::{GraphInstance, GraphPort, ValueType};
+    use snipematerial_core::{GraphInstance, GraphPort, ValueType};
 
     let inputs: Vec<_> = wires.iter().map(|&(_, id)| id).collect();
     let id = graph.add("instance", &inputs, None);
@@ -78,11 +78,11 @@ fn nested_graph_reads_follow_inherited_values_and_respect_local_arguments() {
     }
 
     let mut wrapper = FunctionGraph::default();
-    let leaf = FunctionGraph::input("gain", materialcraft_core::ValueType::Float);
+    let leaf = FunctionGraph::input("gain", snipematerial_core::ValueType::Float);
     wrapper.output = Some(scalar_call(&mut wrapper, leaf, &[]));
     let mut inherited = FunctionGraph::default();
     inherited.output = Some(scalar_call(&mut inherited, wrapper.clone(), &[]));
-    let mut wired = FunctionGraph::input("level", materialcraft_core::ValueType::Float);
+    let mut wired = FunctionGraph::input("level", snipematerial_core::ValueType::Float);
     let level = wired.output.unwrap();
     wired.output = Some(scalar_call(&mut wired, wrapper, &[("gain", level)]));
     let mut defaulted = wired.clone();

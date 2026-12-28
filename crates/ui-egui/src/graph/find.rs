@@ -1,9 +1,9 @@
 //! Navigate between matches when the Function or FX-Map finder is submitted.
 
-use crate::{MaterialCraftApp, i18n::tr};
+use crate::{SnipeMaterialApp, i18n::tr};
 use serde_json::json;
 
-pub(super) fn submit(app: &mut MaterialCraftApp, ctx: &egui::Context) {
+pub(super) fn submit(app: &mut SnipeMaterialApp, ctx: &egui::Context) {
     super::graph_filter::update(app);
     if !app.graph.filter.active() {
         return;
@@ -24,9 +24,9 @@ fn next<T, Id: Copy + Eq>(nodes: &[T], current: Option<&Id>, id: impl Fn(&T) -> 
     nodes[start..].iter().chain(&nodes[..start]).find(|node| matches(node)).map(id)
 }
 
-fn select_next(app: &mut MaterialCraftApp) -> bool {
+fn select_next(app: &mut SnipeMaterialApp) -> bool {
     let Some(matches) = app.graph.filter.matches() else { return false };
-    let found = |id: u32| matches.contains(&materialcraft_engine::core::NodeId(u64::from(id)));
+    let found = |id: u32| matches.contains(&snipematerial_engine::core::NodeId(u64::from(id)));
     if let Some(editor) = &app.function_editor {
         let Some(graph) = editor.current(app) else { return false };
         let Some(id) = next(&graph.nodes, editor.selection.last(), |n| n.id, |n| found(n.id)) else {
@@ -74,7 +74,7 @@ mod tests {
 
     #[test]
     fn find_updates_the_standalone_function_selection() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::state::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::state::UiState::default());
         app.run("file.new", json!({"kind": "function"})).unwrap();
         app.function_editor = Some(FunctionEditor::standalone(app.session.graph));
         library::add(&mut app, &FunctionLibraryDrag::Operation("add".into()));
@@ -83,6 +83,6 @@ mod tests {
         app.graph.filter.text = "add".into();
         super::super::graph_filter::update(&mut app);
         assert!(select_next(&mut app));
-        assert_eq!(app.session.selection, [materialcraft_engine::core::NodeId(u64::from(id))]);
+        assert_eq!(app.session.selection, [snipematerial_engine::core::NodeId(u64::from(id))]);
     }
 }

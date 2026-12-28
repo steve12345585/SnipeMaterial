@@ -127,7 +127,7 @@ impl View2dState {
 
     /// Draws resident images of the window's device in the 2D view from now on
     #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) fn attach_gpu(&mut self, display: &eframe::egui_wgpu::RenderState, health: materialcraft_render::DeviceHealth) {
+    pub(crate) fn attach_gpu(&mut self, display: &eframe::egui_wgpu::RenderState, health: snipematerial_render::DeviceHealth) {
         self.gpu = super::device_display::DeviceDisplay::new(&display.device, &display.queue, std::sync::Arc::clone(&display.renderer), health);
     }
 }
@@ -167,8 +167,8 @@ impl Default for View2dState {
 mod tests {
     use super::*;
     use crate::lost_plane::LostPlane;
-    use materialcraft_engine::core::OutputFormat;
-    use materialcraft_engine::image::Kind;
+    use snipematerial_engine::core::OutputFormat;
+    use snipematerial_engine::image::Kind;
 
     #[test]
     fn copying_a_device_picture_that_cannot_be_read_back_is_an_error() {

@@ -28,7 +28,7 @@ pub fn panorama(_name: &str) -> Option<EnvImage> {
 /// Decode the selected equirectangular photograph in linear HDR at its native resolution.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn panorama(name: &str) -> Option<EnvImage> {
-    let (_, filename) = materialcraft_geom::view::environment_asset(name)?;
+    let (_, filename) = snipematerial_geom::view::environment_asset(name)?;
     macro_rules! embedded {
         ($($file:literal),+) => { match filename {
             $($file => include_bytes!(concat!("../../../assets/hdr/", $file)).as_slice(),)+

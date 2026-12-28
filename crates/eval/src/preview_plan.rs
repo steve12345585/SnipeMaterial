@@ -4,8 +4,8 @@ mod session_preview;
 mod step;
 
 use crate::Cache;
-use materialcraft_core::{EvaluationEnvironment, Package};
-use materialcraft_nodes::atomic::BlurExecutor;
+use snipematerial_core::{EvaluationEnvironment, Package};
+use snipematerial_nodes::atomic::BlurExecutor;
 pub(crate) use session_preview::SessionPreview;
 use std::sync::{Arc, Mutex, Weak};
 use step::Step;

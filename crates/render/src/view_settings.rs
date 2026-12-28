@@ -82,7 +82,7 @@ pub fn raised_height(scene: &Scene, height: &craft_texture::Image, has_normal: b
 #[cfg(not(target_arch = "wasm32"))]
 pub fn raised_height_on_device(
     scene: &std::sync::Arc<Scene>,
-    height: &materialcraft_nodes::atomic::MaterialImage,
+    height: &snipematerial_nodes::atomic::MaterialImage,
     has_normal: bool,
     view: &View3d,
     triangles: usize,

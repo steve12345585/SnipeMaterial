@@ -1,6 +1,6 @@
 use super::*;
-use materialcraft_core::{FunctionGraph, Value};
-use materialcraft_nodes::function::{EvaluationContext, EvaluationState, FunctionScope, GpuFunctionBinding, GpuFunctionOutput, compile, compile_gpu_function};
+use snipematerial_core::{FunctionGraph, Value};
+use snipematerial_nodes::function::{EvaluationContext, EvaluationState, FunctionScope, GpuFunctionBinding, GpuFunctionOutput, compile, compile_gpu_function};
 
 #[test]
 #[cfg_attr(not(feature = "compute-adapter-tests"), ignore = "requires an admitted compute adapter")]
@@ -63,7 +63,7 @@ fn value_processor_preserves_sampled_arithmetic_rounding() {
     let image = Image::gray(8, 8, |x, y| (x + 8 * y) as f32 * 997.0 / 65535.0).with_integer_sampling(true);
     let (plane, _) = executor.material_pass(&MaterialPass::Copy, &[Some(MaterialInput::Host(&image))], [8, 8], Kind::Gray, format, None).unwrap();
     let images = [Some(image)];
-    let mut graph = FunctionGraph::input("uv", materialcraft_core::ValueType::Float2);
+    let mut graph = FunctionGraph::input("uv", snipematerial_core::ValueType::Float2);
     let sample = graph.add("samplelum", &[graph.output.unwrap()], None);
     let dimensions = graph.add_constant(Value::Float2([1024.0, 2048.0]));
     let width = graph.add("swizzle1", &[dimensions], None);
@@ -105,7 +105,7 @@ fn value_processor_preserves_sampled_arithmetic_rounding() {
 #[test]
 #[cfg_attr(not(feature = "compute-adapter-tests"), ignore = "requires an admitted compute adapter")]
 fn packed_arguments_keep_the_correct_divisor_when_rebound() {
-    use materialcraft_core::ValueType;
+    use snipematerial_core::ValueType;
 
     let executor = NativeFilters::new(true, None);
     let mut graph = FunctionGraph::input("amount", ValueType::Float);

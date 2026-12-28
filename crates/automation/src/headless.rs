@@ -64,14 +64,14 @@ fn read_trusted(path: &str) -> Result<Vec<u8>, AutomationError> {
     Ok(bytes)
 }
 
-fn publish_selected_document(file: materialcraft_engine::formats::StagedFile, textures: &[String]) -> Result<(), AutomationError> {
+fn publish_selected_document(file: snipematerial_engine::formats::StagedFile, textures: &[String]) -> Result<(), AutomationError> {
     // Preserve content-addressed textures that a competing document may reference
     file.publish_new().map_err(|error| AutomationError::Io(format!("{error}. Textures already published by this export: {}", json!(textures))))
 }
 
 impl Headless {
     pub fn new(mut session: Session, fs: Filesystem) -> Headless {
-        session.install_blur_factory(materialcraft_render::blur_executor);
+        session.install_blur_factory(snipematerial_render::blur_executor);
         Headless { session, fs, scene: None, light: None }
     }
 
@@ -289,15 +289,15 @@ impl Headless {
 
         // Stop the encoder immediately while preserving the caller's original filesystem error
         let mut file_error = None;
-        let report = materialcraft_engine::material_bake::export_to(
+        let report = snipematerial_engine::material_bake::export_to(
             &self.session,
             p,
-            |path| self.read(path).map_err(|e| materialcraft_engine::EngineError::Other(e.to_string())),
+            |path| self.read(path).map_err(|e| snipematerial_engine::EngineError::Other(e.to_string())),
             &mut |file| {
                 stage(file).map_err(|error| {
                     let message = error.to_string();
                     file_error = Some(error);
-                    materialcraft_engine::EngineError::Other(message)
+                    snipematerial_engine::EngineError::Other(message)
                 })
             },
         );
@@ -350,7 +350,7 @@ impl Headless {
         let path = parameters.get("path").and_then(Value::as_str).ok_or_else(|| bad("`path` is required"))?;
         self.check_write(path)?;
 
-        let (bytes, count) = materialcraft_engine::layered_psd_commands::encode_session_layers(&self.session, parameters)?;
+        let (bytes, count) = snipematerial_engine::layered_psd_commands::encode_session_layers(&self.session, parameters)?;
         self.write(path, &bytes)?;
 
         self.session.log(format!("Exported a layered PSD with {count} layer(s) to {path}"));
@@ -415,7 +415,7 @@ impl Headless {
         let displaced = snipematerial_render::raised(scene, &maps, &view, triangles);
 
         if scene_id == view.scene {
-            settings.materials = materialcraft_render::MeshMaterials::of(&view, &scene.mesh);
+            settings.materials = snipematerial_render::MeshMaterials::of(&view, &scene.mesh);
         }
         if o.hq {
             settings.supersample = 9;

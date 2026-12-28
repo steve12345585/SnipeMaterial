@@ -11,7 +11,7 @@ pub(crate) use press::Press;
 use craft_ui::canvas::{NavigationOptions, WheelScheme, pan};
 use egui::{Event, PointerButton, Pos2, RawInput, Rect, Vec2};
 
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::docking::Panel;
 use crate::gesture::{Button, Pointer};
 use crate::shell::modality::Modality;
@@ -30,7 +30,7 @@ pub(crate) fn graph_navigation(ctx: &egui::Context, invert_zoom: bool) -> Naviga
     options
 }
 
-fn pan_graph(app: &mut MaterialCraftApp, area: Rect, delta: Vec2) {
+fn pan_graph(app: &mut SnipeMaterialApp, area: Rect, delta: Vec2) {
     if let Some(editor) = &mut app.function_editor {
         pan(&mut editor.view, delta);
     } else if let Some(editor) = &mut app.pattern_editor {
@@ -42,7 +42,7 @@ fn pan_graph(app: &mut MaterialCraftApp, area: Rect, delta: Vec2) {
     }
 }
 
-fn start(app: &MaterialCraftApp, panel: Panel, pos: Pos2, input: Pointer, platform: Platform) -> Option<Drag> {
+fn start(app: &SnipeMaterialApp, panel: Panel, pos: Pos2, input: Pointer, platform: Platform) -> Option<Drag> {
     let (area, pan) = match panel {
         Panel::Graph => (crate::annotation::camera(app).rect, Gesture::PanGraph),
         Panel::View2d => (app.view2d.viewport, Gesture::PanImage),
@@ -60,7 +60,7 @@ fn start(app: &MaterialCraftApp, panel: Panel, pos: Pos2, input: Pointer, platfo
     Some(Drag { last: pos, area, gesture, button: input.button })
 }
 
-fn panel_at(app: &MaterialCraftApp, ctx: &egui::Context, pos: Pos2) -> Option<Panel> {
+fn panel_at(app: &SnipeMaterialApp, ctx: &egui::Context, pos: Pos2) -> Option<Panel> {
     let panel = app.ui.dock.panel_at(ctx, pos)?;
     let inside = match panel {
         Panel::Graph => crate::annotation::camera(app).rect.contains(pos),
@@ -72,7 +72,7 @@ fn panel_at(app: &MaterialCraftApp, ctx: &egui::Context, pos: Pos2) -> Option<Pa
     inside.then_some(panel)
 }
 
-fn graph_button(app: &mut MaterialCraftApp, input: Pointer, platform: Platform, modifiers: &mut egui::Modifiers) -> bool {
+fn graph_button(app: &mut SnipeMaterialApp, input: Pointer, platform: Platform, modifiers: &mut egui::Modifiers) -> bool {
     use crate::gesture::Gesture as Action;
     let active = |action: Action| action.matches(&app.ui.prefs, platform, input);
     let remapped = Action::GRAPH.iter().any(|action| active(*action));
@@ -93,7 +93,7 @@ fn graph_button(app: &mut MaterialCraftApp, input: Pointer, platform: Platform, 
     remapped
 }
 
-pub(crate) fn route(app: &mut MaterialCraftApp, ctx: &egui::Context, raw: &mut RawInput) {
+pub(crate) fn route(app: &mut SnipeMaterialApp, ctx: &egui::Context, raw: &mut RawInput) {
     if app.navigation_drag.is_none()
         && app.pointer_press.selection.is_none()
         && !raw.events.iter().any(|event| {

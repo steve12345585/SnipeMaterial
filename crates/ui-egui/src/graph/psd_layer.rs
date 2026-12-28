@@ -1,4 +1,4 @@
-use materialcraft_engine::core::NodeId;
+use snipematerial_engine::core::NodeId;
 
 /// A layer: a node's first output image, under the node's name.
 #[derive(Clone)]

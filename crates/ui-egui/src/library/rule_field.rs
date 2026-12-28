@@ -1,9 +1,9 @@
 //! The property of a library entry a filter rule compares.
 
-use materialcraft_engine::{LibraryEntry, LibraryItem};
+use snipematerial_engine::{LibraryEntry, LibraryItem};
 use serde::{Deserialize, Serialize};
 
-/// The property of an entry a filter rule compares, as the reference's second rule menu lists them. MaterialCraft's
+/// The property of an entry a filter rule compares, as the reference's second rule menu lists them. SnipeMaterial's
 /// entries carry no tags, user data or author yet: those read as empty.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

@@ -58,13 +58,13 @@ pub(crate) fn default_value(app: &mut SnipeMaterialApp, ui: &mut Ui, node: &Node
     let picked = Select::new(tr("Value type"), Bind::given(kind), &entries).sizing(Sizing::FillWidth).show(ui).events;
     let picked = picked.map(|kind| if kind == ValueType::Float { Value::Float(1.0) } else { kind.default_value() });
     let _ = edit_commit::send(app, &picked, "graph.node.param", |value| json!({"id": node.id.0, "param": "default", "value": value}));
-    let identifier = materialcraft_engine::eval::identifier(node);
+    let identifier = snipematerial_engine::eval::identifier(node);
     let authored = node.port_metadata.as_ref().and_then(|data| data.widget.as_ref()).and_then(|widget| widget.parameter(&identifier, &value)).or_else(|| {
         app.session.graph().ok()?.exposed.iter().find(|input| input.id == identifier && ValueType::of(&input.default) == ValueType::of(&value)).cloned()
     });
-    let input = authored.unwrap_or_else(|| materialcraft_engine::core::ExposedParameter::new(&identifier, value.clone()));
+    let input = authored.unwrap_or_else(|| snipematerial_engine::core::ExposedParameter::new(&identifier, value.clone()));
 
-    let choices = materialcraft_engine::core::GraphInputWidget::editors(kind);
+    let choices = snipematerial_engine::core::GraphInputWidget::editors(kind);
     let declared = input.widget.as_deref().filter(|w| w.value_type == kind && !w.name.is_empty());
     let selected = declared.map_or(choices[0].0, |w| w.name.as_str());
     let mut entries: Vec<_> = choices.iter().map(|(key, label)| Entry::new(key.to_string(), tr(label))).collect();
@@ -83,13 +83,13 @@ pub(crate) fn default_value(app: &mut SnipeMaterialApp, ui: &mut Ui, node: &Node
     if matches!(selected, "" | "slider" | "angle" | "inputfield" | "sizepow2")
         && matches!(
             input.editor(),
-            materialcraft_engine::core::ParameterEditor::Slider
-                | materialcraft_engine::core::ParameterEditor::Input
-                | materialcraft_engine::core::ParameterEditor::Angle
+            snipematerial_engine::core::ParameterEditor::Slider
+                | snipematerial_engine::core::ParameterEditor::Input
+                | snipematerial_engine::core::ParameterEditor::Angle
         )
     {
         for (key, label, number) in [("min", "Minimum", input.min), ("max", "Maximum", input.max), ("step", "Step", input.step())] {
-            if key == "step" && input.editor() == materialcraft_engine::core::ParameterEditor::Angle {
+            if key == "step" && input.editor() == snipematerial_engine::core::ParameterEditor::Angle {
                 continue;
             }
 
@@ -108,7 +108,7 @@ pub(crate) fn default_value(app: &mut SnipeMaterialApp, ui: &mut Ui, node: &Node
     }
 }
 
-fn choice_options(app: &mut MaterialCraftApp, ui: &mut Ui, node: &Node, input: &materialcraft_engine::core::ExposedParameter) {
+fn choice_options(app: &mut SnipeMaterialApp, ui: &mut Ui, node: &Node, input: &snipematerial_engine::core::ExposedParameter) {
     let options: Vec<_> = input.option_values.iter().copied().zip(input.options.iter().cloned()).collect();
     let set = |options: Vec<(i32, String)>| json!({"id":node.id.0,"setting":"choices","value":options});
     for (index, (number, name)) in options.iter().enumerate() {
@@ -153,7 +153,7 @@ fn choice_options(app: &mut MaterialCraftApp, ui: &mut Ui, node: &Node, input: &
     }
 }
 
-pub(crate) fn visibility(app: &mut MaterialCraftApp, ui: &mut Ui, node: &Node) {
+pub(crate) fn visibility(app: &mut SnipeMaterialApp, ui: &mut Ui, node: &Node) {
     let name = tr("Visible if");
     let condition = |node: &Node| node.port_metadata.as_ref().map(|m| m.visible_if.clone()).unwrap_or_default();
     let expression = condition(node);
@@ -161,9 +161,9 @@ pub(crate) fn visibility(app: &mut MaterialCraftApp, ui: &mut Ui, node: &Node) {
     crate::properties::caption::caption(ui, name, changed);
     let unresolved = !expression.is_empty()
         && app.session.graph().is_ok_and(|graph| {
-            materialcraft_engine::core::visibility::evaluate(&expression, |id| {
+            snipematerial_engine::core::visibility::evaluate(&expression, |id| {
                 let stored = graph.inputs.get(id).or_else(|| graph.exposed.iter().find(|input| input.id == id).map(|input| &input.default)).or_else(|| {
-                    let port = graph.nodes.iter().find(|n| n.def == "input_value" && materialcraft_engine::eval::identifier(n) == id)?;
+                    let port = graph.nodes.iter().find(|n| n.def == "input_value" && snipematerial_engine::eval::identifier(n) == id)?;
                     port.params.get("default")
                 })?;
                 crate::properties::condition_number(stored)

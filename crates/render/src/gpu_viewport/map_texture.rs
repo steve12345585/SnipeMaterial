@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use craft_texture::{Image, Kind};
-use materialcraft_nodes::atomic::MaterialInput;
+use snipematerial_nodes::atomic::MaterialInput;
 use wgpu::util::DeviceExt;
 
 use super::{RenderError, WORKGROUP_SIDE, missing_map::MissingMap, source::Source};

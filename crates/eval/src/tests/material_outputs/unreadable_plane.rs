@@ -1,5 +1,5 @@
 use craft_texture::Image;
-use materialcraft_nodes::atomic::MaterialPlane;
+use snipematerial_nodes::atomic::MaterialPlane;
 use std::any::Any;
 
 pub(super) struct UnreadablePlane;

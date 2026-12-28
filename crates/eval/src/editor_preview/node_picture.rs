@@ -1,7 +1,7 @@
 use super::PreviewSource;
 use craft_texture::Image;
-use materialcraft_core::NodeId;
-use materialcraft_nodes::atomic::{MaterialImage, MaterialPlane};
+use snipematerial_core::NodeId;
+use snipematerial_nodes::atomic::{MaterialImage, MaterialPlane};
 use std::sync::{Arc, OnceLock};
 
 #[derive(Clone)]

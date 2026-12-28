@@ -1,4 +1,4 @@
-use materialcraft_core::GraphPortMetadata;
+use snipematerial_core::GraphPortMetadata;
 
 #[derive(Clone)]
 pub(super) struct OutputBridge {

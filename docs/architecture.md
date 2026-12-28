@@ -69,7 +69,7 @@ Native editor and headless sessions can dispatch wide normalized Blur, axial Dir
 normalized grayscale Directional Warp to Vulkan. In a single-output instance, the evaluator can
 also submit connected same-size directional warps and unmasked grayscale Switch blends together.
 Craft-Libs' `FilterPlan` schedules the dependent passes and assigns scratch planes after the last
-reader. MaterialCraft submits that schedule on its cook device. Each pass stores its declared
+reader. SnipeMaterial submits that schedule on its cook device. Each pass stores its declared
 precision. GPU warp input caching uses the shared `ImageBacking` identity, and packed inputs can
 upload without creating a retained float view. The final plane is read back for delivery as a
 graph image. The render crate owns the optional device, pipelines, sampling windows, and retained
@@ -172,7 +172,7 @@ Library aliases and packages under the app's `assets/` directory (in the source 
 the executable) are read-only on disk. The Explorer marks them with a lock on the package icon.
 You can edit a graph in memory. Save asks for a new
 destination and Save all lists the package as needing Save as. A separate user library configured
-with `MATERIALCRAFT_SBS_DIR` remains writable by its filesystem path.
+with `SNIPEMATERIAL_SBS_DIR` remains writable by its filesystem path.
 Resource paths resolve beside their owning package: `resources/tile.png` in
 `sbs://functions.sbs` reads `assets/sbs/resources/tile.png`, also addressable as
 `sbs://resources/tile.png`. Nested library packages can use `../resources/` paths within
@@ -185,10 +185,10 @@ Only a missing font uses `sbs://resources/LiberationMono-Regular.ttf`. The same 
 to direct Text font references and unresolved package font references; a blank reference leaves the background untouched. Empty embedded data and empty files do not hide later font sources. If the
 fallback is also unavailable, the original SBS font name and reference remain available for repair.
 The Text cook rasterizes resolved package fonts. Selecting the built-in stroke font stores the
-explicit `materialcraft://font/stroke` reference in the model. A MaterialCraft SBS extension
+explicit `snipematerial://font/stroke` reference in the model. A SnipeMaterial SBS extension
 preserves this option on reopen. To share visible lettering across applications, assign a package font.
-Older MaterialCraft builds that predate this extension may discard the explicit stroke-font choice
-when resaving SBS or MaterialCraft archives. Keep the original file when exchanging with such builds.
+Older SnipeMaterial builds that predate this extension may discard the explicit stroke-font choice
+when resaving SBS or SnipeMaterial archives. Keep the original file when exchanging with such builds.
 
 The formats build reads Liberation Mono Regular and its OFL notice from the optional
 `CRAFT_FONTS_DIR/fonts/latin-manifest.txt` catalog, verifies its checksum, and embeds only that
@@ -312,7 +312,7 @@ Other imported format headers carry through subsequent saves. `updaterVersion` r
 workspace release that wrote the file.
 
 A release number in a linked SBS header opens quietly. Saving the source itself
-corrects the header. A MaterialCraft archive save also writes the corrected headers
+corrects the header. A SnipeMaterial archive save also writes the corrected headers
 of its bundled copies. Opening or saving a caller leaves external files untouched.
 
 The loader tries the saved path first. For a missing external package it tries

@@ -7,10 +7,10 @@ mod lib_tests {
 
     #[test]
     fn inspector_state_follows_live_nodes_and_releases_closed_documents() {
-        use materialcraft_engine::core::NodeId;
+        use snipematerial_engine::core::NodeId;
         use std::sync::Arc;
 
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         let original = app.session.document_id;
         let first = app.run("graph.node.add", json!({"def":"levels"})).unwrap();
         let node = NodeId(first["id"].as_u64().unwrap());
@@ -26,7 +26,7 @@ mod lib_tests {
             app.controls_for(other).metadata_keys = (0..512).collect();
             let data = Arc::new(craft_imaging::ui::histogram::HistogramData::tone(&[0_u32; 256], craft_imaging::ui::histogram::ChannelColor::Neutral));
             let histogram = Arc::downgrade(&data);
-            app.levels_histograms.insert((index, 0, materialcraft_engine::HistogramChannel::Red), data);
+            app.levels_histograms.insert((index, 0, snipematerial_engine::HistogramChannel::Red), data);
 
             app.run("package.activate", json!({"document":original})).unwrap();
             app.run("package.close", json!({"document":document,"discard":true})).unwrap();
@@ -149,14 +149,14 @@ mod lib_tests {
     #[test]
     fn a_selection_in_an_embedded_editor_ends_the_package_inspection() {
         use crate::function::{FunctionEditor, FunctionTarget};
-        use materialcraft_engine::core::{FunctionGraph, NodeId, Value};
+        use snipematerial_engine::core::{FunctionGraph, NodeId, Value};
 
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         let owner = NodeId(app.run("graph.node.add", json!({"def": "pixel_processor"})).unwrap()["id"].as_u64().unwrap());
-        let target = materialcraft_engine::FunctionGraphTarget::Parameter { node: owner, parameter: "function".into() };
+        let target = snipematerial_engine::FunctionGraphTarget::Parameter { node: owner, parameter: "function".into() };
         app.run("graph.function.set", json!({"target": target, "function": FunctionGraph::constant(Value::Float(0.5))})).unwrap();
         let context = egui::Context::default();
-        MaterialCraftApp::install_headless_runtime(&context, None).unwrap();
+        SnipeMaterialApp::install_headless_runtime(&context, None).unwrap();
         app.session.selection.clear();
         app.function_editor = Some(FunctionEditor::new(app.session.graph, owner, FunctionTarget::Parameter("function".into())));
 
@@ -176,7 +176,7 @@ mod lib_tests {
 
     #[test]
     fn explicit_reselection_ends_package_inspection() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         let node = app.run("graph.node.add", json!({"def": "uniform"})).unwrap()["id"].clone();
         let selection = json!({"ids": [node]});
         app.run("graph.select", selection.clone()).unwrap();
@@ -193,9 +193,9 @@ mod lib_tests {
 
     #[test]
     fn explicit_pattern_reselection_ends_package_inspection() {
-        use materialcraft_engine::core::{NodeId, PatternGraph, PatternNodeKind};
+        use snipematerial_engine::core::{NodeId, PatternGraph, PatternNodeKind};
 
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         let owner = NodeId(app.run("graph.node.add", json!({"def": "fx_map"})).unwrap()["id"].as_u64().unwrap());
         let pattern = PatternGraph::with_root(PatternNodeKind::Quadrant);
         let id = pattern.nodes[0].id;
@@ -217,11 +217,11 @@ mod lib_tests {
     #[test]
     fn explicit_function_reselection_ends_package_inspection() {
         use crate::function::{FunctionEditor, FunctionTarget};
-        use materialcraft_engine::core::{FunctionGraph, NodeId, Value};
+        use snipematerial_engine::core::{FunctionGraph, NodeId, Value};
 
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         let owner = NodeId(app.run("graph.node.add", json!({"def": "pixel_processor"})).unwrap()["id"].as_u64().unwrap());
-        let target = materialcraft_engine::FunctionGraphTarget::Parameter { node: owner, parameter: "function".into() };
+        let target = snipematerial_engine::FunctionGraphTarget::Parameter { node: owner, parameter: "function".into() };
         let function = FunctionGraph::constant(Value::Float(0.5));
         let id = function.nodes[0].id;
         app.run("graph.function.set", json!({"target": target, "function": function})).unwrap();

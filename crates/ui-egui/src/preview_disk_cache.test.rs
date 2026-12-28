@@ -372,7 +372,7 @@ fn library_tiles_recook_only_the_assets_affected_by_an_edit() {
     use super::super::Thumbs;
     use craft_host::queue::Priority;
     use craft_ui::primitives::{TextureState, ThumbnailOptions, Thumbnails};
-    use materialcraft_engine::{
+    use snipematerial_engine::{
         NodeLibrary,
         core::{Graph, Package, Resource, Value},
         execute, formats,
@@ -419,9 +419,9 @@ fn library_tiles_recook_only_the_assets_affected_by_an_edit() {
         for phase in ["edits", "restart"] {
             let status = std::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", "thumbs::preview_disk_cache::tests::library_tiles_recook_only_the_assets_affected_by_an_edit", "--nocapture"])
-                .env("MATERIALCRAFT_SBS_DIR", root.path())
+                .env("SNIPEMATERIAL_SBS_DIR", root.path())
                 .env("MC_TEST_TILE_SIDECAR_ROOT", root.path())
-                .env("MATERIALCRAFT_CACHE_DIR", root.path().join("native-cache"))
+                .env("SNIPEMATERIAL_CACHE_DIR", root.path().join("native-cache"))
                 .env(PHASE, phase)
                 .status()
                 .unwrap();
@@ -433,7 +433,7 @@ fn library_tiles_recook_only_the_assets_affected_by_an_edit() {
     let root = PathBuf::from(std::env::var_os("MC_TEST_TILE_SIDECAR_ROOT").unwrap());
     assert_eq!(root, formats::sbs::library::root());
     let cache = PreviewDiskCache::open(root.join("reference-cache"), PreviewCacheSettings::new(Default::default()));
-    let mut session = materialcraft_engine::new_session();
+    let mut session = snipematerial_engine::new_session();
     let ctx = egui::Context::default();
     let jobs = Arc::new(craft_host::ManualJobs::new());
     let store = Thumbnails::in_context(&ctx, "sidecar-tiles", ThumbnailOptions::new().lanes(1).jobs(jobs.clone()));
@@ -558,7 +558,7 @@ fn library_scroll_document_switch_and_reload_share_one_texture_without_disk() {
     use craft_ui::primitives::{TextureState, ThumbnailOptions, Thumbnails};
     use std::sync::Arc;
 
-    let mut session = materialcraft_engine::new_session();
+    let mut session = snipematerial_engine::new_session();
     let thumbs = Thumbs::default();
     let ctx = egui::Context::default();
     let jobs = Arc::new(craft_host::ManualJobs::new());
@@ -568,7 +568,7 @@ fn library_scroll_document_switch_and_reload_share_one_texture_without_disk() {
     let uploads = Cell::new(0);
     let tile_uploads = Cell::new(0);
     let tile_id = Cell::new(None);
-    let frame_for_tile = |session: &materialcraft_engine::Session, visible: bool| {
+    let frame_for_tile = |session: &snipematerial_engine::Session, visible: bool| {
         let source = CountedSource(thumbs.library_source(&session.library), &renders);
         let mut ready = false;
         let mut frame = ctx.run_ui(Default::default(), |ui| {
@@ -604,9 +604,9 @@ fn library_scroll_document_switch_and_reload_share_one_texture_without_disk() {
     // Hide and revisit the tile before replacing the document and library
     assert!(!frame_for_tile(&session, false));
     assert!(frame_for_tile(&session, true));
-    materialcraft_engine::execute(&mut session, "file.newPackage", &serde_json::json!({})).unwrap();
+    snipematerial_engine::execute(&mut session, "file.newPackage", &serde_json::json!({})).unwrap();
     let after_switch = frame_for_tile(&session, true);
-    materialcraft_engine::execute(&mut session, "library.reload", &serde_json::json!({})).unwrap();
+    snipematerial_engine::execute(&mut session, "library.reload", &serde_json::json!({})).unwrap();
     let after_reload = frame_for_tile(&session, true);
 
     println!("library-memory-renders,{},tile-uploads={},switch-ready={after_switch},reload-ready={after_reload}", renders.get(), tile_uploads.get());

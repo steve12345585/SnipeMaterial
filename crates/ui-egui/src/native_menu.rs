@@ -10,14 +10,14 @@ use serde_json::json;
 
 use crate::i18n::{self, tr};
 use crate::shell::modality::Modality;
-use crate::{MaterialCraftApp, appearance, commands, preferences};
+use crate::{SnipeMaterialApp, appearance, commands, preferences};
 
 fn language() -> Node {
     let rows = i18n::offered().iter().map(|lang| LanguageRow::new(lang.code, lang.name)).collect();
     LanguageMenu::new(rows, LanguageChoice::Code(i18n::current().code.into())).automatic(false).submenu(&Default::default())
 }
 
-fn brightness(app: &MaterialCraftApp) -> Node {
+fn brightness(app: &SnipeMaterialApp) -> Node {
     let selected = preferences::brightness(&app.ui.prefs.appearance);
     let rows = appearance::brightness_labels()
         .into_iter()
@@ -27,7 +27,7 @@ fn brightness(app: &MaterialCraftApp) -> Node {
     Node::submenu(tr("Appearance"), rows).role(ItemRole::Appearance)
 }
 
-pub(crate) fn layout(app: &MaterialCraftApp, ctx: &egui::Context) -> Layout {
+pub(crate) fn layout(app: &SnipeMaterialApp, ctx: &egui::Context) -> Layout {
     let mut bar = app.menu.clone();
     let map = craft_ui::runtime::commands::keymap(ctx);
     if let Some(keys) = &map {
@@ -92,11 +92,11 @@ pub(crate) fn layout(app: &MaterialCraftApp, ctx: &egui::Context) -> Layout {
     layout
 }
 
-fn gate(app: &MaterialCraftApp, ctx: &egui::Context, modality: Modality) -> Gate {
+fn gate(app: &SnipeMaterialApp, ctx: &egui::Context, modality: Modality) -> Gate {
     Gate::default().modal(modality.is_blocked()).recording_shortcut(app.ui.windows.preferences).text_editing(WindowHost::of(ctx).typing())
 }
 
-pub(crate) fn clicks(app: &mut MaterialCraftApp, ctx: &egui::Context) {
+pub(crate) fn clicks(app: &mut SnipeMaterialApp, ctx: &egui::Context) {
     let Some(native) = &mut app.native_menu else { return };
     for command in native.take_clicks(ctx) {
         if !Modality::capture(app, ctx).allows(&command.id) {
@@ -126,7 +126,7 @@ pub(crate) fn clicks(app: &mut MaterialCraftApp, ctx: &egui::Context) {
     }
 }
 
-pub(crate) fn sync(app: &mut MaterialCraftApp, ctx: &egui::Context) {
+pub(crate) fn sync(app: &mut SnipeMaterialApp, ctx: &egui::Context) {
     let Some(mut native) = app.native_menu.take() else { return };
     let gate = gate(app, ctx, Modality::capture(app, ctx));
     native.set_gate(gate);
@@ -152,7 +152,7 @@ mod tests {
     #[test]
     fn mac_file_menu_survives_recent_package_changes() {
         let ctx = egui::Context::default();
-        let mut app = MaterialCraftApp::for_platform(materialcraft_engine::new_session(), crate::UiState::default(), craft_keymap::Platform::Mac);
+        let mut app = SnipeMaterialApp::for_platform(snipematerial_engine::new_session(), crate::UiState::default(), craft_keymap::Platform::Mac);
         for recent in [None, Some("recent.mcraft")] {
             app.ui.recent = recent.into_iter().map(String::from).collect();
             commands::menu_bar(&mut app, Modality::Free);

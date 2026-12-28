@@ -1,6 +1,6 @@
 use crate::CookContext;
 use craft_texture::{Image, Kind, Limits, luminance};
-use materialcraft_core::OutputFormat;
+use snipematerial_core::OutputFormat;
 use rayon::prelude::*;
 use std::sync::atomic::AtomicBool;
 
@@ -191,7 +191,7 @@ mod placement_tests {
     use super::super::bitmap::definition;
     use super::*;
     use crate::resolve_params;
-    use materialcraft_core::Value;
+    use snipematerial_core::Value;
     use std::collections::BTreeMap;
 
     fn placed(mode: u32, top_left: bool) -> Image {

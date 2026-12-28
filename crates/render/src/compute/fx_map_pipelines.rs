@@ -72,7 +72,7 @@ impl FxMapPipelines {
     pub fn new(device: &wgpu::Device) -> Self {
         use wgpu::util::DeviceExt;
 
-        let coefficients = materialcraft_nodes::function::gpu_exp2_coefficients().map(|[a, b, c]| [a, b, c, 0]);
+        let coefficients = snipematerial_nodes::function::gpu_exp2_coefficients().map(|[a, b, c]| [a, b, c, 0]);
         let exponentials = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("FX-Map exponential coefficients"),
             contents: bytemuck::cast_slice(&coefficients),

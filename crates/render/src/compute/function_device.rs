@@ -1,6 +1,6 @@
 use super::{blur_device::WORKGROUP_SIDE, buffer_plane::function_plane, maximum_level};
 use craft_texture::Kind;
-use materialcraft_nodes::{
+use snipematerial_nodes::{
     atomic::{BlurExecution, MaterialPlane},
     function::{GpuFunction, GpuFunctionOutput},
 };
@@ -59,10 +59,10 @@ impl FunctionDevice {
             _ => return None,
         };
         let width = match shader.kind {
-            materialcraft_core::ValueType::Float => 1.0,
-            materialcraft_core::ValueType::Float2 => 2.0,
-            materialcraft_core::ValueType::Float3 => 3.0,
-            materialcraft_core::ValueType::Float4 => 4.0,
+            snipematerial_core::ValueType::Float => 1.0,
+            snipematerial_core::ValueType::Float2 => 2.0,
+            snipematerial_core::ValueType::Float3 => 3.0,
+            snipematerial_core::ValueType::Float4 => 4.0,
             _ => return None,
         };
         let mut uniforms = Vec::with_capacity(shader.uniforms.len() + 1);

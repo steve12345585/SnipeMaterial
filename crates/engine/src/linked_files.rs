@@ -26,7 +26,7 @@ pub(crate) fn normalize_references(package: &mut Package, path: &str) {
 impl crate::Session {
     /// An archive replaces its own private namespace, even if some members have disappeared.
     pub(crate) fn seed_file_links(&mut self, package: &mut Package, owner: Option<&str>) {
-        let prefix = owner.map(materialcraft_formats::project::dependency_prefix);
+        let prefix = owner.map(snipematerial_formats::project::dependency_prefix);
         let previous_member = |path: &str| prefix.as_ref().is_some_and(|prefix| path.starts_with(prefix));
         self.linked_sources.retain(|path, _| !previous_member(path) || package.dependencies.contains_key(path));
         for (path, source) in &self.pkg.dependencies {
@@ -41,7 +41,7 @@ impl crate::Session {
     pub(crate) fn reload_file_links(&mut self, read: &mut SbsRead, owner: &str, namespace: &str) -> BTreeSet<String> {
         self.seed_file_links(&mut read.pkg, Some(namespace));
         let open: BTreeSet<_> = self.open_packages().into_iter().filter_map(|(_, _, path, _)| path).chain([owner]).map(str::to_owned).collect();
-        let members: Vec<_> = open.iter().map(String::as_str).chain([namespace]).map(materialcraft_formats::project::dependency_prefix).collect();
+        let members: Vec<_> = open.iter().map(String::as_str).chain([namespace]).map(snipematerial_formats::project::dependency_prefix).collect();
 
         // Vacant-slot installation requires discarding cached members of closed archives
         read.pkg.dependencies.retain(|path, _| {
@@ -66,7 +66,7 @@ impl crate::Session {
 
             if !open.contains(path) && !path.contains("://") {
                 // A reloaded closed archive owns only the members returned by its new read
-                let prefix = materialcraft_formats::project::dependency_prefix(path);
+                let prefix = snipematerial_formats::project::dependency_prefix(path);
                 let obsolete: Vec<_> = self
                     .linked_sources
                     .range(prefix.clone()..)
@@ -123,12 +123,12 @@ impl crate::Session {
         let changed = self.install_saved_sbs_dependencies(path, dependency_paths);
 
         // Future refreshes of the open source must keep the same links as its saved root
-        materialcraft_formats::project::remap_package_references(&mut self.pkg, dependency_paths);
+        snipematerial_formats::project::remap_package_references(&mut self.pkg, dependency_paths);
         changed
     }
 
     fn install_saved_sbs_dependencies(&mut self, path: &str, dependency_paths: &mut BTreeMap<String, String>) -> BTreeSet<String> {
-        use materialcraft_formats::project::remap_package_references;
+        use snipematerial_formats::project::remap_package_references;
         use std::path::{MAIN_SEPARATOR_STR, Path};
 
         // The destination was resolved before saving; use the committed filenames directly
@@ -143,7 +143,7 @@ impl crate::Session {
                 let mut snapshot = source.as_ref().clone();
                 snapshot.dependencies.clear();
                 remap_package_references(&mut snapshot, dependency_paths);
-                snapshot.format_version = Some(materialcraft_formats::sbs::output_format_version(snapshot.format_version.as_deref()).to_owned());
+                snapshot.format_version = Some(snipematerial_formats::sbs::output_format_version(snapshot.format_version.as_deref()).to_owned());
                 if self.linked_sources.get(destination).is_none_or(|previous| previous.as_ref() != &snapshot) {
                     self.linked_sources.insert(destination.clone(), Arc::new(snapshot));
                     changed.insert(destination.clone());
@@ -156,9 +156,9 @@ impl crate::Session {
 
     fn update_saved_header(&mut self, path: &str) {
         if let Some(version) = self.pkg.format_version.as_deref()
-            && path.rsplit_once('.').is_some_and(|(_, ext)| ext.eq_ignore_ascii_case(materialcraft_formats::sbs::SBS_EXT))
+            && path.rsplit_once('.').is_some_and(|(_, ext)| ext.eq_ignore_ascii_case(snipematerial_formats::sbs::SBS_EXT))
         {
-            self.pkg.format_version = Some(materialcraft_formats::sbs::output_format_version(Some(version)).to_owned());
+            self.pkg.format_version = Some(snipematerial_formats::sbs::output_format_version(Some(version)).to_owned());
         }
     }
 
@@ -169,7 +169,7 @@ impl crate::Session {
             let mut source = snapshot.unwrap_or_else(|| self.pkg.clone());
             source.dependencies.clear();
             if !crate::file_cmds::is_mcraft(path) {
-                source.format_version = Some(materialcraft_formats::sbs::output_format_version(source.format_version.as_deref()).to_owned());
+                source.format_version = Some(snipematerial_formats::sbs::output_format_version(source.format_version.as_deref()).to_owned());
             }
             if previous.graphs != source.graphs || previous.resources != source.resources || previous.name != source.name {
                 changed.insert(path.to_owned());
@@ -182,7 +182,7 @@ impl crate::Session {
     }
 
     fn remove_archive_members(&mut self, path: &str) {
-        let prefix = materialcraft_formats::project::dependency_prefix(path);
+        let prefix = snipematerial_formats::project::dependency_prefix(path);
         self.linked_sources.retain(|key, _| !key.starts_with(&prefix));
     }
 
@@ -192,7 +192,7 @@ impl crate::Session {
         let modified = self.modified;
         let changed = if let Some(mut snapshot) = archive {
             // The archive omits instance labels and defaults restored by the live registry
-            let prefix = materialcraft_formats::project::dependency_prefix(path);
+            let prefix = snipematerial_formats::project::dependency_prefix(path);
             let members = || self.linked_sources.range(prefix.clone()..).take_while(|(key, _)| key.starts_with(&prefix));
             if previous.name == snapshot.name && previous.resources == snapshot.resources && members().map(|(key, _)| key).eq(snapshot.dependencies.keys()) {
                 // Unreferenced private aliases still have their serialized interfaces
@@ -257,7 +257,7 @@ impl crate::Session {
                 let mut previous_members = Vec::new();
                 for uri in &aliases {
                     registry.dependencies.remove(uri);
-                    let prefix = materialcraft_formats::project::dependency_prefix(uri);
+                    let prefix = snipematerial_formats::project::dependency_prefix(uri);
                     for (name, owned) in self.library_sources.range(prefix.clone()..).take_while(|(name, _)| name.starts_with(&prefix)) {
                         if registry.dependencies.get(name).is_some_and(|source| Arc::ptr_eq(source, owned)) {
                             registry.dependencies.remove(name);
@@ -504,7 +504,7 @@ mod tests {
             session.pkg.format_version = Some(version.into());
             session.record_saved_header("source.SBS");
 
-            assert_eq!(session.pkg.format_version.as_deref(), Some(materialcraft_formats::sbs::output_format_version(Some(version))));
+            assert_eq!(session.pkg.format_version.as_deref(), Some(snipematerial_formats::sbs::output_format_version(Some(version))));
         }
     }
 

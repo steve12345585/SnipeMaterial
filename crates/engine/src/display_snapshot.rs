@@ -23,7 +23,7 @@ pub enum DisplaySnapshot {
     /// Part assignments captured with the geometry, before the scene or the destination changes.
     Layers {
         mesh: Arc<Mesh>,
-        materials: Vec<materialcraft_geom::view::SceneMaterial>,
+        materials: Vec<snipematerial_geom::view::SceneMaterial>,
         path: Option<PathBuf>,
     },
     Image {

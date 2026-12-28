@@ -6,8 +6,8 @@ use snipematerial_engine::{
 use serde_json::{Value, json};
 
 fn cook_bundled_dirt_4(side: u32) {
-    let mut session = materialcraft_engine::new_session();
-    materialcraft_engine::file_cmds::open_file(&mut session, "sbs://noise_dirt_4_v2.sbs").unwrap();
+    let mut session = snipematerial_engine::new_session();
+    snipematerial_engine::file_cmds::open_file(&mut session, "sbs://noise_dirt_4_v2.sbs").unwrap();
 
     let cooked = execute(&mut session, "material.cook", &json!({"size": side})).unwrap();
     let outputs = cooked["outputs"].as_array().unwrap();
@@ -107,10 +107,10 @@ fn library_environments_assign_the_named_exr_without_editing_the_graph() {
     let mut session = fixture::session();
     let before = session.graph().unwrap().nodes.len();
     let environments = entries(&mut session, json!({"canvas": "view3d"}));
-    assert_eq!(environments.len(), materialcraft_engine::geom::view::ENVIRONMENTS.len());
+    assert_eq!(environments.len(), snipematerial_engine::geom::view::ENVIRONMENTS.len());
     for entry in environments {
         let file = entry["label"].as_str().unwrap();
-        let (id, filename) = materialcraft_engine::geom::view::environment_asset(file).unwrap();
+        let (id, filename) = snipematerial_engine::geom::view::environment_asset(file).unwrap();
         assert_eq!(file, filename);
         execute(&mut session, "library.add", &json!({"entry": entry["id"]})).unwrap();
         assert_eq!(session.view3d.environment, id);
@@ -120,13 +120,13 @@ fn library_environments_assign_the_named_exr_without_editing_the_graph() {
 
 #[test]
 fn an_environment_can_be_assigned_after_the_last_graph_closes() {
-    let mut session = materialcraft_engine::new_session();
+    let mut session = snipematerial_engine::new_session();
     execute(&mut session, "package.close", &json!({})).unwrap();
     let entry = entries(&mut session, json!({"canvas": "view3d"}))
         .into_iter()
-        .find(|entry| materialcraft_engine::geom::view::environment_asset(entry["label"].as_str().unwrap()).unwrap().0 != session.view3d.environment)
+        .find(|entry| snipematerial_engine::geom::view::environment_asset(entry["label"].as_str().unwrap()).unwrap().0 != session.view3d.environment)
         .unwrap();
-    let (expected, _) = materialcraft_engine::geom::view::environment_asset(entry["label"].as_str().unwrap()).unwrap();
+    let (expected, _) = snipematerial_engine::geom::view::environment_asset(entry["label"].as_str().unwrap()).unwrap();
 
     execute(&mut session, "library.add", &json!({"entry": entry["id"]})).unwrap();
     let node = execute(&mut session, "library.add", &json!({"entry": "node:blur"}));

@@ -127,7 +127,7 @@ fn material_state_protects_against_lossy_legacy_rewrites_and_still_reads_old_fil
 
     assert!(saved["version"].as_u64().unwrap() > 1, "version 1 readers discard materials on save");
 
-    let legacy = json!({"format": "materialcraft-3d-view", "version": 1, "view": {"yaw": 72}});
+    let legacy = json!({"format": "snipematerial-3d-view", "version": 1, "view": {"yaw": 72}});
     std::fs::write(&path, legacy.to_string()).unwrap();
     execute(&mut session, "view.3d.loadState", &params).unwrap();
 
@@ -193,7 +193,7 @@ fn assigning_an_unsupported_mesh_group_keeps_the_previous_assignment() {
 fn a_duplicate_legacy_mesh_group_does_not_hide_a_supported_group() {
     let mut session = new_session();
     let mut obj = String::from("v 0 0 0\nv 1 0 0\nv 0 1 0\n");
-    let limit = materialcraft_engine::geom::view::View3d::MAX_MATERIAL_GROUPS;
+    let limit = snipematerial_engine::geom::view::View3d::MAX_MATERIAL_GROUPS;
     for group in 0..=limit {
         obj.push_str(&format!("usemtl part{group}\nf 1 2 3\n"));
     }
@@ -234,7 +234,7 @@ fn reset_material_rejects_an_invalid_index_without_resetting_the_default() {
 
 #[test]
 fn large_finite_renderer_settings_clamp_before_conversion_to_f32() {
-    use materialcraft_engine::View3d;
+    use snipematerial_engine::View3d;
 
     for (field, huge, limit) in
         [("ambientOcclusionOpacity", 1e39, 1.0), ("groundHeight", 1e39, f64::from(*View3d::GROUND_HEIGHT.end())), ("groundShadowIntensity", -1e39, 0.0)]
@@ -534,7 +534,7 @@ fn large_render_counts_clamp_before_narrowing() {
 
     let view = execute(&mut session, "view.3d", &json!({"samples": 4_294_967_297_u64, "ambientOcclusion": 4_294_967_296_u64})).unwrap();
 
-    assert_eq!(view["samples"], materialcraft_engine::View3d::MAX_SAMPLES);
+    assert_eq!(view["samples"], snipematerial_engine::View3d::MAX_SAMPLES);
     assert_eq!(view["ambientOcclusion"], 32);
 }
 

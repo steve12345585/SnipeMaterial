@@ -1,47 +1,47 @@
 {
-  "id": "materialcraft",
-  "name": "MaterialCraft",
+  "id": "snipematerial",
+  "name": "SnipeMaterial",
   "upgradeCode": "89DE105E-B6C8-4261-ADBE-25BCFA3A0C91",
   "sources": [
-    "materialcraft.wxs"
+    "snipematerial.wxs"
   ],
-  "icon": "assets/app-icon/materialcraft.ico",
+  "icon": "assets/app-icon/snipematerial.ico",
   "localization": [],
   "extensions": [
     "UI"
   ],
   "payloads": [
-    "materialcraft-cli.exe",
-    "materialcraft.exe"
+    "snipematerial-cli.exe",
+    "snipematerial.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Classes\\Applications\\materialcraft.exe",
+      "Software\\Classes\\Applications\\snipematerial.exe",
       "FriendlyAppName",
-      "MaterialCraft"
+      "SnipeMaterial"
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\materialcraft.exe\\shell\\open\\command",
+      "Software\\Classes\\Applications\\snipematerial.exe\\shell\\open\\command",
       "",
-      "\"[#MaterialCraftExe]\" \"%1\""
+      "\"[#SnipeMaterialExe]\" \"%1\""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\materialcraft.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\snipematerial.exe\\SupportedTypes",
       ".mcraft",
       ""
     ],
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\materialcraft.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\snipematerial.exe",
       "",
-      "[#MaterialCraftExe]"
+      "[#SnipeMaterialExe]"
     ],
     [
       "-1",
-      "Software\\MaterialCraft",
+      "Software\\SnipeMaterial",
       "InstallDir",
       "[INSTALLFOLDER]"
     ]

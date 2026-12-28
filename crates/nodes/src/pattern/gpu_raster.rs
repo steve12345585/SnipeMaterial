@@ -1,6 +1,6 @@
 use crate::atomic::MaterialInput;
 use craft_texture::Kind;
-use materialcraft_core::OutputFormat;
+use snipematerial_core::OutputFormat;
 
 pub const TILE_SIDE: u32 = 8;
 

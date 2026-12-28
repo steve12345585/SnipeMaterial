@@ -1,5 +1,5 @@
 use craft_texture::Image;
-pub(crate) use materialcraft_nodes::image_storage::pixel_allocation as allocation;
+pub(crate) use snipematerial_nodes::image_storage::pixel_allocation as allocation;
 
 /// Borrow already-resident float samples without expanding a compact plane.
 pub fn resident_floats(image: &Image) -> Option<&[f32]> {

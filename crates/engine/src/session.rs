@@ -107,7 +107,7 @@ pub struct Session {
     pub cook_epoch: u64,
     /// Cooked node outputs, shared with background cooks.
     pub cache: Arc<Mutex<Cache>>,
-    pub blur_executor: Option<Arc<dyn materialcraft_nodes::atomic::BlurExecutor>>,
+    pub blur_executor: Option<Arc<dyn snipematerial_nodes::atomic::BlurExecutor>>,
     pub cook_resources: crate::CookResources,
     pub(crate) blur_factory: Option<crate::cook_resources::BlurFactory>,
     /// A mesh loaded for the 3D view (`scene: "custom"`): its file name and geometry.
@@ -517,7 +517,7 @@ impl Session {
             let (name, space) = snipematerial_nodes::BitmapColorSpace::split_resource_key(requested);
             let (_, bytes) = resources.iter().find(|(name_candidate, _)| name_candidate == name)?;
             let key = (bytes.content_hash(), space);
-            crate::decoded_images::DecodedImages::decode(&decoded, key, || materialcraft_formats::decode_with_color_space(bytes.as_slice(), space).ok())
+            crate::decoded_images::DecodedImages::decode(&decoded, key, || snipematerial_formats::decode_with_color_space(bytes.as_slice(), space).ok())
         }
     }
 
@@ -570,7 +570,7 @@ impl Session {
             for (id, result) in &mut cooked.nodes {
                 if !keep.contains(id)
                     && !result.outputs.is_empty()
-                    && result.outputs.iter().all(|output| matches!(output, materialcraft_eval::NodeOutput::Device(_)))
+                    && result.outputs.iter().all(|output| matches!(output, snipematerial_eval::NodeOutput::Device(_)))
                 {
                     result.outputs = Arc::default();
                 }
@@ -594,7 +594,7 @@ impl Session {
             .collect()
     }
 
-    pub(crate) fn evaluation_options<'a>(&'a self, decoder: &'a materialcraft_eval::ResourceDecoder<'a>) -> Options<'a> {
+    pub(crate) fn evaluation_options<'a>(&'a self, decoder: &'a snipematerial_eval::ResourceDecoder<'a>) -> Options<'a> {
         let mut options = Options::new(decoder);
         options.blur_executor = self.blur_executor.as_deref();
         options.environment = self.environment;
@@ -615,7 +615,7 @@ impl Session {
         let decoder = self.resource_decoder();
         let previous = (self.cooked_graph == Some(self.graph)).then_some(&self.cooked);
         let mut options = Options::session_preview(&decoder, self.environment, self.graph, &self.cache, self.blur_executor.as_ref(), previous);
-        let observer = materialcraft_eval::CookObserver { focus: None, previous_ms: self.cooked.node_times(), finished: &|_, _| {} };
+        let observer = snipematerial_eval::CookObserver { focus: None, previous_ms: self.cooked.node_times(), finished: &|_, _| {} };
         if self.cooked_graph == Some(self.graph) && !observer.previous_ms.is_empty() {
             options.observer = Some(&observer);
         }

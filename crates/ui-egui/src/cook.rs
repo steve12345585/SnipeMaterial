@@ -134,7 +134,7 @@ pub fn toggle_suspended(app: &mut SnipeMaterialApp) {
     }
 }
 
-fn whole_graphs(app: &MaterialCraftApp, image: Option<(usize, materialcraft_engine::core::NodeId)>) -> std::collections::BTreeSet<usize> {
+fn whole_graphs(app: &SnipeMaterialApp, image: Option<(usize, snipematerial_engine::core::NodeId)>) -> std::collections::BTreeSet<usize> {
     let mut graphs = crate::view3d::cook_graphs(app);
 
     // Other views of the source graph also display its unrelated node thumbnails
@@ -147,13 +147,13 @@ fn whole_graphs(app: &MaterialCraftApp, image: Option<(usize, materialcraft_engi
     graphs
 }
 
-fn preview_graphs(app: &MaterialCraftApp) -> std::collections::BTreeSet<usize> {
+fn preview_graphs(app: &SnipeMaterialApp) -> std::collections::BTreeSet<usize> {
     let mut graphs = crate::view3d::cook_graphs(app);
     graphs.extend(crate::view2d::pinned_source(app).map(|(graph, _)| graph));
     graphs
 }
 
-pub(crate) fn release_unused_previews(app: &mut MaterialCraftApp) {
+pub(crate) fn release_unused_previews(app: &mut SnipeMaterialApp) {
     app.session.retain_background_previews(&preview_graphs(app));
 }
 
@@ -247,7 +247,7 @@ pub fn drive(app: &mut SnipeMaterialApp, ctx: &egui::Context) {
             .copied()
             .chain(crate::view2d::active_target(app).map(|(id, _)| id))
             .chain(session.material_preview.channels.values().filter(|s| s.graph == session.graph).map(|s| s.node));
-        if requested.any(|id| session.cooked.nodes.get(&id).is_some_and(|node| node.outputs.iter().any(materialcraft_engine::eval::NodeOutput::is_thumbnail))) {
+        if requested.any(|id| session.cooked.nodes.get(&id).is_some_and(|node| node.outputs.iter().any(snipematerial_engine::eval::NodeOutput::is_thumbnail))) {
             app.session.dirty = true;
         }
     }
@@ -339,7 +339,7 @@ mod cancellation_tests;
 #[cfg(test)]
 mod picture_tests {
     use super::*;
-    use materialcraft_engine::core::{Graph, Package};
+    use snipematerial_engine::core::{Graph, Package};
 
     #[test]
     fn successive_edits_hold_completed_pictures_until_a_replacement_arrives() {
@@ -348,7 +348,7 @@ mod picture_tests {
         graph.size = [2; 2];
         let mut package = Package::new("Drag");
         package.graphs.push(graph);
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::Session::new(package), Default::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::Session::new(package), Default::default());
         app.session.cook();
         app.cooker.epoch = app.session.cook_epoch;
         let original = app.session.cooked.nodes[&node].clone();

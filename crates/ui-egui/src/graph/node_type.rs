@@ -1,4 +1,4 @@
-use materialcraft_engine::core::PatternNodeKind;
+use snipematerial_engine::core::PatternNodeKind;
 
 /// A material definition, Function operation (including processors), or FX-Map kind.
 #[derive(Clone, Copy)]

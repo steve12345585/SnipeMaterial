@@ -8,7 +8,7 @@ use super::{
 };
 use craft_gpu_device::DeviceHealth;
 use craft_texture::{Image, Kind, Limits};
-use materialcraft_nodes::{atomic::MaterialPlane, function::GpuFunctionBinding};
+use snipematerial_nodes::{atomic::MaterialPlane, function::GpuFunctionBinding};
 use std::sync::{
     Arc, OnceLock,
     atomic::{AtomicBool, Ordering},

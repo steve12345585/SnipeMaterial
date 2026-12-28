@@ -1,11 +1,11 @@
-//! Adapt the portable pixel compiler to the verified subset of MaterialCraft programs.
+//! Adapt the portable pixel compiler to the verified subset of SnipeMaterial programs.
 
 use super::{EvaluationContext, FunctionScope, Program, ProgramCache, ProgramKey, instruction::Instruction, operation, value_type};
 use craft_material_graph::{
     func::{FnEnv, Prog, Value as ShaderValue},
     graph::{Graph, Node},
 };
-use materialcraft_core::{Value, ValueType};
+use snipematerial_core::{Value, ValueType};
 use std::{
     collections::BTreeMap,
     sync::{Arc, LazyLock, RwLock},
@@ -22,7 +22,7 @@ use source::Source;
 pub use craft_material_graph::func::PixelShader;
 
 /// Lower pure position-dependent grayscale programs to the shared WGSL compiler.
-/// Compute position-independent expressions using MaterialCraft's arithmetic before binding uniforms.
+/// Compute position-independent expressions using SnipeMaterial's arithmetic before binding uniforms.
 pub fn compile_pixel_shader(program: &Program, frame: &EvaluationContext<'_>) -> Option<PixelShader> {
     if frame.scope != FunctionScope::PixelProcessor || program.output_type() != ValueType::Float as u32 {
         return None;
@@ -252,7 +252,7 @@ fn linked(kind: &str, slots: &[&str], inputs: &[usize]) -> Option<Node> {
 mod tests {
     use super::*;
     use crate::function::{EvaluationState, compile};
-    use materialcraft_core::FunctionGraph;
+    use snipematerial_core::FunctionGraph;
 
     #[test]
     fn edge_mask_compiles_with_a_reusable_shader_and_cpu_computed_threshold() {
@@ -304,7 +304,7 @@ mod tests {
     }
 
     #[test]
-    fn position_dependent_division_keeps_materialcrafts_cpu_reciprocal() {
+    fn position_dependent_division_keeps_snipematerials_cpu_reciprocal() {
         let mut graph = FunctionGraph::input("$pos", ValueType::Float2);
         let x = graph.add("swizzle1", &[graph.output.unwrap()], Some(Value::Int(0)));
         let divisor = graph.add_constant(Value::Float(3.0));

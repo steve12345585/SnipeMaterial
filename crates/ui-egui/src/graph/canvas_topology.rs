@@ -1,8 +1,8 @@
 use super::{WireRef, wire_id};
 use craft_ui::graph::{NodeId as GraphNodeId, PortRef, Wire};
-use materialcraft_engine::Session;
-use materialcraft_engine::core::{Graph, GraphData, GraphIndex, NodeId};
-use materialcraft_engine::eval::{Port, ports_with_connections};
+use snipematerial_engine::Session;
+use snipematerial_engine::core::{Graph, GraphData, GraphIndex, NodeId};
+use snipematerial_engine::eval::{Port, ports_with_connections};
 use std::collections::HashMap;
 use std::sync::{Arc, Weak};
 

@@ -45,7 +45,7 @@ pub(super) struct Prepared {
 }
 
 /// Whether a helper is drawn over the frame: the helpers read the shown mesh and its tree on the host
-pub(super) fn helpers_shown(app: &MaterialCraftApp) -> bool {
+pub(super) fn helpers_shown(app: &SnipeMaterialApp) -> bool {
     let view = &app.session.view3d;
     view.show_grid || view.show_axis || view.bounding_box || view.light_helpers || view.vertex_tangent_space || app.view3d.selected
 }
@@ -241,7 +241,7 @@ fn statistics(app: &SnipeMaterialApp, scene: &snipematerial_render::Scene) -> Ve
     let subsets = mesh.submeshes.iter().filter(|part| part.count > 0 && (part.count as usize) < mesh.indices.len()).count();
     let lights = view.lights.iter().filter(|light| light.enabled).count();
     let environment =
-        materialcraft_engine::view_cmds::ENVIRONMENTS.iter().find(|(id, _)| *id == view.environment).map_or(view.environment.as_str(), |(_, label)| label);
+        snipematerial_engine::view_cmds::ENVIRONMENTS.iter().find(|(id, _)| *id == view.environment).map_or(view.environment.as_str(), |(_, label)| label);
 
     vec![
         format!("{}: {}", tr("Faces"), mesh.triangle_count()),
@@ -295,7 +295,7 @@ mod tests {
 
     #[test]
     fn grid_and_axis_switch_independently_on_the_same_scene() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), Default::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), Default::default());
         let area = Rect::from_min_size(egui::Pos2::ZERO, vec2(300.0, 200.0));
         for (grid, axis) in [(true, false), (true, true), (false, true), (false, false)] {
             app.session.view3d.show_grid = grid;
@@ -312,7 +312,7 @@ mod tests {
 
     #[test]
     fn statistics_follow_mesh_parts_scene_materials_and_lighting() {
-        use materialcraft_engine::geom::view::SceneMaterial;
+        use snipematerial_engine::geom::view::SceneMaterial;
 
         let cube = Scene::builtin("cube");
         let mut view = View3d::default();

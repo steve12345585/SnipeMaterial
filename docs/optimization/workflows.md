@@ -57,9 +57,9 @@ The final 2048² MCP export held peak RSS at the preceding cook’s high-water m
 Use frozen before and after release executables on the same machine. The Python replay uses temporary directories. The edit and Bricks cases read `/proc`, and the bitmap case uses Linux peak RSS reporting. Both synthetic XML workloads were generated for this review. Bricks and the mixed graph use the project's own material and atomic sample. UI timings were obtained on Linux using Xvfb, AT-SPI, software Vulkan for the native window and Brave with software WebGL2 for the browser. Headless Bricks automatic compute used the local Vulkan GPU. [Backend inventory and original CPU measurements](README.md) · [Bricks fixture](../../assets/sbs/materials/pbr/bricks_001.mcraft)
 
 ```sh
-export RAYON_NUM_THREADS=8 MATERIALCRAFT_NO_PREFS=1
-MATERIALCRAFT_COMPUTE=cpu taskset -c 0-7 python docs/optimization/workflow_replay.py candidate edits
-MATERIALCRAFT_COMPUTE=cpu taskset -c 0-7 python docs/optimization/workflow_replay.py candidate export
+export RAYON_NUM_THREADS=8 SNIPEMATERIAL_NO_PREFS=1
+SNIPEMATERIAL_COMPUTE=cpu taskset -c 0-7 python docs/optimization/workflow_replay.py candidate edits
+SNIPEMATERIAL_COMPUTE=cpu taskset -c 0-7 python docs/optimization/workflow_replay.py candidate export
 taskset -c 8-15 python docs/optimization/workflow_replay.py candidate bricks
 taskset -c 8-15 python docs/optimization/brick_resize.py candidate "$new_directory" --reference "$cpu_reference"
 ```
@@ -71,6 +71,6 @@ The complete `cargo test --release --locked --workspace` run passed, including t
 ## Upstream handoff
 
 - In **craft-image-codecs**, add a writer-based encode path alongside the byte-vector API. Use the existing ZIP entry writer or a staged file as the sink. Compare codec peak memory for a single large PNG and an EXR, preserve metadata and decoded samples, and exercise a writer that fails partway. The measured 16-map result establishes the application-side baseline. [Encoding boundary](../../crates/engine/src/material_bake.rs)
-- **craft-atomic** could expose a staged handle with explicit publish, replace and create-new modes, and cleanup on drop. MaterialCraft needs to defer publication until a series of maps has encoded, including the MaterialX document that references them. A capability-based destination should keep every operation relative to its granted directory. [Staged files](../../crates/formats/src/file.rs) · [Scoped export staging](../../crates/automation/src/workspace.rs)
-- If another app needs parsed-package caching, **craft-sbs** could expose the file lookups made during parsing, including failed lookups. Consumers can decide when to recheck them and how much data to retain. MaterialCraft currently records these requests around the resource reader. [Source validation](../../crates/engine/src/node_library/library_source.rs)
+- **craft-atomic** could expose a staged handle with explicit publish, replace and create-new modes, and cleanup on drop. SnipeMaterial needs to defer publication until a series of maps has encoded, including the MaterialX document that references them. A capability-based destination should keep every operation relative to its granted directory. [Staged files](../../crates/formats/src/file.rs) · [Scoped export staging](../../crates/automation/src/workspace.rs)
+- If another app needs parsed-package caching, **craft-sbs** could expose the file lookups made during parsing, including failed lookups. Consumers can decide when to recheck them and how much data to retain. SnipeMaterial currently records these requests around the resource reader. [Source validation](../../crates/engine/src/node_library/library_source.rs)
 - For **shared texture and rendering code**, profile individual browser kernels on hardware WebGL or WebGPU before defining a shared way to yield within a filter. The node-level replay covers the space between kernels. Row or tile checkpoints in the longest measured kernel would address a different source of input latency. [Browser scheduling](../../crates/eval/src/graph_execution.rs) · [Earlier GPU measurements](brick-resize.md)

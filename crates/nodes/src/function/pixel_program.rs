@@ -31,7 +31,7 @@ impl PixelProgram {
     }
 
     pub fn bind(&self, program: &Program, frame: &EvaluationContext<'_>) -> Option<PixelShader> {
-        let mut values: Vec<Option<materialcraft_core::Value>> = vec![None; program.instructions.len()];
+        let mut values: Vec<Option<snipematerial_core::Value>> = vec![None; program.instructions.len()];
         for &index in &self.folded {
             let instruction = program.instructions.get(index)?;
             let inputs = instruction.inputs.iter().map(|&i| values.get(i)?.clone()).collect::<Option<Vec<_>>>()?;

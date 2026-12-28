@@ -1,4 +1,4 @@
-use materialcraft_core::{ComponentUsage, GraphPortMetadata, Node, UsageBinding, Value};
+use snipematerial_core::{ComponentUsage, GraphPortMetadata, Node, UsageBinding, Value};
 use roxmltree::Node as XmlNode;
 use std::fmt::Write as _;
 
@@ -18,7 +18,7 @@ pub(super) fn read(element: XmlNode, dependencies: &std::collections::HashMap<St
         .into_iter()
         .flat_map(|meta| meta.children())
         .filter_map(|entry| {
-            use materialcraft_core::{MetadataEntry, MetadataKind};
+            use snipematerial_core::{MetadataEntry, MetadataKind};
             let kind = match entry.tag_name().name() {
                 "treestr" => MetadataKind::String,
                 "treeurl" => MetadataKind::Url,
@@ -56,10 +56,10 @@ pub(super) fn write(out: &mut String, node: &Node, writer: &mut super::sbs_write
         out.push_str("<metadata>");
         for entry in &metadata.entries {
             let tag = match entry.kind {
-                materialcraft_core::MetadataKind::String => "treestr",
-                materialcraft_core::MetadataKind::Url => "treeurl",
+                snipematerial_core::MetadataKind::String => "treestr",
+                snipematerial_core::MetadataKind::Url => "treeurl",
             };
-            let value = if entry.kind == materialcraft_core::MetadataKind::Url && !entry.value.is_empty() && !entry.value.contains("://") {
+            let value = if entry.kind == snipematerial_core::MetadataKind::Url && !entry.value.is_empty() && !entry.value.contains("://") {
                 let uid = entry.dependency().map_or(super::constant::SELF_DEPENDENCY_UID, |path| writer.external_package_uid(path));
                 format!("pkg:///{}?dependency={uid}", entry.value)
             } else {

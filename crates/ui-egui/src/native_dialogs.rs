@@ -283,7 +283,7 @@ fn chosen_bytes(app: &mut SnipeMaterialApp, then: Then, name: &str, bytes: Vec<u
                 return not_applied(app);
             }
 
-            match materialcraft_engine::file_cmds::validate_resource_extension(name, vector_pick) {
+            match snipematerial_engine::file_cmds::validate_resource_extension(name, vector_pick) {
                 Ok(()) => crate::graph::import_bitmap_bytes(app, name, bytes),
                 Err(error) => app.toast(error.to_string(), true),
             }

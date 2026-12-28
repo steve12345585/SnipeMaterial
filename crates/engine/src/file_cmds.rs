@@ -72,7 +72,7 @@ fn new_graph(session: &mut Session, parameters: &J) -> Result<J> {
         TEMPLATES.iter().find(|entry| entry.0 == template_id).map_or("Graph", |entry| entry.1)
     };
 
-    let width = u64p(parameters, "size").unwrap_or(u64::from(materialcraft_core::DEFAULT_PARENT_SIZE));
+    let width = u64p(parameters, "size").unwrap_or(u64::from(snipematerial_core::DEFAULT_PARENT_SIZE));
     let height = u64p(parameters, "height").unwrap_or(width);
     let [width_log2, height_log2] = [width, height].map(Graph::parent_size_log2);
     let base = strp(parameters, "name").map(str::to_string).unwrap_or_else(|| label.replace(' ', "_"));
@@ -134,7 +134,7 @@ fn new_graph(session: &mut Session, parameters: &J) -> Result<J> {
 
 fn new_package(s: &mut Session, p: &J) -> Result<J> {
     let mut pkg = Package::new(strp(p, "name").unwrap_or("Untitled package"));
-    pkg.graphs.push(template("pbr", "New_graph", materialcraft_core::DEFAULT_PARENT_SIZE.ilog2())?);
+    pkg.graphs.push(template("pbr", "New_graph", snipematerial_core::DEFAULT_PARENT_SIZE.ilog2())?);
     s.open_package(pkg, None)?;
     Ok(json!({"name": s.pkg.name}))
 }
@@ -268,17 +268,17 @@ pub(crate) fn read_package_bytes(bytes: &[u8], name: &str, linked: &dyn Fn(&str)
     Ok(read)
 }
 
-pub(crate) fn isolate_recovered_archive(read: &mut materialcraft_formats::sbs::SbsRead, bytes: &[u8], owner: &str) -> Option<String> {
+pub(crate) fn isolate_recovered_archive(read: &mut snipematerial_formats::sbs::SbsRead, bytes: &[u8], owner: &str) -> Option<String> {
     use sha2::{Digest, Sha256};
 
-    if read.warnings.is_empty() || !materialcraft_formats::project::is_archive(bytes) {
+    if read.warnings.is_empty() || !snipematerial_formats::project::is_archive(bytes) {
         return None;
     }
 
     // A recovered root has no saved path, so its private members must not replace the saved namespace
     // Identical recovery inputs reuse the same namespace when reopened
     let identity = format!("recovery://{:x}/{owner}", Sha256::digest(bytes));
-    materialcraft_formats::project::rebase_archive_members(&mut read.pkg, owner, &identity);
+    snipematerial_formats::project::rebase_archive_members(&mut read.pkg, owner, &identity);
     Some(identity)
 }
 
@@ -508,18 +508,18 @@ pub(crate) fn save_to_path(s: &mut Session, path: &str) -> Result<J> {
     Ok(reply)
 }
 
-/// Compatibility notice for SBS sharing; a MaterialCraft project retains the built-in font.
+/// Compatibility notice for SBS sharing; a SnipeMaterial project retains the built-in font.
 pub fn save_warning(package: &Package, path: &str) -> Option<&'static str> {
     if is_mcraft(path) {
         return None;
     }
 
-    let uses_builtin_font = |package: &Package| package.graphs.iter().flat_map(|graph| &graph.nodes).any(materialcraft_nodes::atomic::uses_builtin_font);
+    let uses_builtin_font = |package: &Package| package.graphs.iter().flat_map(|graph| &graph.nodes).any(snipematerial_nodes::atomic::uses_builtin_font);
     let uses_font = uses_builtin_font(package)
-        || materialcraft_formats::project::ProjectFiles::bundled_dependency_paths(package, false)
+        || snipematerial_formats::project::ProjectFiles::bundled_dependency_paths(package, false)
             .is_ok_and(|paths| paths.iter().filter_map(|path| package.dependencies.get(path)).any(|source| uses_builtin_font(source)));
 
-    uses_font.then_some("The built-in stroke font renders only in MaterialCraft. Assign a package font to share this Text node with other applications.")
+    uses_font.then_some("The built-in stroke font renders only in SnipeMaterial. Assign a package font to share this Text node with other applications.")
 }
 
 /// Report the result of a successful package save, including compatibility notices.
@@ -605,7 +605,7 @@ fn export(s: &mut Session, p: &J) -> Result<J> {
             ));
         }
         let selected = crate::material_bake::selected_materialx_document(p, &file.file);
-        let output = materialcraft_formats::StagedFile::write(&path, &file.bytes)?;
+        let output = snipematerial_formats::StagedFile::write(&path, &file.bytes)?;
         if selected {
             output.check_new()?;
         }

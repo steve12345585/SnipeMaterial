@@ -20,7 +20,7 @@ pub struct PatternEditor {
     pub(super) menu_at: Pos2,
     pub(super) menu_wire: Option<WireRef>,
     /// While the wire-drop menu is open, selecting a node connects it to this port.
-    pub(super) menu_port: Option<materialcraft_engine::PatternPort>,
+    pub(super) menu_port: Option<snipematerial_engine::PatternPort>,
     /// The live view of the canvas.
     pub(crate) view: CanvasView,
     /// The view commands for the canvas's next pass; starts with a fit.

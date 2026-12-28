@@ -8,8 +8,8 @@ use crate::compute::NativeFilters;
 use test_log::logs;
 
 use craft_texture::{Image, Kind};
-use materialcraft_core::{FunctionGraph, OutputFormat, PatternGraph, PatternNodeKind, Value, ValueType};
-use materialcraft_nodes::{
+use snipematerial_core::{FunctionGraph, OutputFormat, PatternGraph, PatternNodeKind, Value, ValueType};
+use snipematerial_nodes::{
     CookContext,
     atomic::{ComputedImage, MaterialImage},
     find, output_precision, resolve_params,
@@ -139,7 +139,7 @@ fn conditional_stamps_share_division_code_without_sharing_operands_or_draws() {
 #[test]
 #[cfg_attr(not(feature = "compute-adapter-tests"), ignore = "requires an admitted compute adapter")]
 fn repeated_quadrant_calls_bind_their_own_arguments_and_literal_rows() {
-    use materialcraft_core::{GraphInstance, GraphPort};
+    use snipematerial_core::{GraphInstance, GraphPort};
 
     let mut stamps = PatternGraph::with_root(PatternNodeKind::Quadrant);
     for parent in 0..3 {
@@ -196,7 +196,7 @@ fn assert_gray_stamps(executor: &NativeFilters, stamps: PatternGraph, label: &st
         CookContext { w: 256, h: 256, seed: 17, format, tile: true, inputs: &[], input_formats: &[], params: &params, vars: &variables, resource: &|_| None };
     let reference = output_precision::apply((definition.cook)(&context).unwrap().remove(0), format);
 
-    let (actual, _, _) = materialcraft_nodes::pattern::cook_with_material_inputs(&context, &[], false, format, &[], Some(executor), None).unwrap();
+    let (actual, _, _) = snipematerial_nodes::pattern::cook_with_material_inputs(&context, &[], false, format, &[], Some(executor), None).unwrap();
     let ComputedImage::Device(plane) = actual else { panic!("expected device stamps") };
     let image = plane.download().unwrap();
 
@@ -216,7 +216,7 @@ fn gpu_traversal_branches_and_reads_resident_image_properties() {
     let variables = BTreeMap::new();
     let context =
         CookContext { w: 64, h: 32, seed: 1, format, tile: true, inputs: &[], input_formats: &[], params: &source, vars: &variables, resource: &|_| None };
-    let (rendered, _, _) = materialcraft_nodes::pattern::cook_with_executor(&context, &[], false, format, None, Some(&executor), None).unwrap();
+    let (rendered, _, _) = snipematerial_nodes::pattern::cook_with_executor(&context, &[], false, format, None, Some(&executor), None).unwrap();
     let ComputedImage::Device(plane) = rendered else { panic!("source must be resident") };
     let kind = if context.b("color_mode") { Kind::Color } else { Kind::Gray };
     let expected_source = plane.download().unwrap();
@@ -252,7 +252,7 @@ fn gpu_traversal_branches_and_reads_resident_image_properties() {
     let device = CookContext { inputs: &[None, None], ..host };
     let expected = output_precision::apply((definition.cook)(&host).unwrap().remove(0), format);
     let (actual, _, stats) =
-        materialcraft_nodes::pattern::cook_with_material_inputs(&device, &[], false, format, &[None, Some(&resident)], Some(&executor), None).unwrap();
+        snipematerial_nodes::pattern::cook_with_material_inputs(&device, &[], false, format, &[None, Some(&resident)], Some(&executor), None).unwrap();
 
     let stats = stats.expect("cook must publish a GPU result");
     assert!(stats.readback_bytes > 0 && stats.readback_bytes < resident.plane.bytes(), "read only compact traversal records");
@@ -303,7 +303,7 @@ fn color_and_image_fx_maps_match_the_cpu_and_keep_connected_inputs_resident() {
                             };
                             let reference = output_precision::apply((definition.cook)(&context).unwrap().remove(0), format);
                             let (actual, _, stats) =
-                                materialcraft_nodes::pattern::cook_with_executor(&context, &[], false, format, None, Some(&executor), None).unwrap();
+                                snipematerial_nodes::pattern::cook_with_executor(&context, &[], false, format, None, Some(&executor), None).unwrap();
                             let stats = stats.expect("FX-Map must use the GPU");
                             if kind == Kind::Gray && format == OutputFormat::U8 && pattern == 2 && blend == 0 {
                                 eprintln!("FX-Map adapter: {}", stats.adapter);
@@ -325,7 +325,7 @@ fn color_and_image_fx_maps_match_the_cpu_and_keep_connected_inputs_resident() {
                                 let host_context = CookContext { inputs: &[Some(host.clone()), Some(host)], params: &params, ..context };
                                 let expected = output_precision::apply((definition.cook)(&host_context).unwrap().remove(0), format);
                                 let device_context = CookContext { inputs: &[None, None], params: &params, ..context };
-                                let (result, _, stats) = materialcraft_nodes::pattern::cook_with_material_inputs(
+                                let (result, _, stats) = snipematerial_nodes::pattern::cook_with_material_inputs(
                                     &device_context,
                                     &[],
                                     false,
@@ -380,7 +380,7 @@ fn empty_and_rectangular_fx_maps_render_on_the_gpu() {
             };
             let reference = output_precision::apply((definition.cook)(&context).unwrap().remove(0), context.format);
             let (actual, _, stats) =
-                materialcraft_nodes::pattern::cook_with_executor(&context, &[], false, context.format, None, Some(&executor), None).unwrap();
+                snipematerial_nodes::pattern::cook_with_executor(&context, &[], false, context.format, None, Some(&executor), None).unwrap();
             assert!(stats.is_some());
             compare(&actual.into_host().unwrap(), &reference, context.format, "rectangular FX-Map");
         }
@@ -419,13 +419,13 @@ fn streamed_fx_map_draws_preserve_unsaturated_accumulation_on_device() {
         let context =
             CookContext { w: 4, h: 4, seed: 1, format, tile: false, inputs: &[], input_formats: &[], params: &params, vars: &vars, resource: &|_| None };
         let reference = output_precision::apply((definition.cook)(&context).unwrap().remove(0), format);
-        let (actual, _, stats) = materialcraft_nodes::pattern::cook_with_executor(&context, &[], false, format, None, Some(&executor), None).unwrap();
+        let (actual, _, stats) = snipematerial_nodes::pattern::cook_with_executor(&context, &[], false, format, None, Some(&executor), None).unwrap();
         let stats = stats.unwrap();
         assert!(stats.dispatches > 1, "the fixture must cross a device batch boundary");
         assert_eq!(stats.readback_bytes, 0);
         let actual = actual.into_host().unwrap();
         compare(&actual, &reference, format, "streamed draws");
-        let (device, _, traversal) = materialcraft_nodes::pattern::cook_with_material_inputs(&context, &[], false, format, &[], Some(&executor), None).unwrap();
+        let (device, _, traversal) = snipematerial_nodes::pattern::cook_with_material_inputs(&context, &[], false, format, &[], Some(&executor), None).unwrap();
 
         // Crossing a traversal dispatch boundary must preserve all raster chunks
         assert!(traversal.unwrap().dispatches >= stats.dispatches + 2);
@@ -496,7 +496,7 @@ fn fx_map_image_coordinates_and_split_mips_match_cpu() {
             resource: &|_| None,
         };
         let reference = output_precision::apply((definition.cook)(&context).unwrap().remove(0), format);
-        let (actual, _, stats) = materialcraft_nodes::pattern::cook_with_executor(&context, &[], false, format, None, Some(&executor), None).unwrap();
+        let (actual, _, stats) = snipematerial_nodes::pattern::cook_with_executor(&context, &[], false, format, None, Some(&executor), None).unwrap();
 
         assert!(stats.is_some(), "{label} must use the GPU");
         if !split && filtering == 0 {
@@ -547,7 +547,7 @@ fn fx_map_image_stamps_fit_four_storage_bindings() {
         resource: &|_| None,
     };
     let reference = output_precision::apply((definition.cook)(&context).unwrap().remove(0), context.format);
-    let (actual, _, stats) = materialcraft_nodes::pattern::cook_with_executor(&context, &[], false, context.format, None, Some(&executor), None).unwrap();
+    let (actual, _, stats) = snipematerial_nodes::pattern::cook_with_executor(&context, &[], false, context.format, None, Some(&executor), None).unwrap();
     assert_eq!(stats.unwrap().readback_bytes, 0);
     compare(&actual.into_host().unwrap(), &reference, context.format, "four storage bindings");
 }
@@ -597,10 +597,10 @@ fn deep_fx_map_keeps_scopes_and_draw_order_across_device_dispatches() {
 
 fn check_program(
     executor: &NativeFilters,
-    definition: &materialcraft_nodes::NodeDefinition,
+    definition: &snipematerial_nodes::NodeDefinition,
     pattern: PatternGraph,
     size: u32,
-) -> materialcraft_nodes::atomic::BlurExecution {
+) -> snipematerial_nodes::atomic::BlurExecution {
     let params = resolve_params(
         definition,
         &BTreeMap::from([
@@ -623,7 +623,7 @@ fn check_program(
         resource: &|_| None,
     };
     let expected = (definition.cook)(&context).unwrap().remove(0);
-    let (actual, _, stats) = materialcraft_nodes::pattern::cook_with_material_inputs(&context, &[], false, context.format, &[], Some(executor), None).unwrap();
+    let (actual, _, stats) = snipematerial_nodes::pattern::cook_with_material_inputs(&context, &[], false, context.format, &[], Some(executor), None).unwrap();
     let stats = stats.unwrap();
     assert!(stats.readback_bytes > 0 && stats.dispatches >= 2);
     assert!(matches!(actual, ComputedImage::Device(_)));
@@ -714,7 +714,7 @@ fn fixed_empty_switch_skips_nested_repetitions_and_unreachable_properties() {
     let context = CookContext { w: 4, h: 4, seed: 1, format, tile: false, inputs: &[], input_formats: &[], params: &params, vars: &vars, resource: &|_| None };
 
     let expected = (definition.cook)(&context).unwrap().remove(0);
-    let (actual, _, stats) = materialcraft_nodes::pattern::cook_with_material_inputs(&context, &[], false, format, &[], Some(&executor), None).unwrap();
+    let (actual, _, stats) = snipematerial_nodes::pattern::cook_with_material_inputs(&context, &[], false, format, &[], Some(&executor), None).unwrap();
 
     assert!(stats.is_some());
     compare(&actual.into_host().unwrap(), &expected, format, "empty switch");
@@ -748,7 +748,7 @@ fn fx_map_float_background_filter_handles_cancellation_and_infinity() {
         };
 
         let expected = (definition.cook)(&context).unwrap().remove(0);
-        let (actual, _, stats) = materialcraft_nodes::pattern::cook_with_executor(&context, &[], false, format, None, Some(&executor), None).unwrap();
+        let (actual, _, stats) = snipematerial_nodes::pattern::cook_with_executor(&context, &[], false, format, None, Some(&executor), None).unwrap();
 
         assert!(stats.is_some());
         assert_eq!(actual.into_host().unwrap().data(), expected.data());
@@ -788,7 +788,7 @@ fn fx_map_rejects_an_overflow_before_output_quantization() {
     };
 
     assert!((definition.cook)(&context).is_err());
-    let result = materialcraft_nodes::pattern::cook_with_executor(&context, &[], false, format, None, Some(&executor), None);
+    let result = snipematerial_nodes::pattern::cook_with_executor(&context, &[], false, format, None, Some(&executor), None);
     assert!(result.is_err());
 }
 
@@ -810,7 +810,7 @@ fn fx_map_preserves_undefined_background_channels() {
         CookContext { w: 4, h: 4, seed: 1, format, tile: false, inputs: &inputs, input_formats: &[format], params: &params, vars: &vars, resource: &|_| None };
 
     let expected = (definition.cook)(&context).unwrap().remove(0);
-    let (actual, _, stats) = materialcraft_nodes::pattern::cook_with_material_inputs(&context, &[], false, format, &[], Some(&executor), None).unwrap();
+    let (actual, _, stats) = snipematerial_nodes::pattern::cook_with_material_inputs(&context, &[], false, format, &[], Some(&executor), None).unwrap();
     let actual = actual.into_host().unwrap();
 
     assert!(stats.unwrap().readback_bytes > 0);
@@ -844,7 +844,7 @@ fn fx_map_validates_grayscale_tint_only_for_a_selected_image() {
         let format = OutputFormat::F32;
         let context =
             CookContext { w: 4, h: 4, seed: 1, format, tile: false, inputs: &[], input_formats: &[], params: &params, vars: &vars, resource: &|_| None };
-        let cook = |context: &CookContext| materialcraft_nodes::pattern::cook_with_material_inputs(context, &[], false, format, &[], Some(&executor), None);
+        let cook = |context: &CookContext| snipematerial_nodes::pattern::cook_with_material_inputs(context, &[], false, format, &[], Some(&executor), None);
 
         let expected = (definition.cook)(&context).unwrap().remove(0);
         let (actual, _, stats) = cook(&context).unwrap();
@@ -882,7 +882,7 @@ fn fx_map_bounded_bells_stay_asynchronous_across_float_batches() {
     let mut previous = None;
     for _ in 0..2 {
         let (actual, _, stats) =
-            materialcraft_nodes::pattern::cook_with_executor(&context, &[], false, format, previous.as_ref(), Some(&executor), None).unwrap();
+            snipematerial_nodes::pattern::cook_with_executor(&context, &[], false, format, previous.as_ref(), Some(&executor), None).unwrap();
         let ComputedImage::Device(plane) = actual else { panic!("expected resident result") };
         assert_eq!(stats.unwrap().readback_bytes, 0);
         previous = Some(MaterialImage::new([4, 4], Kind::Color, format, plane, || None));
@@ -920,7 +920,7 @@ fn gray_bitmap_tints_preserve_rounded_coverage_at_every_stored_level() {
         resource: &|_| None,
     };
     let expected = output_precision::apply((definition.cook)(&context).unwrap().remove(0), format);
-    let (output, _, _) = materialcraft_nodes::pattern::cook_with_executor(&context, &[], false, format, None, Some(&gpu), None).unwrap();
+    let (output, _, _) = snipematerial_nodes::pattern::cook_with_executor(&context, &[], false, format, None, Some(&gpu), None).unwrap();
     let ComputedImage::Device(plane) = output else { panic!("expected device stamps") };
     let image = plane.download().unwrap();
 

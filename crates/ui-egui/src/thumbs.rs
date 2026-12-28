@@ -31,9 +31,9 @@ mod node_thumbnail;
 pub use node_thumbnail::color_image;
 
 /// The largest texture uploaded for a node card, shared across graph zoom and display scale.
-use materialcraft_engine::eval::NODE_FACE_SIDE;
-const NODE_THUMB_STORE: &str = "materialcraft-node-thumbs";
-const TEMPLATE_STORE: &str = "materialcraft-template-thumbs";
+use snipematerial_engine::eval::NODE_FACE_SIDE;
+const NODE_THUMB_STORE: &str = "snipematerial-node-thumbs";
+const TEMPLATE_STORE: &str = "snipematerial-template-thumbs";
 
 #[cfg(not(target_arch = "wasm32"))]
 #[path = "preview_cache_settings.rs"]
@@ -148,7 +148,7 @@ fn library_render(library: &Arc<NodeLibrary>, key: &LibraryThumb, side: u32, can
     match key {
         LibraryThumb::Node(id) => render_native(id, side),
         LibraryThumb::Environment(file) => {
-            let mut photo = materialcraft_render::ibl::panorama(file)?;
+            let mut photo = snipematerial_render::ibl::panorama(file)?;
             let height = (side / 2).max(1);
             while photo.width / 2 >= side.max(1) {
                 if cancel.is_cancelled() {
@@ -169,11 +169,11 @@ fn library_render(library: &Arc<NodeLibrary>, key: &LibraryThumb, side: u32, can
                 }
 
                 for x in 0..side {
-                    let direction = materialcraft_render::ibl::dir_of((x as f32 + 0.5) / side as f32, (y as f32 + 0.5) / height as f32);
+                    let direction = snipematerial_render::ibl::dir_of((x as f32 + 0.5) / side as f32, (y as f32 + 0.5) / height as f32);
                     let rgb = photo
                         .sample(direction)
                         .to_array()
-                        .map(|v| (materialcraft_engine::image::linear_to_srgb(v / (1.0 + v.max(0.0))).clamp(0.0, 1.0) * 255.0).round() as u8);
+                        .map(|v| (snipematerial_engine::image::linear_to_srgb(v / (1.0 + v.max(0.0))).clamp(0.0, 1.0) * 255.0).round() as u8);
                     pixels.extend_from_slice(&[rgb[0], rgb[1], rgb[2], 255]);
                 }
             }
@@ -230,14 +230,14 @@ impl Thumbs {
     pub fn library_thumbs(&self, ctx: &egui::Context) -> Thumbnails<LibraryThumb> {
         const MAX_LIBRARY_SIDE_PX: u32 = 80;
 
-        self.library_store(ctx, "materialcraft-library-thumbs", MAX_LIBRARY_SIDE_PX)
+        self.library_store(ctx, "snipematerial-library-thumbs", MAX_LIBRARY_SIDE_PX)
     }
 
     /// Properties can show the same HDR as a Library tile at a different size in the same frame.
     pub(crate) fn environment_previews(&self, ctx: &egui::Context) -> Thumbnails<LibraryThumb> {
         const PANORAMA_WIDTH_PX: u32 = 1024;
 
-        self.library_store(ctx, "materialcraft-environment-previews", PANORAMA_WIDTH_PX)
+        self.library_store(ctx, "snipematerial-environment-previews", PANORAMA_WIDTH_PX)
     }
 
     fn library_store(&self, ctx: &egui::Context, name: &'static str, max_side: u32) -> Thumbnails<LibraryThumb> {
@@ -419,8 +419,8 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     fn environment_jobs_release_the_library_on_drop_cancellation_and_completion() {
         let request = ThumbRequest::for_cell(80.0, 1.0);
-        for &(id, _) in materialcraft_engine::geom::view::ENVIRONMENTS {
-            let file = materialcraft_engine::geom::view::environment_asset(id).unwrap().1;
+        for &(id, _) in snipematerial_engine::geom::view::ENVIRONMENTS {
+            let file = snipematerial_engine::geom::view::environment_asset(id).unwrap().1;
             let key = LibraryThumb::Environment(file.into());
             let source = LibrarySource { library: Arc::new(NodeLibrary::default()), render_count: None, persistence: None };
             let weak = Arc::downgrade(&source.library);

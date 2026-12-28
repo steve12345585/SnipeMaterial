@@ -2,7 +2,7 @@
 
 use super::{Dock, Panel, Workspace, permissions, validate};
 pub(crate) use super::{panel_title_action::PanelTitleAction, panel_title_target::PanelTitleTarget};
-use crate::{MaterialCraftApp, graph::view_tabs};
+use crate::{SnipeMaterialApp, graph::view_tabs};
 use craft_behavior::dock::{Action as LayoutAction, DockPlacement, DockSide, Target as Destination};
 use serde_json::{Value, json};
 use std::sync::Arc;
@@ -21,7 +21,7 @@ pub(crate) fn glyph(target: PanelTitleTarget) -> &'static str {
     }
 }
 
-pub(crate) fn is_pinned(app: &MaterialCraftApp, target: PanelTitleTarget) -> bool {
+pub(crate) fn is_pinned(app: &SnipeMaterialApp, target: PanelTitleTarget) -> bool {
     match target {
         PanelTitleTarget::Graph(id) => app.view_tabs.pinned(id),
         PanelTitleTarget::Properties | PanelTitleTarget::Panel(Panel::Properties) => crate::properties::is_pinned(app),
@@ -31,7 +31,7 @@ pub(crate) fn is_pinned(app: &MaterialCraftApp, target: PanelTitleTarget) -> boo
     }
 }
 
-pub(crate) fn is_floating(app: &MaterialCraftApp, target: PanelTitleTarget) -> bool {
+pub(crate) fn is_floating(app: &SnipeMaterialApp, target: PanelTitleTarget) -> bool {
     if let PanelTitleTarget::Graph(id) = target {
         return view_tabs::is_floating(app, id);
     }
@@ -39,7 +39,7 @@ pub(crate) fn is_floating(app: &MaterialCraftApp, target: PanelTitleTarget) -> b
     app.ui.dock.workspace.layout().floating.iter().any(|window| window.column.panels().any(|panel| *panel == target.panel()))
 }
 
-pub(crate) fn is_maximized(app: &MaterialCraftApp, target: PanelTitleTarget) -> bool {
+pub(crate) fn is_maximized(app: &SnipeMaterialApp, target: PanelTitleTarget) -> bool {
     if let PanelTitleTarget::Graph(id) = target {
         if is_floating(app, target) {
             return view_tabs::maximized(app, id);
@@ -53,7 +53,7 @@ pub(crate) fn is_maximized(app: &MaterialCraftApp, target: PanelTitleTarget) -> 
     app.ui.dock.maximized.as_ref().is_some_and(|(shown, _)| *shown == target.panel())
 }
 
-fn is_open(app: &MaterialCraftApp, target: PanelTitleTarget) -> bool {
+fn is_open(app: &SnipeMaterialApp, target: PanelTitleTarget) -> bool {
     if let PanelTitleTarget::Graph(id) = target {
         return app.view_tabs.contains(id) && (view_tabs::is_floating(app, id) || app.ui.dock.is_open(Panel::Graph));
     }
@@ -114,7 +114,7 @@ impl Dock {
     }
 }
 
-pub(crate) fn invoke(app: &mut MaterialCraftApp, target: PanelTitleTarget, action: PanelTitleAction) -> bool {
+pub(crate) fn invoke(app: &mut SnipeMaterialApp, target: PanelTitleTarget, action: PanelTitleAction) -> bool {
     if !is_open(app, target) {
         return false;
     }
@@ -191,7 +191,7 @@ pub(crate) fn invoke(app: &mut MaterialCraftApp, target: PanelTitleTarget, actio
 }
 
 /// The window API uses stable view IDs so an action can address an inactive graph tab.
-pub(crate) fn request(app: &mut MaterialCraftApp, params: &Value) -> Result<Value, String> {
+pub(crate) fn request(app: &mut SnipeMaterialApp, params: &Value) -> Result<Value, String> {
     let target = match params["panel"].as_str() {
         Some("graph") => {
             let id = match params.get("tab") {
@@ -232,7 +232,7 @@ mod tests {
 
     #[test]
     fn pinned_graph_opens_survive_independent_floating_and_title_close() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         app.run("graph.duplicate", json!({"graph":0})).unwrap();
         app.run("graph.open", json!({"graph":0})).unwrap();
         let first = app.view_tabs.active_id();

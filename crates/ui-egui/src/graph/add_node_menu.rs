@@ -5,7 +5,7 @@ use craft_ui::{
     runtime::env::Env,
     style::StyleCx,
 };
-use materialcraft_engine::core::PatternNodeKind;
+use snipematerial_engine::core::PatternNodeKind;
 
 /// Builds command rows for the supplied node entries in catalog order.
 pub(crate) fn rows(

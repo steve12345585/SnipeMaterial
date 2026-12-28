@@ -3,7 +3,7 @@ mod pattern_bindings;
 #[path = "pattern_schedule.rs"]
 mod pattern_schedule;
 use super::{EvaluationContext, ProgramCode, function_call::PatternTarget, operation, value_type, vector::PatternComponent};
-use materialcraft_core::{Value, ValueType};
+use snipematerial_core::{Value, ValueType};
 use pattern_bindings::PatternBindings;
 use pattern_schedule::PatternSchedule;
 use std::{

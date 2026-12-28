@@ -654,7 +654,7 @@ fn reloading_a_caller_replaces_the_graphs_inside_a_linked_archive() {
     let member = files.files.keys().find(|name| **name != files.entry).unwrap().clone();
     let (mut wrong, _) = source();
     wrong.graphs[0].name = "Other".into();
-    files.files.insert(member, materialcraft_engine::core::ResourceBytes::new(formats::sbs::write_sbs(&wrong).unwrap()));
+    files.files.insert(member, snipematerial_engine::core::ResourceBytes::new(formats::sbs::write_sbs(&wrong).unwrap()));
     std::fs::write(&archive, files.zip().unwrap()).unwrap();
 
     let mut outer = Package::new("Caller");
@@ -795,7 +795,7 @@ fn older_link_loads_quietly_and_is_upgraded_only_when_saved_separately() {
     let linked_key = linked.canonicalize().unwrap().to_string_lossy().into_owned();
     assert_eq!(loaded.pkg.dependencies[&linked_key].format_version.as_deref(), Some("0.1.3"));
 
-    let inspection = materialcraft_engine::inspect::session(&loaded, None);
+    let inspection = snipematerial_engine::inspect::session(&loaded, None);
     assert!(!inspection["package"]["warnings"].to_string().contains("0.1.3"));
     assert!(!inspection["log"].to_string().contains("0.1.3"));
 
@@ -1123,7 +1123,7 @@ fn archive_discard_reloads_a_replaced_member_with_the_same_name() {
     let (mut replacement, value) = source();
     let color = [0.8, 0.1, 0.3, 1.0];
     replacement.graphs[0].node_mut(value).unwrap().params.insert("color".into(), Value::Color(color));
-    files.files.insert(member, materialcraft_engine::core::ResourceBytes::new(formats::sbs::write_sbs(&replacement).unwrap()));
+    files.files.insert(member, snipematerial_engine::core::ResourceBytes::new(formats::sbs::write_sbs(&replacement).unwrap()));
     std::fs::write(&archive, files.zip().unwrap()).unwrap();
 
     session.activate_document(caller).unwrap();
@@ -1243,13 +1243,13 @@ fn recovered_archive_members_do_not_replace_working_cached_members() {
     let (mut replacement, value) = source();
     let recovered_color = [0.8, 0.1, 0.3, 1.0];
     replacement.graphs[0].node_mut(value).unwrap().params.insert("color".into(), Value::Color(recovered_color));
-    files.files.insert(member, materialcraft_engine::core::ResourceBytes::new(formats::sbs::write_sbs(&replacement).unwrap()));
+    files.files.insert(member, snipematerial_engine::core::ResourceBytes::new(formats::sbs::write_sbs(&replacement).unwrap()));
     let mut root = formats::sbs::read_sbs(files.xml().unwrap(), &files.entry, &|_| None).unwrap().pkg;
     let mut broken = root.graphs[0].clone();
     broken.name = "Broken".into();
     broken.instances_mut().next().unwrap().package = "absent.sbs".into();
     root.graphs.push(broken);
-    files.files.insert(files.entry.clone(), materialcraft_engine::core::ResourceBytes::new(formats::sbs::write_sbs(&root).unwrap()));
+    files.files.insert(files.entry.clone(), snipematerial_engine::core::ResourceBytes::new(formats::sbs::write_sbs(&root).unwrap()));
     std::fs::write(&archive, files.zip().unwrap()).unwrap();
 
     let mut recovered_member = None;
@@ -1351,7 +1351,7 @@ fn native_sbs_save_keeps_committed_sidecar_links(command: &str) {
     let member = files.files.keys().find(|name| **name != files.entry).unwrap().clone();
     let (mut replacement, value) = source();
     replacement.graphs[0].node_mut(value).unwrap().params.insert("color".into(), Value::Color([0.8, 0.1, 0.3, 1.0]));
-    files.files.insert(member, materialcraft_engine::core::ResourceBytes::new(formats::sbs::write_sbs(&replacement).unwrap()));
+    files.files.insert(member, snipematerial_engine::core::ResourceBytes::new(formats::sbs::write_sbs(&replacement).unwrap()));
     std::fs::write(&archive, files.zip().unwrap()).unwrap();
     file_cmds::open_file(&mut session, archive.to_str().unwrap()).unwrap();
 

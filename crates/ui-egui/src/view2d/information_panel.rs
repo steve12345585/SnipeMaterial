@@ -56,7 +56,7 @@ pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, shown: &Shown, weigh
 
 /// The readout of the displayed pixel `position` for the readout `slot`. While a device texel is on its way, the
 /// slot keeps showing its last pixel of the same image, which names its own position, so the panel does not flicker
-fn held_pixel(app: &mut MaterialCraftApp, ctx: &egui::Context, shown: &Shown, position: [u32; 2], slot: usize) -> Reading {
+fn held_pixel(app: &mut SnipeMaterialApp, ctx: &egui::Context, shown: &Shown, position: [u32; 2], slot: usize) -> Reading {
     let read = pixel(app, ctx, shown, position, slot);
     let held = &mut app.view2d.readouts[slot];
     match read {
@@ -74,7 +74,7 @@ fn held_pixel(app: &mut MaterialCraftApp, ctx: &egui::Context, shown: &Shown, po
 
 /// The readout of the displayed pixel `position` for the readout `slot`. A device image reads that one texel in the
 /// background, so `Pending` until it arrives; only a texel the device cannot read falls back to the host pixels
-fn pixel(app: &MaterialCraftApp, ctx: &egui::Context, shown: &Shown, position: [u32; 2], slot: usize) -> Reading {
+fn pixel(app: &SnipeMaterialApp, ctx: &egui::Context, shown: &Shown, position: [u32; 2], slot: usize) -> Reading {
     let image = match &shown.image {
         ShownImage::Host(image) => return Reading::Ready(PixelReadout::at(image, shown.size, position)),
         ShownImage::Device(image) => image,

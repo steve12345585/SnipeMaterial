@@ -1,4 +1,4 @@
-use materialcraft_nodes::atomic::LevelsCurve;
+use snipematerial_nodes::atomic::LevelsCurve;
 use std::collections::VecDeque;
 use wgpu::{Buffer, BufferUsages, Device};
 

@@ -1,8 +1,8 @@
 //! Independent views of shared documents. The active tab uses the live editor; inactive tabs hold view state.
 
 use super::{graph_view_before_edit::GraphViewBeforeEdit, graph_view_tab::GraphViewTab, saved_graph_view::SavedGraphView};
-use crate::{MaterialCraftApp, docking::Panel};
-use materialcraft_engine::GraphTarget;
+use crate::{SnipeMaterialApp, docking::Panel};
+use snipematerial_engine::GraphTarget;
 use serde_json::{Value, json};
 
 pub(crate) struct ViewTabs {
@@ -39,24 +39,24 @@ impl ViewTabs {
     }
 }
 
-pub(crate) fn has_view(app: &MaterialCraftApp, graph: usize) -> bool {
+pub(crate) fn has_view(app: &SnipeMaterialApp, graph: usize) -> bool {
     let target = GraphTarget { document: app.session.document_id, graph };
     app.view_tabs.tabs.iter().any(|tab| tab.graph(app) == target)
 }
 
-pub(crate) fn multiple(app: &MaterialCraftApp) -> bool {
+pub(crate) fn multiple(app: &SnipeMaterialApp) -> bool {
     app.view_tabs.tabs.len() > 1
 }
 
-pub(crate) fn is_floating(app: &MaterialCraftApp, id: usize) -> bool {
+pub(crate) fn is_floating(app: &SnipeMaterialApp, id: usize) -> bool {
     app.view_tabs.tabs.iter().any(|tab| tab.id == id && tab.floating)
 }
 
-pub(crate) fn floating_ids(app: &MaterialCraftApp) -> Vec<usize> {
+pub(crate) fn floating_ids(app: &SnipeMaterialApp) -> Vec<usize> {
     app.view_tabs.tabs.iter().filter(|tab| tab.floating).map(|tab| tab.id).collect()
 }
 
-pub(crate) fn docked_id(app: &MaterialCraftApp) -> Option<usize> {
+pub(crate) fn docked_id(app: &SnipeMaterialApp) -> Option<usize> {
     let tabs = &app.view_tabs;
     let current = &tabs.tabs[tabs.active];
     if !current.floating {
@@ -68,7 +68,7 @@ pub(crate) fn docked_id(app: &MaterialCraftApp) -> Option<usize> {
         .or_else(|| tabs.tabs.iter().find(|tab| !tab.floating).map(|tab| tab.id))
 }
 
-pub(crate) fn toggle_float(app: &mut MaterialCraftApp, id: usize) -> bool {
+pub(crate) fn toggle_float(app: &mut SnipeMaterialApp, id: usize) -> bool {
     let Some(tab) = app.view_tabs.tabs.iter_mut().find(|tab| tab.id == id) else { return false };
     tab.floating = !tab.floating;
     tab.maximized = false;
@@ -84,18 +84,18 @@ pub(crate) fn toggle_float(app: &mut MaterialCraftApp, id: usize) -> bool {
     true
 }
 
-pub(crate) fn maximized(app: &MaterialCraftApp, id: usize) -> bool {
+pub(crate) fn maximized(app: &SnipeMaterialApp, id: usize) -> bool {
     app.view_tabs.tabs.iter().any(|tab| tab.id == id && tab.maximized)
 }
 
-pub(crate) fn toggle_maximized(app: &mut MaterialCraftApp, id: usize) -> bool {
+pub(crate) fn toggle_maximized(app: &mut SnipeMaterialApp, id: usize) -> bool {
     let Some(tab) = app.view_tabs.tabs.iter_mut().find(|tab| tab.id == id) else { return false };
     tab.maximized = !tab.maximized;
     true
 }
 
 /// A hidden tab needs only its saved camera, navigation and selection.
-pub(crate) fn release_hidden_previews(app: &mut MaterialCraftApp) {
+pub(crate) fn release_hidden_previews(app: &mut SnipeMaterialApp) {
     if !multiple(app) {
         return;
     }
@@ -111,7 +111,7 @@ pub(crate) fn release_hidden_previews(app: &mut MaterialCraftApp) {
 /// Draw the active view against the editing session. An inactive, visible canvas reads a cached
 /// snapshot so repainting another window cannot finish a drag, select a node, or restart a cook.
 /// The host requests activation on input before dispatching that input to the live editor.
-pub(crate) fn show_in(app: &mut MaterialCraftApp, id: usize, focused: bool, draw: impl FnOnce(&mut MaterialCraftApp)) {
+pub(crate) fn show_in(app: &mut SnipeMaterialApp, id: usize, focused: bool, draw: impl FnOnce(&mut SnipeMaterialApp)) {
     if focused && !activate(app, id) {
         return;
     }
@@ -134,7 +134,7 @@ pub(crate) fn show_in(app: &mut MaterialCraftApp, id: usize, focused: bool, draw
             previous.graph = Default::default();
             previous
         } else {
-            Box::new(MaterialCraftApp::headless(snapshot, app.ui.clone()))
+            Box::new(SnipeMaterialApp::headless(snapshot, app.ui.clone()))
         };
 
         preview.view_tabs.tabs[0].id = id;
@@ -147,7 +147,7 @@ pub(crate) fn show_in(app: &mut MaterialCraftApp, id: usize, focused: bool, draw
     }
 }
 
-pub(crate) fn tabs(app: &MaterialCraftApp) -> Vec<(usize, String, bool)> {
+pub(crate) fn tabs(app: &SnipeMaterialApp) -> Vec<(usize, String, bool)> {
     app.view_tabs
         .tabs
         .iter()
@@ -158,7 +158,7 @@ pub(crate) fn tabs(app: &MaterialCraftApp) -> Vec<(usize, String, bool)> {
         .collect()
 }
 
-pub(crate) fn inspect(app: &MaterialCraftApp) -> Value {
+pub(crate) fn inspect(app: &SnipeMaterialApp) -> Value {
     let packages = app.session.open_packages();
     let views = app.view_tabs.tabs.iter().filter_map(|tab| {
         if !tab.floating && !app.ui.dock.is_open(Panel::Graph) {
@@ -185,7 +185,7 @@ pub(crate) fn inspect(app: &MaterialCraftApp) -> Value {
     Value::Array(views.collect())
 }
 
-pub(crate) fn duplicate_current(app: &mut MaterialCraftApp) -> bool {
+pub(crate) fn duplicate_current(app: &mut SnipeMaterialApp) -> bool {
     if app.session.graph().is_err() || !app.session.has_package() {
         return false;
     }
@@ -213,14 +213,14 @@ fn append(tabs: &mut ViewTabs, saved: SavedGraphView) -> bool {
 }
 
 /// An internal tab switch or breadcrumb jump navigates the current view even when it is pinned.
-pub(super) fn navigate(app: &mut MaterialCraftApp, command: &str, params: Value) -> Option<Value> {
+pub(super) fn navigate(app: &mut SnipeMaterialApp, command: &str, params: Value) -> Option<Value> {
     let previous = std::mem::replace(&mut app.view_tabs.navigating, true);
     let result = app.run(command, params);
     app.view_tabs.navigating = previous;
     result
 }
 
-pub(crate) fn activate(app: &mut MaterialCraftApp, id: usize) -> bool {
+pub(crate) fn activate(app: &mut SnipeMaterialApp, id: usize) -> bool {
     let Some(index) = app.view_tabs.tabs.iter().position(|tab| tab.id == id) else { return false };
     if index == app.view_tabs.active {
         return true;
@@ -248,7 +248,7 @@ pub(crate) fn activate(app: &mut MaterialCraftApp, id: usize) -> bool {
     true
 }
 
-pub(crate) fn close(app: &mut MaterialCraftApp, id: usize) -> bool {
+pub(crate) fn close(app: &mut SnipeMaterialApp, id: usize) -> bool {
     let Some(index) = app.view_tabs.tabs.iter().position(|tab| tab.id == id) else { return false };
     if app.view_tabs.tabs.len() == 1 {
         return false;
@@ -275,7 +275,7 @@ pub(crate) fn close(app: &mut MaterialCraftApp, id: usize) -> bool {
     true
 }
 
-pub(crate) fn reveal(app: &mut MaterialCraftApp) {
+pub(crate) fn reveal(app: &mut SnipeMaterialApp) {
     if app.ui.dock.graph_detached {
         let id = app.view_tabs.active_id();
         toggle_float(app, id);
@@ -284,7 +284,7 @@ pub(crate) fn reveal(app: &mut MaterialCraftApp) {
     }
 }
 
-pub(crate) fn enabled(app: &MaterialCraftApp, command: &str) -> Option<bool> {
+pub(crate) fn enabled(app: &SnipeMaterialApp, command: &str) -> Option<bool> {
     match command {
         "graph.tab.next" | "graph.tab.previous" | "graph.tab.close" => Some(app.view_tabs.tabs.len() > 1),
         "ui.graph.openTab" => Some(app.session.has_package() && app.session.graph().is_ok()),
@@ -292,7 +292,7 @@ pub(crate) fn enabled(app: &MaterialCraftApp, command: &str) -> Option<bool> {
     }
 }
 
-pub(crate) fn ui_command(app: &mut MaterialCraftApp, ctx: &egui::Context, command: &str, params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn ui_command(app: &mut SnipeMaterialApp, ctx: &egui::Context, command: &str, params: &Value) -> Option<Result<Value, String>> {
     let index = |key| params.get(key).and_then(Value::as_u64).and_then(|id| usize::try_from(id).ok());
     let success = match command {
         "ui.graph.openTab" => {
@@ -310,7 +310,7 @@ pub(crate) fn ui_command(app: &mut MaterialCraftApp, ctx: &egui::Context, comman
     Some(if success { Ok(json!({"tab":app.view_tabs.active_id()})) } else { Err("no such graph tab or breadcrumb".into()) })
 }
 
-pub(crate) fn run(app: &mut MaterialCraftApp, command: &str, parameters: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn run(app: &mut SnipeMaterialApp, command: &str, parameters: &Value) -> Option<Result<Value, String>> {
     let forward = match command {
         "graph.tab.next" => Some(true),
         "graph.tab.previous" => Some(false),
@@ -350,7 +350,7 @@ pub(crate) fn run(app: &mut MaterialCraftApp, command: &str, parameters: &Value)
 }
 
 /// Reconcile inactive documents on structural edits. Removing a parent also removes views that depended on that parent.
-pub(crate) fn reconcile(app: &mut MaterialCraftApp, command: &str) {
+pub(crate) fn reconcile(app: &mut SnipeMaterialApp, command: &str) {
     let tabs = &mut app.view_tabs;
     if tabs.tabs.len() < 2 {
         return;
@@ -372,7 +372,7 @@ pub(crate) fn reconcile(app: &mut MaterialCraftApp, command: &str) {
 }
 
 /// Capture the old view before the engine switches or removes its graph.
-pub(crate) fn before_edit(app: &MaterialCraftApp, command: &str) -> Option<GraphViewBeforeEdit> {
+pub(crate) fn before_edit(app: &SnipeMaterialApp, command: &str) -> Option<GraphViewBeforeEdit> {
     if !app.view_tabs.navigating
         && app.view_tabs.pinned(app.view_tabs.active_id())
         && matches!(command, "graph.open" | "graph.duplicate" | "package.activate" | "file.new" | "file.newPackage" | "file.open")
@@ -384,7 +384,7 @@ pub(crate) fn before_edit(app: &MaterialCraftApp, command: &str) -> Option<Graph
         .then(|| GraphViewBeforeEdit::Structural(SavedGraphView::capture(app)))
 }
 
-pub(crate) fn after_edit(app: &mut MaterialCraftApp, command: &str, before: Option<GraphViewBeforeEdit>) {
+pub(crate) fn after_edit(app: &mut SnipeMaterialApp, command: &str, before: Option<GraphViewBeforeEdit>) {
     if matches!(command, "graph.open" | "file.open" | "file.new" | "file.newPackage") && !app.ui.dock.is_open(Panel::Graph) {
         app.ui.dock.focus(Panel::Graph);
     }
@@ -428,7 +428,7 @@ pub(crate) fn after_edit(app: &mut MaterialCraftApp, command: &str, before: Opti
 #[cfg(test)]
 mod tests {
     use super::*;
-    use materialcraft_engine::{
+    use snipematerial_engine::{
         PreviewCook,
         core::OutputFormat,
         eval::NodeOutput,
@@ -442,11 +442,11 @@ mod tests {
     fn reloading_two_views_of_one_graph_does_not_select_the_replacement_node() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("replacement.mcraft");
-        let mut replacement = materialcraft_engine::new_session();
+        let mut replacement = snipematerial_engine::new_session();
         let other = replacement.graph_mut().unwrap().add_node("blur", [0.0; 2]);
-        materialcraft_engine::commands::execute_request(&mut replacement, "file.saveAs", &json!({"path": path})).unwrap();
+        snipematerial_engine::commands::execute_request(&mut replacement, "file.saveAs", &json!({"path": path})).unwrap();
 
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), Default::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), Default::default());
         let original = app.session.graph_mut().unwrap().add_node("uniform", [0.0; 2]);
         assert_eq!(original, other);
         app.session.path = Some(path.display().to_string());
@@ -463,9 +463,9 @@ mod tests {
 
     #[test]
     fn hidden_tabs_release_their_last_host_and_device_outputs() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), Default::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), Default::default());
         let ctx = egui::Context::default();
-        MaterialCraftApp::install_headless_runtime(&ctx, None).unwrap();
+        SnipeMaterialApp::install_headless_runtime(&ctx, None).unwrap();
         app.cooker.suspended = true;
         app.session.graph_mut().unwrap().size = [4; 2];
         let node = app.session.graph_mut().unwrap().add_node("uniform", [0.0; 2]);
@@ -504,7 +504,7 @@ mod tests {
 
     #[test]
     fn visible_inactive_canvas_picks_up_a_new_cook_without_an_edit() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), Default::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), Default::default());
         app.session.graph_mut().unwrap().size = [4; 2];
         let node = app.session.graph_mut().unwrap().add_node("uniform", [0.0; 2]);
         let first = app.view_tabs.active_id();

@@ -1,6 +1,6 @@
 use super::{ProjectFiles, bad, resolve};
 use crate::Result;
-use materialcraft_core::ResourceBytes;
+use snipematerial_core::ResourceBytes;
 use std::collections::{BTreeMap, BTreeSet};
 
 const MAX_ENTRIES: u64 = 100_000;
@@ -43,13 +43,13 @@ impl<'a> ProjectArchive<'a> {
             }
 
             if root_sbs && entry.replace(name.clone()).is_some() {
-                return Err(bad("A MaterialCraft archive must contain exactly one SBS file at its root"));
+                return Err(bad("A SnipeMaterial archive must contain exactly one SBS file at its root"));
             }
 
             members.insert(name, index);
         }
 
-        let entry = entry.ok_or_else(|| bad("A MaterialCraft archive must contain exactly one SBS file at its root"))?;
+        let entry = entry.ok_or_else(|| bad("A SnipeMaterial archive must contain exactly one SBS file at its root"))?;
         Ok(Self { archive, entry, members })
     }
 

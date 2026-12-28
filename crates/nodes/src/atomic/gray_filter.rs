@@ -1,5 +1,5 @@
 use super::WarpSampling;
-use materialcraft_core::OutputFormat;
+use snipematerial_core::OutputFormat;
 use std::hash::{Hash, Hasher};
 
 /// Sources index the initial grayscale planes followed by the preceding filter results

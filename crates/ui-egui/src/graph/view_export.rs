@@ -6,10 +6,10 @@
 use craft_behavior::kurbo::Rect as DocRect;
 use craft_ui::runtime::windows::{ScreenshotSlot, WindowHost};
 
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::i18n::tr;
 use crate::state::GraphCamera;
-use materialcraft_engine::GraphTarget;
+use snipematerial_engine::GraphTarget;
 
 /// The frames a tile's camera or ground is shown before its capture: the canvas draws it, then its node faces arrive.
 const SETTLE_FRAMES: u8 = 2;
@@ -54,17 +54,17 @@ pub(crate) struct ViewExport {
     graph: GraphTarget,
     generation: u64,
     revision: u64,
-    selection: Vec<materialcraft_engine::core::NodeId>,
+    selection: Vec<snipematerial_engine::core::NodeId>,
 }
 
 /// A measured extent is valid only until the next edit or package replacement.
-pub(super) fn scene(app: &MaterialCraftApp) -> (GraphTarget, u64) {
+pub(super) fn scene(app: &SnipeMaterialApp) -> (GraphTarget, u64) {
     (GraphTarget::active(&app.session), app.session.revision())
 }
 
 /// Exports the open material graph's whole view to `path`: now when the canvas has framed it, else once the canvas
 /// frames it (a graph an automation request opened in the same pass).
-pub(crate) fn request(app: &mut MaterialCraftApp, path: Option<String>) {
+pub(crate) fn request(app: &mut SnipeMaterialApp, path: Option<String>) {
     let graph = scene(app);
     if app.graph.extent_graph == Some(graph) {
         start(app, path);
@@ -74,7 +74,7 @@ pub(crate) fn request(app: &mut MaterialCraftApp, path: Option<String>) {
 }
 
 /// Starts an export the canvas waited to frame its graph for, after the pass that framed it.
-pub(crate) fn start_pending(app: &mut MaterialCraftApp) {
+pub(crate) fn start_pending(app: &mut SnipeMaterialApp) {
     let Some((graph, path)) = app.graph.export_pending.take() else { return };
     if graph != scene(app) {
         return app.toast(tr("The graph view export stopped: another graph was opened"), true);
@@ -101,7 +101,7 @@ fn image_buffer([width, height]: [usize; 2]) -> Option<Vec<u8>> {
 }
 
 /// Stop retaining a capture when no material canvas will advance it.
-pub(crate) fn cancel_if_unavailable(app: &mut MaterialCraftApp) {
+pub(crate) fn cancel_if_unavailable(app: &mut SnipeMaterialApp) {
     if app.graph.view_export.is_none() && app.graph.export_pending.is_none() {
         return;
     }
@@ -116,7 +116,7 @@ pub(crate) fn cancel_if_unavailable(app: &mut MaterialCraftApp) {
 }
 
 /// A pinned view may be saved before navigation succeeds and the export is cancelled.
-pub(super) fn saved_camera(app: &MaterialCraftApp) -> GraphCamera {
+pub(super) fn saved_camera(app: &SnipeMaterialApp) -> GraphCamera {
     app.graph
         .view_export
         .as_ref()
@@ -125,7 +125,7 @@ pub(super) fn saved_camera(app: &MaterialCraftApp) -> GraphCamera {
 }
 
 /// Restore the outgoing view before its camera is saved for a tab switch.
-pub(super) fn cancel(app: &mut MaterialCraftApp) {
+pub(super) fn cancel(app: &mut SnipeMaterialApp) {
     if app.graph.view_export.is_none() && app.graph.export_pending.is_none() {
         return;
     }
@@ -136,7 +136,7 @@ pub(super) fn cancel(app: &mut MaterialCraftApp) {
     app.toast(tr("The graph view export stopped: the material graph canvas is no longer visible"), true);
 }
 
-fn start(app: &mut MaterialCraftApp, path: Option<String>) {
+fn start(app: &mut SnipeMaterialApp, path: Option<String>) {
     #[cfg(target_arch = "wasm32")]
     let _ = path;
 
@@ -184,20 +184,20 @@ fn start(app: &mut MaterialCraftApp, path: Option<String>) {
 }
 
 /// The share of the running export done, for the status bar.
-pub(crate) fn progress(app: &MaterialCraftApp) -> Option<f32> {
+pub(crate) fn progress(app: &SnipeMaterialApp) -> Option<f32> {
     let export = app.graph.view_export.as_ref()?;
     Some(if export.tile_count == 0 { 0.0 } else { export.next as f32 / export.tile_count as f32 })
 }
 
 /// The ground the canvas draws while an export captures it, without the grid: black, then white for the same tile.
-pub(crate) fn ground(app: &MaterialCraftApp) -> Option<egui::Color32> {
+pub(crate) fn ground(app: &SnipeMaterialApp) -> Option<egui::Color32> {
     let export = app.graph.view_export.as_ref()?;
     Some(if export.dark.is_some() { egui::Color32::WHITE } else { egui::Color32::BLACK })
 }
 
 /// Advances a running export by one frame: shows the next tile, captures it over both grounds, and saves the image
 /// after the last.
-pub(crate) fn step(app: &mut MaterialCraftApp, ctx: &egui::Context) {
+pub(crate) fn step(app: &mut SnipeMaterialApp, ctx: &egui::Context) {
     let Some(export) = app.graph.view_export.as_mut() else { return };
     ctx.request_repaint();
     let viewport = ctx.viewport_id();
@@ -332,7 +332,7 @@ fn unmatte(dark: [u8; 4], light: [u8; 4]) -> [u8; 4] {
 }
 
 /// Returns the camera and saves the image: to the path picked before the export, or as a download in the browser.
-fn finish(app: &mut MaterialCraftApp) {
+fn finish(app: &mut SnipeMaterialApp) {
     let Some(export) = app.graph.view_export.take() else { return };
     app.ui.graph_camera = export.camera;
     let bytes = match craft_automation::screenshot::encode_png(export.size[0], export.size[1], &export.pixels) {
@@ -344,7 +344,7 @@ fn finish(app: &mut MaterialCraftApp) {
 
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(path) = &export.path {
-        match materialcraft_engine::formats::write_atomic(std::path::Path::new(path), &bytes) {
+        match snipematerial_engine::formats::write_atomic(std::path::Path::new(path), &bytes) {
             Ok(()) => app.toast(format!("{} {path}", tr("Saved")), false),
             Err(error) => app.toast(format!("{}: {error}", tr("Couldn't export the graph view")), true),
         }
@@ -365,9 +365,9 @@ pub(crate) fn save_request(name: &str) -> craft_host::PickRequest {
 mod tests {
     #[test]
     fn a_graph_too_large_for_rgba_leaves_the_camera_and_export_available_for_retry() {
-        use super::{DocRect, MaterialCraftApp, request};
+        use super::{DocRect, SnipeMaterialApp, request};
 
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let camera = app.ui.graph_camera;
         app.graph.extent_graph = Some(super::scene(&app));
         app.graph.view = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(640.0, 480.0));
@@ -398,9 +398,9 @@ mod tests {
 
     #[test]
     fn a_view_beyond_the_capture_memory_budget_is_rejected_before_tiling() {
-        use super::{DocRect, MaterialCraftApp, request};
+        use super::{DocRect, SnipeMaterialApp, request};
 
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let camera = app.ui.graph_camera;
         app.graph.extent_graph = Some(super::scene(&app));
         app.graph.view = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(640.0, 480.0));
@@ -413,10 +413,10 @@ mod tests {
         assert_eq!(app.status, super::tr("The graph view is too large to export at 1:1"));
     }
 
-    fn start_capture(path: &std::path::Path) -> (super::MaterialCraftApp, egui::Context) {
-        let mut app = super::MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+    fn start_capture(path: &std::path::Path) -> (super::SnipeMaterialApp, egui::Context) {
+        let mut app = super::SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let ctx = egui::Context::default();
-        super::MaterialCraftApp::install_headless_runtime(&ctx, None).unwrap();
+        super::SnipeMaterialApp::install_headless_runtime(&ctx, None).unwrap();
         app.graph.view = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(100.0, 100.0));
         app.graph.extent = super::DocRect::new(0.0, 0.0, 69.0, 40.0);
         app.graph.extent_graph = Some(super::scene(&app));
@@ -425,7 +425,7 @@ mod tests {
         (app, ctx)
     }
 
-    fn capture_frame(app: &mut super::MaterialCraftApp, ctx: &egui::Context) -> Option<egui::ScreenshotCallback> {
+    fn capture_frame(app: &mut super::SnipeMaterialApp, ctx: &egui::Context) -> Option<egui::ScreenshotCallback> {
         let mut output = ctx.run_ui(Default::default(), |ui| super::step(app, ui.ctx()));
         output.textures_delta.clear();
         output.viewport_output.remove(&egui::ViewportId::ROOT)?.commands.into_iter().find_map(|command| match command {
@@ -530,9 +530,9 @@ mod tests {
         let path = directory.path().join("old.png");
         let (mut app, ctx) = start_capture(&path);
         capture_frame(&mut app, &ctx);
-        let mut replacement = materialcraft_engine::new_session();
+        let mut replacement = snipematerial_engine::new_session();
         replacement.graph_mut().unwrap().add_node("uniform", [0.0; 2]);
-        materialcraft_engine::file_cmds::replace_package(&mut app.session, replacement.pkg, None);
+        snipematerial_engine::file_cmds::replace_package(&mut app.session, replacement.pkg, None);
 
         capture_frame(&mut app, &ctx);
 
@@ -585,7 +585,7 @@ mod tests {
         assert!(app.graph.view_export.is_none());
         assert_eq!(app.ui.graph_camera, camera);
         assert!(captures.len() > 2 && captures.iter().all(|image| image.upgrade().is_none()));
-        let image = materialcraft_engine::formats::decode(&std::fs::read(path).unwrap(), false).unwrap();
+        let image = snipematerial_engine::formats::decode(&std::fs::read(path).unwrap(), false).unwrap();
         assert_eq!((image.width(), image.height()), (69, 40));
         assert!(image.data()[0] > 0.9);
         assert!(image.data()[image.data().len() - 2] > 0.9);

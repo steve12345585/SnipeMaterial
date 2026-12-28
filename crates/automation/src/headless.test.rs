@@ -8,8 +8,8 @@ mod end_merge_tests {
         for confined in [false, true] {
             let root = tempfile::tempdir().unwrap();
             let folder = root.path().join("maps");
-            let mut session = materialcraft_engine::new_session();
-            session.pkg.graphs[0] = materialcraft_engine::samples::template("pbr", "Oak", 4).unwrap();
+            let mut session = snipematerial_engine::new_session();
+            session.pkg.graphs[0] = snipematerial_engine::samples::template("pbr", "Oak", 4).unwrap();
             let workspace = crate::AuthorizedWorkspace::new(None, Some(root.path())).unwrap();
             let mut headless = Headless::confined(session, workspace);
             let mut params = json!({"dir":if confined { "maps" } else { folder.to_str().unwrap() }, "profile":"materialx"});
@@ -17,7 +17,7 @@ mod end_merge_tests {
                 if confined {
                     headless.export(p).map_err(|error| error.to_string())
                 } else {
-                    materialcraft_engine::execute(&mut headless.session, "file.export", p).map_err(|error| error.to_string())
+                    snipematerial_engine::execute(&mut headless.session, "file.export", p).map_err(|error| error.to_string())
                 }
             };
             run(&params).unwrap();
@@ -48,8 +48,8 @@ mod end_merge_tests {
     #[test]
     fn selected_materialx_publish_does_not_replace_a_document_after_cli_preflight() {
         let dir = tempfile::tempdir().unwrap();
-        let mut session = materialcraft_engine::new_session();
-        session.pkg.graphs[0] = materialcraft_engine::samples::template("pbr", "Oak", 4).unwrap();
+        let mut session = snipematerial_engine::new_session();
+        session.pkg.graphs[0] = snipematerial_engine::samples::template("pbr", "Oak", 4).unwrap();
         let mut headless = Headless::new(session, Filesystem::TrustedLocal);
         let mut params = json!({"dir":dir.path(), "profile":"materialx", "outputs":["basecolor"]});
         let document = dir.path().join("material.mtlx");
@@ -65,7 +65,7 @@ mod end_merge_tests {
         // A document can also appear after the batch check. Its textures can have the same hashed names
         let texture = dir.path().join("basecolor-shared.png");
         std::fs::write(&texture, b"shared").unwrap();
-        let staged = materialcraft_engine::formats::StagedFile::write(&document, b"selection").unwrap();
+        let staged = snipematerial_engine::formats::StagedFile::write(&document, b"selection").unwrap();
         let error = crate::headless::publish_selected_document(staged, &[texture.display().to_string()]).unwrap_err();
 
         assert!(error.to_string().contains("basecolor-shared.png"), "{error}");
@@ -82,8 +82,8 @@ mod end_merge_tests {
     fn ordinary_import_warnings_survive_session_handoff() {
         let directory = tempfile::tempdir().unwrap();
         let path = "caller.sbs";
-        let mut session = materialcraft_engine::new_session();
-        std::fs::write(directory.path().join(path), materialcraft_engine::formats::sbs::write_sbs(&session.pkg).unwrap()).unwrap();
+        let mut session = snipematerial_engine::new_session();
+        std::fs::write(directory.path().join(path), snipematerial_engine::formats::sbs::write_sbs(&session.pkg).unwrap()).unwrap();
         session.path = Some(path.into());
         session.load_warnings.push("ordinary warning".into());
         let mut trusted = Headless::new(session, Filesystem::TrustedLocal);
@@ -103,9 +103,9 @@ mod end_merge_tests {
 
     #[test]
     fn confined_single_package_discard_preserves_open_documents() {
-        let mut session = materialcraft_engine::new_session();
+        let mut session = snipematerial_engine::new_session();
         let original = session.document_id;
-        materialcraft_engine::execute(&mut session, "file.newPackage", &json!({"name": "Second"})).unwrap();
+        snipematerial_engine::execute(&mut session, "file.newPackage", &json!({"name": "Second"})).unwrap();
         let second = session.document_id;
         session.modified = true;
         let directory = tempfile::tempdir().unwrap();
@@ -129,13 +129,13 @@ mod end_merge_tests {
 
     #[test]
     fn saving_a_link_updates_only_its_callers_after_a_successful_headless_write() {
-        use materialcraft_engine::{file_cmds, formats::sbs};
+        use snipematerial_engine::{file_cmds, formats::sbs};
 
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("source.sbs");
         let schema = sbs::output_format_version(None);
         for confined in [false, true] {
-            let mut session = materialcraft_engine::new_session();
+            let mut session = snipematerial_engine::new_session();
             let xml = String::from_utf8(sbs::write_sbs(&session.pkg).unwrap()).unwrap().replacen(schema, "0.1.3", 1);
             std::fs::write(&file, xml).unwrap();
             let key = file.canonicalize().unwrap().to_string_lossy().into_owned();
@@ -164,17 +164,17 @@ mod end_merge_tests {
 
     #[test]
     fn confined_save_replaces_a_closed_links_contents_alongside_its_header() {
-        use materialcraft_engine::{core::Package, execute, file_cmds, formats::sbs};
+        use snipematerial_engine::{core::Package, execute, file_cmds, formats::sbs};
 
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("source.sbs");
         let mut old = Package::new("Old");
         old.format_version = Some("0.1.3".into());
-        old.graphs.push(materialcraft_engine::samples::template("pbr", "Old", 4).unwrap());
+        old.graphs.push(snipematerial_engine::samples::template("pbr", "Old", 4).unwrap());
         let bytes = String::from_utf8(sbs::write_sbs(&old).unwrap()).unwrap().replacen(sbs::output_format_version(None), "0.1.3", 1);
         std::fs::write(&path, bytes).unwrap();
         let key = path.canonicalize().unwrap().to_string_lossy().into_owned();
-        let mut session = materialcraft_engine::new_session();
+        let mut session = snipematerial_engine::new_session();
         file_cmds::open_file(&mut session, &key).unwrap();
         let linked = session.document_id;
         session.activate_document(0).unwrap();
@@ -182,7 +182,7 @@ mod end_merge_tests {
         execute(&mut session, "package.close", &json!({"document":linked})).unwrap();
         session.modified = false;
         let mut replacement = Package::new("New");
-        replacement.graphs.push(materialcraft_engine::samples::template("pbr", "Replacement", 4).unwrap());
+        replacement.graphs.push(snipematerial_engine::samples::template("pbr", "Replacement", 4).unwrap());
         file_cmds::open_bytes(&mut session, &sbs::write_sbs(&replacement).unwrap(), None).unwrap();
 
         let workspace = crate::AuthorizedWorkspace::new(None, Some(dir.path())).unwrap();
@@ -199,7 +199,7 @@ mod end_merge_tests {
     }
 
     fn check_saved_sbs_sidecars(confined: bool) {
-        use materialcraft_engine::{
+        use snipematerial_engine::{
             Session,
             core::{Graph, NodeId, OutputFormat, Package, ResourceBytes, Value},
             execute, file_cmds, formats,
@@ -338,7 +338,7 @@ mod end_merge_tests {
 
     #[test]
     fn headless_png_renders_the_material_assigned_to_a_mesh_group() {
-        let session = materialcraft_engine::new_session();
+        let session = snipematerial_engine::new_session();
         let mut headless = Headless::new(session, Filesystem::Denied);
         let options = RenderOptions { width: Some(48), height: Some(48), ..RenderOptions::default() };
         headless.command_run("view.3d", json!({"scene": "cube"})).unwrap();
@@ -358,7 +358,7 @@ mod end_merge_tests {
 
     #[test]
     fn vertex_color_diagnostic_displays_the_imported_obj_colors() {
-        let mut headless = Headless::new(materialcraft_engine::new_session(), Filesystem::Denied);
+        let mut headless = Headless::new(snipematerial_engine::new_session(), Filesystem::Denied);
         let options = RenderOptions { width: Some(48), height: Some(48), ..RenderOptions::default() };
         headless.command_run("view.3d", json!({"diagnosticMode": "vertexColors"})).unwrap();
         let mut render = |rgb: &str| {
@@ -484,7 +484,7 @@ fn workspace_saves_check_the_resolved_destination_before_creating_files() {
     std::fs::create_dir_all(&assets).unwrap();
     let bundled = tempfile::tempdir_in(assets).unwrap();
     let workspace = AuthorizedWorkspace::new(None, Some(bundled.path())).unwrap();
-    let mut app = Headless::confined(materialcraft_engine::new_session(), workspace);
+    let mut app = Headless::confined(snipematerial_engine::new_session(), workspace);
     app.command_run("graph.rename", serde_json::json!({"name": "Edited"})).unwrap();
 
     let error = app.save(Some("nested/copy.sbs")).unwrap_err();
@@ -509,7 +509,7 @@ fn workspace_save_preserves_a_bundled_package_symlink() {
     let installed_link = bundled.path().join("source.mcraft");
     std::os::unix::fs::symlink(&original, &installed_link).unwrap();
     let workspace = AuthorizedWorkspace::new(None, Some(bundled.path())).unwrap();
-    let mut app = Headless::confined(materialcraft_engine::new_session(), workspace);
+    let mut app = Headless::confined(snipematerial_engine::new_session(), workspace);
     app.command_run("graph.rename", serde_json::json!({"name": "Edited"})).unwrap();
 
     let error = app.save(Some("source.mcraft")).unwrap_err();

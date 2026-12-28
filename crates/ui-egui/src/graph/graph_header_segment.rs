@@ -2,7 +2,7 @@ use super::{NodePalette, graph_destination::GraphDestination};
 use crate::function::FunctionTarget;
 use craft_theme::Rgba;
 use craft_ui::style::{StyleCx, rgba_color};
-use materialcraft_engine::{GraphTarget, Session, core::NodeId};
+use snipematerial_engine::{GraphTarget, Session, core::NodeId};
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub(super) struct GraphHeaderSegment {

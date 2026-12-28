@@ -13,7 +13,7 @@ use craft_ui::text::TextField;
 use egui::Ui;
 
 use super::{FAVORITES, FilterRule, LibraryUserItems, RuleField, RuleMatch, RuleScope};
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::i18n::tr;
 
 /// The rules a built-in row reads with: Favorites keeps the starred entries, a sub-category the entries filed under it.
@@ -35,7 +35,7 @@ fn built_in_rules(key: &str) -> Vec<FilterRule> {
 }
 
 /// The strip for the tree row the library has selected.
-pub(super) fn show(app: &mut MaterialCraftApp, ui: &mut Ui) {
+pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let key = app.ui.library_category.clone();
     let user = LibraryUserItems::is_user(&key);
     if user && app.ui.library_user.get(&key).is_none() {
@@ -56,7 +56,7 @@ pub(super) fn show(app: &mut MaterialCraftApp, ui: &mut Ui) {
 }
 
 /// The row's icon, name and project.
-fn heading(app: &mut MaterialCraftApp, ui: &mut Ui, key: &str) {
+fn heading(app: &mut SnipeMaterialApp, ui: &mut Ui, key: &str) {
     let _ = Icon::new(IconSpec::svg(super::tree_icon(app, key))).show(ui);
     match app.ui.library_user.get(key) {
         Some(item) => {
@@ -86,7 +86,7 @@ fn heading(app: &mut MaterialCraftApp, ui: &mut Ui, key: &str) {
 }
 
 /// One line per rule: a user filter's to edit, a built-in row's greyed.
-fn rules(app: &mut MaterialCraftApp, ui: &mut Ui, key: &str) {
+fn rules(app: &mut SnipeMaterialApp, ui: &mut Ui, key: &str) {
     let scopes: Vec<Entry<RuleScope>> = RuleScope::ALL.iter().map(|scope| Entry::new(*scope, tr(scope.label()))).collect();
     let fields: Vec<Entry<RuleField>> = RuleField::ALL.iter().map(|field| Entry::new(*field, tr(field.label()))).collect();
     let matches: Vec<Entry<RuleMatch>> = RuleMatch::ALL.iter().map(|matching| Entry::new(*matching, tr(matching.label()))).collect();

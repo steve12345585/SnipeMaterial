@@ -79,14 +79,14 @@ fn a_drag_in_the_parameter_colour_picker_edits_live_and_sets_the_colour() {
     }
 }
 
-fn choose_mode(h: &mut Harness<'static, MaterialCraftApp>, choice: &str) {
+fn choose_mode(h: &mut Harness<'static, SnipeMaterialApp>, choice: &str) {
     h.get_by_role_and_label(Role::RadioButton, choice).scroll_to_me();
     h.run_steps(3);
     h.get_by_role_and_label(Role::RadioButton, choice).click();
     h.run_steps(4);
 }
 
-fn type_channel(h: &mut Harness<'static, MaterialCraftApp>, label: &str, text: &str) {
+fn type_channel(h: &mut Harness<'static, SnipeMaterialApp>, label: &str, text: &str) {
     h.get_by_role_and_label(Role::SpinButton, label).scroll_to_me();
     h.run_steps(3);
     h.get_by_role_and_label(Role::SpinButton, label).click();
@@ -106,8 +106,8 @@ fn alpha_edits_preserve_stored_hdr_rgb_and_survive_sbs_and_undo() {
 
     assert_eq!(&rgba[..3], &start[..3]);
     assert_eq!(rgba[3], 0.25);
-    let bytes = materialcraft_engine::formats::sbs::write_sbs(&h.state().session.pkg).unwrap();
-    let pkg = materialcraft_engine::formats::sbs::read_sbs(&bytes, "edited.sbs", &|_| None).unwrap().pkg;
+    let bytes = snipematerial_engine::formats::sbs::write_sbs(&h.state().session.pkg).unwrap();
+    let pkg = snipematerial_engine::formats::sbs::read_sbs(&bytes, "edited.sbs", &|_| None).unwrap().pkg;
     let saved = pkg.graphs[0].nodes.iter().find(|n| n.def == "uniform").unwrap();
 
     assert_eq!(saved.params["color"], Value::Color(rgba));
@@ -132,7 +132,7 @@ fn grayscale_mode_preserves_rgba_until_its_luminance_is_edited() {
 
         assert!(caption.width() > 0.0 && caption.height() <= checkbox.height(), "{name} caption must fit on one line");
     }
-    let luminance = |h: &Harness<'static, MaterialCraftApp>| h.get_by_role_and_label(Role::Slider, "Grayscale").accesskit_node().numeric_value();
+    let luminance = |h: &Harness<'static, SnipeMaterialApp>| h.get_by_role_and_label(Role::Slider, "Grayscale").accesskit_node().numeric_value();
 
     assert_eq!(luminance(&h), Some(0.5));
     h.get_by_role_and_label(Role::CheckBox, "sRGB").click();
@@ -149,8 +149,8 @@ fn grayscale_mode_preserves_rgba_until_its_luminance_is_edited() {
 
     assert_eq!(r, 0.25);
     assert_eq!([g, b, a], [r, r, 1.0]);
-    let bytes = materialcraft_engine::formats::sbs::write_sbs(&h.state().session.pkg).unwrap();
-    let pkg = materialcraft_engine::formats::sbs::read_sbs(&bytes, "gray.sbs", &|_| None).unwrap().pkg;
+    let bytes = snipematerial_engine::formats::sbs::write_sbs(&h.state().session.pkg).unwrap();
+    let pkg = snipematerial_engine::formats::sbs::read_sbs(&bytes, "gray.sbs", &|_| None).unwrap().pkg;
     let saved = pkg.graphs[0].nodes.iter().find(|n| n.def == "uniform").unwrap();
 
     assert_eq!(saved.params["color"], Value::Color([r, r, r, 1.0]));
@@ -168,7 +168,7 @@ fn graph_image_input_pickers_edit_the_selected_default() {
     h.state_mut().run("graph.node.param", json!({"id":rgb,"param":"default","value":original})).unwrap();
     h.run_steps(6);
     type_channel(&mut h, "Alpha", "0.375");
-    let stored = |h: &Harness<'static, MaterialCraftApp>, node| h.state().session.graph().unwrap().node(node).unwrap().params["default"].as_vec4().unwrap();
+    let stored = |h: &Harness<'static, SnipeMaterialApp>, node| h.state().session.graph().unwrap().node(node).unwrap().params["default"].as_vec4().unwrap();
 
     assert_eq!(stored(&h, rgb), [original[0], original[1], original[2], 0.375]);
     let gray = NodeId(h.state_mut().run("graph.node.add", json!({"def":"input_grayscale"})).unwrap()["id"].as_u64().unwrap());
@@ -197,7 +197,7 @@ fn grayscale_dialog_displays_alpha_without_changing_the_stored_color() {
 
 #[test]
 fn instance_color_editor_keeps_float4_alpha_separate_from_rgb_vectors() {
-    use materialcraft_engine::core::Graph;
+    use snipematerial_engine::core::Graph;
     let (mut h, _) = harness([0.0; 4]);
     let mut source = Graph::new("Paint");
     let fill = source.add_node("uniform", [0.0; 2]);

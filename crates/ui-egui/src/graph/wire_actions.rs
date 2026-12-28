@@ -43,7 +43,7 @@ pub(crate) fn enabled(app: &SnipeMaterialApp, command: &str, refs: &[WireRef], t
     match command {
         "graph.wire.swap" => Some(can_swap(app, &refs(), target)),
         "graph.wire.delete" => Some(!refs().is_empty()),
-        "edit.deleteRelink" if matches!(target, Some(materialcraft_engine::SelectionTarget::Pattern(_))) => None,
+        "edit.deleteRelink" if matches!(target, Some(snipematerial_engine::SelectionTarget::Pattern(_))) => None,
         "edit.delete" | "edit.deleteRelink" => (!refs().is_empty()).then_some(true),
         _ => None,
     }

@@ -31,7 +31,7 @@ fn retune(value: &mut serde_json::Value, from: f64, to: f64) -> bool {
 
 /// The default docking with the left column widened to more than half the window, so the Library is as wide as the
 /// reference's.
-fn wide_harness() -> Harness<'static, MaterialCraftApp> {
+fn wide_harness() -> Harness<'static, SnipeMaterialApp> {
     let mut layout = serde_json::to_value(default_workspace()).expect("workspace");
 
     assert!(retune(&mut layout, 0.15, 0.6), "the default left column ratio is 0.15");
@@ -42,7 +42,7 @@ fn wide_harness() -> Harness<'static, MaterialCraftApp> {
 }
 
 /// Whether the library's tiles hold an entry whose name starts with `label` (a tile's name carries its badges).
-fn shows(harness: &Harness<'static, MaterialCraftApp>, label: &str) -> bool {
+fn shows(harness: &Harness<'static, SnipeMaterialApp>, label: &str) -> bool {
     harness.get(By::new().label("Library entries")).query_all(By::new().label_contains(label)).next().is_some()
 }
 
@@ -57,7 +57,7 @@ fn the_tree_toolbar_adds_a_folder_and_a_filter_that_the_strip_edits() {
     harness.run_steps(4);
     let folder = harness.state().ui.library_category.clone();
 
-    assert!(folder.starts_with(materialcraft_ui_egui::library::USER_PREFIX), "the new folder is selected: {folder}");
+    assert!(folder.starts_with(snipematerial_ui_egui::library::USER_PREFIX), "the new folder is selected: {folder}");
     assert!(harness.query(By::new().role(Role::TreeItem).label("Folder 1")).is_some());
     assert!(harness.query(By::new().role(Role::Button).label("Close editor")).is_some(), "the strip shows the new folder");
 

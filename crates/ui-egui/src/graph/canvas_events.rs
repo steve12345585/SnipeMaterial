@@ -245,7 +245,7 @@ fn wire(app: &mut SnipeMaterialApp, event: WireEvent) {
     }
 }
 
-fn insert_dot(app: &mut MaterialCraftApp, wire: WireRef, at: Pos2) {
+fn insert_dot(app: &mut SnipeMaterialApp, wire: WireRef, at: Pos2) {
     if app.run("graph.wire.insertDot", json!({"to": wire.0.0, "toPort": wire.1, "at": [at.x, at.y]})).is_some() {
         app.graph.selected_wires = Selection::default();
     }

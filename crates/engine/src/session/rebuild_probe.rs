@@ -1,6 +1,6 @@
 use craft_texture::Image;
-use materialcraft_core::OutputFormat;
-use materialcraft_nodes::atomic::{BlurAxis, BlurExecution, BlurExecutor, MaterialImage};
+use snipematerial_core::OutputFormat;
+use snipematerial_nodes::atomic::{BlurAxis, BlurExecution, BlurExecutor, MaterialImage};
 use std::sync::{
     Weak,
     atomic::{AtomicBool, Ordering},

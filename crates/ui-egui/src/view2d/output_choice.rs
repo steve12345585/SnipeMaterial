@@ -13,7 +13,7 @@ pub(super) struct OutputChoice {
 
 impl OutputChoice {
     /// An output node is shown
-    pub(super) fn shows_output(app: &MaterialCraftApp, shown: &Shown) -> bool {
+    pub(super) fn shows_output(app: &SnipeMaterialApp, shown: &Shown) -> bool {
         app.session.graph().is_ok_and(|graph| graph.node(shown.node).is_ok_and(|node| node.def == "output"))
     }
 

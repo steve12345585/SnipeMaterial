@@ -1542,7 +1542,7 @@
       ]
     },
     "checks": [
-      "Release tests for materialcraft-eval, materialcraft-nodes and materialcraft-render",
+      "Release tests for snipematerial-eval, snipematerial-nodes and snipematerial-render",
       "Physical NVIDIA and Mesa software Vulkan explicit parity, cancellation, oversized work and recovery checks",
       "Affected-crate Clippy across all targets, workspace formatting, layer check, nine WebAssembly checks, engine panic_hunt"
     ]

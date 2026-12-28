@@ -1,5 +1,5 @@
 use super::{Channels, ColorModes, channels, eyedropper, gray_channel, mode_checkboxes};
-use crate::{MaterialCraftApp, i18n::tr};
+use crate::{SnipeMaterialApp, i18n::tr};
 use craft_behavior::value::{EditEvent, EditEvents, Mixed};
 use craft_color_ui::ui::{ColorRamp, RampKind, RampPick};
 use craft_theme::Srgba;
@@ -8,7 +8,7 @@ use craft_ui::contract::{Bind, Gap, Props as _, Show as _, ShowContainer as _, S
 use craft_ui::layout_components::{Row, Stack};
 use craft_ui::runtime::env::Env;
 use egui::Ui;
-use materialcraft_engine::image::{linear_to_srgb, srgb_to_linear};
+use snipematerial_engine::image::{linear_to_srgb, srgb_to_linear};
 
 pub(super) struct ColorControl {
     pub(super) id: egui::Id,
@@ -41,7 +41,7 @@ impl ColorControl {
     }
 
     /// Returns whether the swatch opened the full editor.
-    pub(super) fn row(&mut self, app: &mut MaterialCraftApp, ui: &mut Ui, label: &str, modes: &mut ColorModes) -> bool {
+    pub(super) fn row(&mut self, app: &mut SnipeMaterialApp, ui: &mut Ui, label: &str, modes: &mut ColorModes) -> bool {
         let mut open = false;
         let color = self.color;
         modes.remember(color);

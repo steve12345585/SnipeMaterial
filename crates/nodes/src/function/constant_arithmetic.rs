@@ -1,5 +1,5 @@
 use super::{FunctionScope, ProgramCode, arithmetic, instruction::Instruction, value_type};
-use materialcraft_core::Value;
+use snipematerial_core::Value;
 
 // Fold only stored operands because literal getters can be rebound between cooks
 // Shaders, diagnostics and type queries still use the original instructions

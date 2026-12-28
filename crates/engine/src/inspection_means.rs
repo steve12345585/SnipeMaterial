@@ -12,7 +12,7 @@ pub(crate) struct InspectionMeans {
 }
 
 impl InspectionMeans {
-    pub fn prepare(&mut self, cooked: &materialcraft_eval::Cooked) {
+    pub fn prepare(&mut self, cooked: &snipematerial_eval::Cooked) {
         // Reuse device means for host aliases without unpacking their U16 storage
         for result in cooked.nodes.values() {
             if let Some(output) = result.outputs.first()
@@ -32,7 +32,7 @@ impl InspectionMeans {
 }
 
 fn identity(image: &Image) -> (PlaneIdentity, Weak<dyn Send + Sync>) {
-    let (owner, _, _) = materialcraft_nodes::image_storage::pixel_allocation(image);
+    let (owner, _, _) = snipematerial_nodes::image_storage::pixel_allocation(image);
     let key = (owner.as_ptr().cast::<()>() as usize, image.width(), image.height(), image.channels());
     (key, owner)
 }

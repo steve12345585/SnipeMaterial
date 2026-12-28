@@ -5,9 +5,9 @@ use std::sync::{Arc, Weak};
 
 use eframe::egui_wgpu::{Renderer, wgpu};
 use egui::mutex::RwLock;
-use materialcraft_engine::image::{Image, ImageBacking};
-use materialcraft_engine::nodes::atomic::{MaterialImage, MaterialPlane};
-use materialcraft_render::image_display::{DisplaySettings, ImageDisplay, MOST_BOX_FACTOR};
+use snipematerial_engine::image::{Image, ImageBacking};
+use snipematerial_engine::nodes::atomic::{MaterialImage, MaterialPlane};
+use snipematerial_render::image_display::{DisplaySettings, ImageDisplay, MOST_BOX_FACTOR};
 
 mod sampling;
 use sampling::Sampling;
@@ -28,7 +28,7 @@ pub(crate) struct DeviceDisplay {
 
 impl DeviceDisplay {
     /// The display on the device the window renders with; the cook's resident images live on the same device
-    pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue, renderer: Arc<RwLock<Renderer>>, health: materialcraft_render::DeviceHealth) -> Option<Self> {
+    pub(crate) fn new(device: &wgpu::Device, queue: &wgpu::Queue, renderer: Arc<RwLock<Renderer>>, health: snipematerial_render::DeviceHealth) -> Option<Self> {
         let images = ImageDisplay::new(device, queue, health)?;
 
         Some(Self { device: device.clone(), renderer, images, texture: None, declined: None })
@@ -146,9 +146,9 @@ mod tests {
     use craft_ui::canvas::{PixelRect, RasterSource};
     use craft_ui::primitives::Revision;
     use egui::{Color32, ColorImage};
-    use materialcraft_engine::View2d;
-    use materialcraft_engine::core::OutputFormat;
-    use materialcraft_engine::image::Kind;
+    use snipematerial_engine::View2d;
+    use snipematerial_engine::core::OutputFormat;
+    use snipematerial_engine::image::Kind;
 
     use crate::view2d::image_source::{Backdrop, ImageSource};
 
@@ -173,7 +173,7 @@ mod tests {
             [code(x * 271 + y * 1189), code(x * 37), code(y * 613), alpha]
         });
         let images = [gray, color].map(|image| {
-            let plane = materialcraft_render::resident_test_plane(&opened.device, &opened.queue, opened.health.clone(), &image);
+            let plane = snipematerial_render::resident_test_plane(&opened.device, &opened.queue, opened.health.clone(), &image);
             Arc::new(MaterialImage::new(size, image.kind(), OutputFormat::U16, plane, || None))
         });
         let display = ImageDisplay::new(&opened.device, &opened.queue, opened.health.clone()).expect("a compute adapter writes storage textures");
@@ -236,15 +236,15 @@ mod tests {
     }
 
     /// A headless app whose 2D view shows a node whose cooked output is `image`, with `window` drawing on the device
-    fn showing(image: &Arc<MaterialImage>, window: DeviceDisplay) -> crate::MaterialCraftApp {
-        use materialcraft_engine::core::{Graph, Package};
-        use materialcraft_engine::eval::NodeOutput;
+    fn showing(image: &Arc<MaterialImage>, window: DeviceDisplay) -> crate::SnipeMaterialApp {
+        use snipematerial_engine::core::{Graph, Package};
+        use snipematerial_engine::eval::NodeOutput;
 
         let mut graph = Graph::new("Resident");
         let source = graph.add_node("uniform", [0.0; 2]);
         let mut package = Package::new("Resident");
         package.graphs.push(graph);
-        let mut app = crate::MaterialCraftApp::headless(materialcraft_engine::Session::new(package), crate::UiState::default());
+        let mut app = crate::SnipeMaterialApp::headless(snipematerial_engine::Session::new(package), crate::UiState::default());
         app.session.view2d.node = Some(source);
         app.session.cook();
         app.session.cooked.nodes.get_mut(&source).unwrap().outputs = Arc::new(vec![NodeOutput::Device(Arc::clone(image))]);
@@ -262,7 +262,7 @@ mod tests {
         let settings = DisplaySettings { channel: None, srgb: true, premultiplied: false, black_backdrop: false, background_mix: 500, factor: 1 };
 
         // One row beyond the ordinary 128 MiB RGBA binding ceiling
-        let width = materialcraft_engine::image::MAX_SIDE;
+        let width = snipematerial_engine::image::MAX_SIDE;
         let height = width / 2 + 1;
         let codes = vec![0; (width * height) as usize];
         let oversized = Arc::new(Image::from_unorm8(width, height, Kind::Gray, codes, &Default::default()).unwrap());
@@ -348,12 +348,12 @@ mod tests {
     fn showing_a_host_image_frees_the_device_picture() {
         use crate::view2d::shown::Shown;
         use crate::view2d::shown_image::ShownImage;
-        use materialcraft_engine::core::NodeId;
+        use snipematerial_engine::core::NodeId;
 
         let Some((_adapter, ([gray, _], _, mut window))) = crate::native_adapter_test(resident) else { return };
         let settings = DisplaySettings { channel: None, srgb: true, premultiplied: false, black_backdrop: false, background_mix: 0, factor: 1 };
         window.picture(&gray, gray.size, settings, None, [512.0, 512.0], false).unwrap();
-        let mut app = crate::MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = crate::SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         app.view2d.gpu = Some(window);
 
         let host = Image::filled(2, 2, Kind::Color, [0.5; 4]);
@@ -378,9 +378,9 @@ mod tests {
         let mut harness = egui_kittest::Harness::builder()
             .with_size(egui::vec2(900.0, 640.0))
             .with_context_setup(|ctx| {
-                crate::MaterialCraftApp::install_headless_runtime(ctx, None).expect("runtime");
+                crate::SnipeMaterialApp::install_headless_runtime(ctx, None).expect("runtime");
             })
-            .build_ui_state(|ui, app: &mut crate::MaterialCraftApp| crate::view2d::show(app, ui), app);
+            .build_ui_state(|ui, app: &mut crate::SnipeMaterialApp| crate::view2d::show(app, ui), app);
         harness.run_steps(3);
 
         let gpu = harness.state().view2d.gpu.as_ref().expect("the window's device display");

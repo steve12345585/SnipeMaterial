@@ -1,7 +1,7 @@
 use super::{buffer, map_readback};
 use craft_gpu_device::DeviceHealth;
 use craft_texture::Image;
-use materialcraft_nodes::atomic::MaterialPlane;
+use snipematerial_nodes::atomic::MaterialPlane;
 use wgpu::BufferUsages as Usage;
 
 /// Packed RGBA8 is only suitable for display. Keep it separate from shader inputs.

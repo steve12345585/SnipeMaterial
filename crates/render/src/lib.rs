@@ -59,7 +59,7 @@ pub use compute::{configure_material_device, presentation_executor};
 pub use craft_gpu_device::DeviceHealth;
 
 /// Lazily initialized cook acceleration for native sessions. Web cooks run synchronously on the CPU.
-pub fn blur_executor() -> Option<std::sync::Arc<dyn materialcraft_nodes::atomic::BlurExecutor>> {
+pub fn blur_executor() -> Option<std::sync::Arc<dyn snipematerial_nodes::atomic::BlurExecutor>> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         compute::executor()

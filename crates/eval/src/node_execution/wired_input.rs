@@ -1,6 +1,6 @@
 use crate::NodeOutput;
-use materialcraft_core::OutputFormat;
-use materialcraft_nodes::atomic::MaterialInput;
+use snipematerial_core::OutputFormat;
+use snipematerial_nodes::atomic::MaterialInput;
 
 pub(super) struct WiredInput<'a> {
     pub(super) image: MaterialInput<'a>,

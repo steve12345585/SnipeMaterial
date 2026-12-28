@@ -152,8 +152,8 @@ pub(crate) static APP_ICONS: AppIcons = AppIcons::new(
     ),
 );
 
-/// The icons drawn for MaterialCraft itself, where Phosphor has none.
-static OWN_ICONS: AppIcons = AppIcons::new("materialcraft-own", None, &[("zoom-one", include_bytes!("../../../assets/icons/zoom-one.svg"))]);
+/// The icons drawn for SnipeMaterial itself, where Phosphor has none.
+static OWN_ICONS: AppIcons = AppIcons::new("snipematerial-own", None, &[("zoom-one", include_bytes!("../../../assets/icons/zoom-one.svg"))]);
 
 /// Registers the app's icons once, before the first pass.
 pub(crate) fn register() {

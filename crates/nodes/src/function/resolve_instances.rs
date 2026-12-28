@@ -136,7 +136,7 @@ fn resolve(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use materialcraft_core::{Graph, GraphInstance, Value};
+    use snipematerial_core::{Graph, GraphInstance, Value};
 
     #[test]
     fn an_unfinished_body_reports_its_error_without_expanding_its_children() {

@@ -48,7 +48,7 @@ pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     MenuBar::new(tr("3D view menu"), titles).in_view(true).keyboard(false).show(ui);
 }
 
-pub(super) fn context(app: &mut MaterialCraftApp, ui: &mut Ui, opener: &egui::Response) {
+pub(super) fn context(app: &mut SnipeMaterialApp, ui: &mut Ui, opener: &egui::Response) {
     Menu::context(tr("3D view menu"), opener).show(ui, |ui, _| {
         for &(label, body) in MENUS {
             Menu::submenu_row(ui, tr(label), |ui, _| menu_body(app, ui, body));
@@ -56,7 +56,7 @@ pub(super) fn context(app: &mut MaterialCraftApp, ui: &mut Ui, opener: &egui::Re
     });
 }
 
-fn menu_body(app: &mut MaterialCraftApp, ui: &mut Ui, body: MenuBody) {
+fn menu_body(app: &mut SnipeMaterialApp, ui: &mut Ui, body: MenuBody) {
     with_env(
         ui,
         |scope| {
@@ -71,19 +71,19 @@ fn heading(ui: &mut Ui, label: &'static str) {
     ListRow::new(tr(label)).caption_head().role(TypeRole::Body).show(ui);
 }
 
-fn lights(app: &mut MaterialCraftApp, ui: &mut Ui) {
+fn lights(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     edit_properties(app, ui, Subject::Lights);
     Divider::horizontal().show(ui);
     command(app, ui, "Reset Lights", "view.3d.resetLights");
 }
 
-fn environment(app: &mut MaterialCraftApp, ui: &mut Ui) {
+fn environment(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     edit_properties(app, ui, Subject::Environment);
     Divider::horizontal().show(ui);
     command(app, ui, "Reset Environment", "view.3d.resetEnvironment");
 }
 
-fn renderer(app: &mut MaterialCraftApp, ui: &mut Ui) {
+fn renderer(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     if MenuItem::new(tr("Edit settings")).show(ui).ran {
         super::inspect(app, Subject::Renderer);
     }
@@ -213,7 +213,7 @@ fn shader_item(app: &mut SnipeMaterialApp, ui: &mut Ui, shader: Shader) {
     for index in 1..=app.session.view3d.materials.len() {
         let Some(added) = app.session.view3d.materials.get(index - 1) else { break };
         let mut label = added.name.clone();
-        if !parts.iter().take(materialcraft_render::MATERIAL_GROUPS).any(|part| added.parts.contains(part)) {
+        if !parts.iter().take(snipematerial_render::MATERIAL_GROUPS).any(|part| added.parts.contains(part)) {
             label = format!("{label} ({})", tr("unused"));
         }
         if added.overridden() {
@@ -230,7 +230,7 @@ fn shader_item(app: &mut SnipeMaterialApp, ui: &mut Ui, shader: Shader) {
 
 /// The submenu of material `index` (0 the default, 1 onward the added ones): its properties, shader and resets; an added
 /// one also lists the mesh's parts to give it and removes it
-fn material_menu(app: &mut MaterialCraftApp, ui: &mut Ui, index: usize, parts: &[String]) {
+fn material_menu(app: &mut SnipeMaterialApp, ui: &mut Ui, index: usize, parts: &[String]) {
     if MenuItem::new(tr("Edit properties")).show(ui).ran {
         app.view3d.material_index = index;
         super::inspect(app, Subject::Material);
@@ -266,11 +266,11 @@ fn material_menu(app: &mut MaterialCraftApp, ui: &mut Ui, index: usize, parts: &
     heading(ui, "Mesh parts");
     if parts.is_empty() {
         MenuItem::new(tr("The mesh has no parts")).enabled(false).show(ui);
-    } else if parts.len() > materialcraft_render::MATERIAL_GROUPS {
+    } else if parts.len() > snipematerial_render::MATERIAL_GROUPS {
         MenuItem::new(tr("Only the first 64 mesh groups can be assigned")).enabled(false).show(ui);
     }
 
-    for part in parts.iter().take(materialcraft_render::MATERIAL_GROUPS) {
+    for part in parts.iter().take(snipematerial_render::MATERIAL_GROUPS) {
         let Some(given) = app.session.view3d.materials.get(index - 1).map(|added| &added.parts) else { return };
         let on = given.contains(part);
         if MenuItem::new(part.clone()).check(on).keep_open(true).show(ui).ran {
@@ -290,7 +290,7 @@ fn material_menu(app: &mut MaterialCraftApp, ui: &mut Ui, index: usize, parts: &
 
 /// A shader in a material's submenu: one with height opens its techniques, the mesh information
 /// shader opens what it can show
-fn shader_item(app: &mut MaterialCraftApp, ui: &mut Ui, shader: Shader, index: usize) {
+fn shader_item(app: &mut SnipeMaterialApp, ui: &mut Ui, shader: Shader, index: usize) {
     let view = &app.session.view3d;
     let selected = index.checked_sub(1).and_then(|slot| view.materials.get(slot)).map_or(view.shader, |added| added.shader);
     let (current, technique, mesh_info) = (selected == shader, view.technique, view.mesh_info);

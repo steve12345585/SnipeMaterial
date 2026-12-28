@@ -1,7 +1,7 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use materialcraft_engine::image::Image;
-use materialcraft_engine::nodes::atomic::MaterialPlane;
+use snipematerial_engine::image::Image;
+use snipematerial_engine::nodes::atomic::MaterialPlane;
 
 /// A resident height that reduces itself like the device does and counts full-plane reads
 pub(super) struct ReducingPlane {

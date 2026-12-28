@@ -1,6 +1,6 @@
 use super::*;
 use crate::function::{EvaluationContext, EvaluationState, FunctionScope, compile, compile_gpu_function};
-use materialcraft_core::{FunctionGraph, GraphInstance, GraphPort, ValueType};
+use snipematerial_core::{FunctionGraph, GraphInstance, GraphPort, ValueType};
 
 fn call(graph: &mut FunctionGraph, arguments: [u32; 2], body: FunctionGraph) -> u32 {
     let result = graph.add("instance", &arguments, None);

@@ -1,6 +1,6 @@
 //! The graph types the library's Filter by type menu keeps.
 
-use materialcraft_engine::LibraryCanvas;
+use snipematerial_engine::LibraryCanvas;
 use serde::{Deserialize, Serialize};
 
 /// The graph types the library's Filter by type menu keeps: none checked keeps every entry, otherwise the entries for

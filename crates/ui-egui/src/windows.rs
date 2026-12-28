@@ -204,7 +204,7 @@ pub fn import_resource(app: &mut SnipeMaterialApp, vector: bool) {
 
 /// The Bitmap or SVG quick button's From file...: pick an image, then add it as a resource with its node in the open
 /// graph.
-pub(crate) fn import_node(app: &mut MaterialCraftApp, vector: bool) {
+pub(crate) fn import_node(app: &mut SnipeMaterialApp, vector: bool) {
     if !app.session.has_package() {
         return;
     }

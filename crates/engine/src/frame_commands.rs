@@ -51,7 +51,7 @@ fn frame_color(id: u64) -> [f32; 4] {
         4 => [x, 0.0, chroma],
         _ => [chroma, 0.0, x],
     }
-    .map(|channel| materialcraft_core::srgb_to_linear(channel + value - chroma));
+    .map(|channel| snipematerial_core::srgb_to_linear(channel + value - chroma));
 
     [r, g, b, FRAME_OPACITY]
 }

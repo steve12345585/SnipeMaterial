@@ -20,7 +20,7 @@ pub(crate) use render_export::RenderExport;
 use super::view3d_state::FramePixels;
 
 #[cfg(not(target_arch = "wasm32"))]
-use materialcraft_render::gpu_viewport::ViewportFrame;
+use snipematerial_render::gpu_viewport::ViewportFrame;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) fn read_gpu(frame: &ViewportFrame) -> Result<FramePixels, &'static str> {
@@ -29,7 +29,7 @@ pub(super) fn read_gpu(frame: &ViewportFrame) -> Result<FramePixels, &'static st
 }
 
 /// Pin the texture that was on screen at the click. A newer render can use another texture.
-fn export(app: &mut MaterialCraftApp, ctx: &egui::Context, destination: Destination) {
+fn export(app: &mut SnipeMaterialApp, ctx: &egui::Context, destination: Destination) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         if app.render_export.is_some() {
@@ -40,7 +40,7 @@ fn export(app: &mut MaterialCraftApp, ctx: &egui::Context, destination: Destinat
         if let Some(frame) = app.view3d.gpu.as_ref().and_then(super::gpu_view::GpuView::displayed_frame).cloned() {
             let (send, result) = std::sync::mpsc::channel();
             let (wake, viewport) = (ctx.clone(), ctx.viewport_id());
-            let worker = std::thread::Builder::new().name("materialcraft-render-export".into()).spawn(move || {
+            let worker = std::thread::Builder::new().name("snipematerial-render-export".into()).spawn(move || {
                 let _ = send.send(read_gpu(&frame));
                 wake.request_repaint_of(viewport);
             });
@@ -59,7 +59,7 @@ fn export(app: &mut MaterialCraftApp, ctx: &egui::Context, destination: Destinat
 
 /// Poll from the window's frame loop, including while the 3D panel is hidden.
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn poll_render(app: &mut MaterialCraftApp, ctx: &egui::Context) {
+pub(crate) fn poll_render(app: &mut SnipeMaterialApp, ctx: &egui::Context) {
     use std::sync::mpsc::TryRecvError;
 
     let Some(export) = app.render_export.take() else { return };
@@ -76,7 +76,7 @@ pub(crate) fn poll_render(app: &mut MaterialCraftApp, ctx: &egui::Context) {
     }
 }
 
-fn deliver(app: &mut MaterialCraftApp, ctx: &egui::Context, destination: Destination, frame: FramePixels) {
+fn deliver(app: &mut SnipeMaterialApp, ctx: &egui::Context, destination: Destination, frame: FramePixels) {
     match destination {
         Destination::Clipboard => copy_pixels(app, ctx, frame),
         #[cfg(not(target_arch = "wasm32"))]
@@ -88,7 +88,7 @@ fn deliver(app: &mut MaterialCraftApp, ctx: &egui::Context, destination: Destina
 pub(super) fn copy_render(app: &mut SnipeMaterialApp, context: &egui::Context) {
     let Some((width, height, pixels)) = &app.view3d.shown else { return };
 
-fn copy_pixels(app: &mut MaterialCraftApp, context: &egui::Context, (width, height, pixels): FramePixels) {
+fn copy_pixels(app: &mut SnipeMaterialApp, context: &egui::Context, (width, height, pixels): FramePixels) {
     let image = egui::ColorImage::from_rgba_unmultiplied([width as usize, height as usize], &pixels);
     match ClipboardHandle::of(context).offer(&[ClipItem::Image(std::sync::Arc::new(image))]) {
         Ok(_) => app.toast(tr("Render copied to the clipboard"), false),
@@ -105,7 +105,7 @@ pub(super) fn save_render(app: &mut SnipeMaterialApp) {
     let Some(frame) = app.view3d.shown.clone() else { return };
 
 #[cfg(not(target_arch = "wasm32"))]
-fn save_pixels(app: &mut MaterialCraftApp, name: String, frame: FramePixels) {
+fn save_pixels(app: &mut SnipeMaterialApp, name: String, frame: FramePixels) {
     let dialog = craft_host::PickRequest::save("export").file_name(name).filter("PNG", &["png"]).filter("OpenEXR", &["exr"]).filter("TGA", &["tga"]);
     crate::native_dialogs::ask(app, dialog, crate::native_dialogs::Then::SaveRender(Box::new(frame)));
 }
@@ -164,7 +164,7 @@ mod tests {
         use std::sync::Arc;
 
         use craft_host::{Picked, ScriptedFiles};
-        use materialcraft_engine::geom::view::SceneMaterial;
+        use snipematerial_engine::geom::view::SceneMaterial;
         use serde_json::json;
 
         let directory = tempfile::tempdir().unwrap();
@@ -172,10 +172,10 @@ mod tests {
         let picked_path = directory.path().join("picked.obj");
         let occupied = picked_path.with_extension("mtl");
         std::fs::write(&occupied, "newmtl Existing").unwrap();
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let files = Arc::new(ScriptedFiles::held());
         app.host = Arc::new(app.host.with_files(files.clone()));
-        let scene = Arc::new(materialcraft_render::Scene::builtin("cube"));
+        let scene = Arc::new(snipematerial_render::Scene::builtin("cube"));
         let mut view = app.session.view3d.clone();
         view.materials.push(SceneMaterial { name: "Varnish".into(), parts: scene.mesh.materials.clone(), ..Default::default() });
         app.view3d.shown_scene = Some(super::super::frame_scene::FrameScene { scene, view, label: "Cube".into() });
@@ -202,7 +202,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn a_deferred_save_keeps_the_requested_pixels_when_the_view_changes() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let ctx = egui::Context::default();
         let (send, result) = std::sync::mpsc::channel();
         app.render_export = Some(RenderExport { destination: Destination::File(render_file_name("clay")), result });

@@ -1,13 +1,13 @@
 use crate::{Cache, Cooked, Options, prepared_graph::PreparedGraph};
 use craft_texture::Image;
-use materialcraft_core::{Connection, Graph, Node, OutputFormat, Package, Value};
-use materialcraft_nodes::ops::SWITCH_BLEND_MODE;
+use snipematerial_core::{Connection, Graph, Node, OutputFormat, Package, Value};
+use snipematerial_nodes::ops::SWITCH_BLEND_MODE;
 use std::{collections::HashSet, sync::Mutex};
 
 pub(crate) fn switch(node: &Node) -> bool {
     // A cropped Switch reads both branches: the background shows outside the area
     node.def == "blend"
-        && materialcraft_nodes::atomic::blend_crop(&node.params).is_none()
+        && snipematerial_nodes::atomic::blend_crop(&node.params).is_none()
         && !node.bindings.contains_key("crop")
         && !node.functions.contains_key("crop")
         && (node.params.get("mode").and_then(Value::as_i32) == Some(SWITCH_BLEND_MODE)
@@ -112,7 +112,7 @@ pub(crate) fn eligible(
 pub(crate) async fn properties(
     package: &Package,
     graph_index: usize,
-    source: Option<(materialcraft_core::NodeId, &crate::NodeResult)>,
+    source: Option<(snipematerial_core::NodeId, &crate::NodeResult)>,
     options: &Options<'_>,
     calls: &crate::graph_calls::GraphCalls<'_>,
 ) -> Option<Cooked> {

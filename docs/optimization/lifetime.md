@@ -59,14 +59,14 @@ The original CPU executable comes from `66d9cd293a48d1f2e02976df55de6033f8507298
 Build the original and revised CLIs in separate target directories and generate the mixed project with the first-pass replay. The variables below use that guide's directory names. Each run needs a fresh output directory. On the measured Linux host the replays used an eight-core affinity and eight Rayon workers. The optional NVIDIA flag reads the tested process's driver allocation and, with `--expect-release`, verifies allocation, release and recreation. [Build and fixture commands](README.md#replay)
 
 ```sh
-export RAYON_NUM_THREADS=8 MATERIALCRAFT_NO_PREFS=1
+export RAYON_NUM_THREADS=8 SNIPEMATERIAL_NO_PREFS=1
 mixed="$work/base/2048/mixed.mcraft"
-MATERIALCRAFT_COMPUTE=cpu python3 docs/optimization/session_lifetime.py original "$mixed" "$work/original-session" > "$work/session-reference.json"
-MATERIALCRAFT_COMPUTE=cpu python3 docs/optimization/session_lifetime.py candidate "$mixed" "$work/cpu-session" --expect-release --reference-stdin < "$work/session-reference.json"
-env -u MATERIALCRAFT_COMPUTE python3 docs/optimization/session_lifetime.py candidate "$mixed" "$work/auto-session" --expect-release --nvidia-memory --reference-stdin < "$work/session-reference.json"
-MC_EXPORT_REPLAY_PROJECT="$(realpath "$mixed")" cargo test --locked --release -p materialcraft-ui-egui --lib measure_export_window_submission_and_file_delivery -- --ignored --nocapture --test-threads=1
-cargo test --locked --release -p materialcraft-ui-egui --lib library_ -- --nocapture --test-threads=1
-cargo test --locked --release -p materialcraft-ui-egui --lib real_library_previews_survive_relaunch -- --ignored --nocapture --test-threads=1
+SNIPEMATERIAL_COMPUTE=cpu python3 docs/optimization/session_lifetime.py original "$mixed" "$work/original-session" > "$work/session-reference.json"
+SNIPEMATERIAL_COMPUTE=cpu python3 docs/optimization/session_lifetime.py candidate "$mixed" "$work/cpu-session" --expect-release --reference-stdin < "$work/session-reference.json"
+env -u SNIPEMATERIAL_COMPUTE python3 docs/optimization/session_lifetime.py candidate "$mixed" "$work/auto-session" --expect-release --nvidia-memory --reference-stdin < "$work/session-reference.json"
+MC_EXPORT_REPLAY_PROJECT="$(realpath "$mixed")" cargo test --locked --release -p snipematerial-ui-egui --lib measure_export_window_submission_and_file_delivery -- --ignored --nocapture --test-threads=1
+cargo test --locked --release -p snipematerial-ui-egui --lib library_ -- --nocapture --test-threads=1
+cargo test --locked --release -p snipematerial-ui-egui --lib real_library_previews_survive_relaunch -- --ignored --nocapture --test-threads=1
 ```
 
 ## Upstream handoff

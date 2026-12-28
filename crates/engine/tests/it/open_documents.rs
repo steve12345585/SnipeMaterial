@@ -254,7 +254,7 @@ fn bundled_graphs_keep_their_original_file_until_saved_elsewhere() {
     std::fs::create_dir_all(&assets).unwrap();
     let bundled = tempfile::tempdir_in(assets).unwrap();
     let original = bundled.path().join("source.sbs");
-    let bytes = file_cmds::save_bytes(&materialcraft_engine::new_session()).unwrap();
+    let bytes = file_cmds::save_bytes(&snipematerial_engine::new_session()).unwrap();
     std::fs::write(&original, &bytes).unwrap();
     let mut session = Session::new(Package::new("User"));
     file_cmds::open_file(&mut session, original.to_str().unwrap()).unwrap();
@@ -280,7 +280,7 @@ fn bundled_graphs_keep_their_original_file_until_saved_elsewhere() {
     assert!(!session.modified);
     assert_eq!(session.path.as_deref(), copy.canonicalize().unwrap().to_str());
 
-    let mut reopened = materialcraft_engine::new_session();
+    let mut reopened = snipematerial_engine::new_session();
     file_cmds::open_file(&mut reopened, copy.to_str().unwrap()).unwrap();
     assert_eq!(reopened.graph().unwrap().name, "Edited");
     assert_eq!(std::fs::read(original).unwrap(), bytes);
@@ -292,9 +292,9 @@ fn explicit_save_paths_cannot_replace_bundled_packages() {
     std::fs::create_dir_all(&assets).unwrap();
     let bundled = tempfile::tempdir_in(assets).unwrap();
     let path = bundled.path().join("source.mcraft");
-    let bytes = file_cmds::save_files_at(&materialcraft_engine::new_session(), "source.mcraft").unwrap().zip().unwrap();
+    let bytes = file_cmds::save_files_at(&snipematerial_engine::new_session(), "source.mcraft").unwrap().zip().unwrap();
     std::fs::write(&path, &bytes).unwrap();
-    let mut session = materialcraft_engine::new_session();
+    let mut session = snipematerial_engine::new_session();
     execute(&mut session, "graph.rename", &json!({"name": "Edited"})).unwrap();
 
     for command in ["file.save", "file.saveAs", "file.saveCopyAs"] {
@@ -309,12 +309,12 @@ fn explicit_save_paths_cannot_replace_bundled_packages() {
 
 #[test]
 fn sbs_saves_report_builtin_font_compatibility() {
-    let directory = std::env::temp_dir().join(format!("materialcraft-font-save-{}", std::process::id()));
+    let directory = std::env::temp_dir().join(format!("snipematerial-font-save-{}", std::process::id()));
     std::fs::create_dir(&directory).unwrap();
-    let mut session = materialcraft_engine::new_session();
+    let mut session = snipematerial_engine::new_session();
     let path = directory.join("original.sbs");
     execute(&mut session, "file.save", &json!({"path": path})).unwrap();
-    execute(&mut session, "graph.node.add", &json!({"def": "text", "params": {"text": "Test", "fontdata": "materialcraft://font/stroke"}})).unwrap();
+    execute(&mut session, "graph.node.add", &json!({"def": "text", "params": {"text": "Test", "fontdata": "snipematerial://font/stroke"}})).unwrap();
 
     let copy = execute(&mut session, "file.saveCopyAs", &json!({"path": directory.join("copy.sbs")})).unwrap();
     let archive = execute(&mut session, "file.saveCopyAs", &json!({"path": directory.join("copy.mcraft")})).unwrap();
@@ -330,7 +330,7 @@ fn sbs_saves_report_builtin_font_compatibility() {
 
 #[test]
 fn sbs_saves_warn_about_transitive_archived_fonts() {
-    use materialcraft_engine::core::{Graph, GraphInstance, Value};
+    use snipematerial_engine::core::{Graph, GraphInstance, Value};
     use std::sync::Arc;
 
     fn caller(name: &str, dependency: &str, target: &str) -> Package {
@@ -352,7 +352,7 @@ fn sbs_saves_warn_about_transitive_archived_fonts() {
     let mut leaf = Package::new("Leaf");
     let mut graph = Graph::new("Leaf");
     let text = graph.add_node("text", [0.0; 2]);
-    graph.node_mut(text).unwrap().params.insert("fontdata".into(), Value::Text("materialcraft://font/stroke".into()));
+    graph.node_mut(text).unwrap().params.insert("fontdata".into(), Value::Text("snipematerial://font/stroke".into()));
     leaf.graphs.push(graph);
     let mut root = caller("Root", "middle.sbs", "Middle");
     root.dependencies.insert("middle.sbs".into(), Arc::new(caller("Middle", "leaf.sbs", "Leaf")));
@@ -381,13 +381,13 @@ fn sbs_saves_warn_about_transitive_archived_fonts() {
 
 #[test]
 fn sbs_saves_skip_fonts_in_dependencies_that_are_not_written() {
-    use materialcraft_engine::core::{Graph, GraphInstance, Value};
+    use snipematerial_engine::core::{Graph, GraphInstance, Value};
     use std::sync::Arc;
 
     let mut leaf = Package::new("Leaf");
     let mut graph = Graph::new("Leaf");
     let text = graph.add_node("text", [0.0; 2]);
-    graph.node_mut(text).unwrap().params.insert("fontdata".into(), Value::Text("materialcraft://font/stroke".into()));
+    graph.node_mut(text).unwrap().params.insert("fontdata".into(), Value::Text("snipematerial://font/stroke".into()));
     leaf.graphs.push(graph);
     let leaf = Arc::new(leaf);
     let mut root = Package::new("Root");
@@ -416,7 +416,7 @@ fn sbs_saves_skip_fonts_in_dependencies_that_are_not_written() {
 
 #[test]
 fn metadata_resource_packages_follow_sbs_save_as_to_another_directory() {
-    use materialcraft_engine::core::{Graph, GraphPortMetadata, MetadataEntry, MetadataKind, Resource, ResourceBytes};
+    use snipematerial_engine::core::{Graph, GraphPortMetadata, MetadataEntry, MetadataKind, Resource, ResourceBytes};
     use std::sync::Arc;
 
     let directory = tempfile::tempdir().unwrap();

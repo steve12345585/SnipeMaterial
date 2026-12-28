@@ -141,7 +141,7 @@ fn connected_selection_performance() {
 
 #[test]
 fn large_material_clipboard_preserves_its_chain_and_undo() {
-    use materialcraft_engine::{
+    use snipematerial_engine::{
         Session,
         core::{Connection, Graph, Package},
         execute,
@@ -167,7 +167,7 @@ fn large_material_clipboard_preserves_its_chain_and_undo() {
     let pasted = session.graph().unwrap();
     assert_eq!(pasted.nodes.len(), 2 * original);
     assert_eq!(pasted.connections.len(), 2 * (original - 1));
-    let upstream = materialcraft_engine::core::GraphIndex::new(pasted).upstream(tail);
+    let upstream = snipematerial_engine::core::GraphIndex::new(pasted).upstream(tail);
     assert_eq!(upstream.len(), original - 1);
     assert!(!upstream.contains(&first));
     execute(&mut session, "edit.undo", &json!({})).unwrap();

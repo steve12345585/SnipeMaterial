@@ -53,7 +53,7 @@ impl Editor {
     }
 }
 
-pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui) {
+pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     if app.shortcuts.is_none() {
         let Some(map) = craft_ui::runtime::commands::keymap(ui.ctx()) else {
             app.ui.windows.shortcuts = false;

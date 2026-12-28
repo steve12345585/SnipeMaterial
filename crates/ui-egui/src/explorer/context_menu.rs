@@ -154,7 +154,7 @@ fn kind(target: &ExplorerTarget) -> &'static str {
 
 /// Shows the context menu of a package, folder, graph or resource, hung from the `List`'s response. Its rows fire their
 /// commands with the target; `menus::dispatch` runs them. A node has no menu.
-/// `bundled` is set when the package is one of MaterialCraft's own library packages.
+/// `bundled` is set when the package is one of SnipeMaterial's own library packages.
 pub(super) fn show(ui: &mut egui::Ui, opener: &egui::Response, target: &ExplorerTarget, path: Option<&str>, bundled: bool) {
     let map = craft_ui::runtime::commands::keymap(ui.ctx());
     let rows = nodes(map.as_deref(), target, path, bundled);

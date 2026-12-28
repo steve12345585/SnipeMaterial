@@ -16,7 +16,7 @@ impl DistanceDevice {
             compilation_options: Default::default(),
             cache: None,
         });
-        let coefficients = materialcraft_nodes::function::gpu_square_root_coefficients().map(|[a, b, c]| [a, b, c, 0]);
+        let coefficients = snipematerial_nodes::function::gpu_square_root_coefficients().map(|[a, b, c]| [a, b, c, 0]);
         let roots = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("Distance square root coefficients"),
             contents: bytemuck::bytes_of(&coefficients),

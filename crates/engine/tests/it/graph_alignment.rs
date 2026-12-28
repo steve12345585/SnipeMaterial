@@ -96,7 +96,7 @@ fn malformed_embedded_targets_never_fall_back_to_parent_selection() {
 /// them all. Without it they lie on top of each other.
 #[test]
 fn stacked_alignment_moves_only_overlapping_nodes_apart() {
-    const CARD: f32 = materialcraft_engine::NODE_CARD_SIDE;
+    const CARD: f32 = snipematerial_engine::NODE_CARD_SIDE;
     for (mode, aligned, along) in [("left", 0, 1), ("hcenter", 0, 1), ("right", 0, 1), ("top", 1, 0), ("vcenter", 1, 0), ("bottom", 1, 0)] {
         let mut session = new_session();
         let at = |across: f32, along_at: f32| if along == 1 { [across, along_at] } else { [along_at, across] };

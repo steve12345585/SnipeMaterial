@@ -46,7 +46,7 @@ impl StagedFile {
         let parent = path.parent().filter(|parent| !parent.as_os_str().is_empty()).unwrap_or_else(|| std::path::Path::new("."));
         let error = |e: std::io::Error| FormatError::Io(format!("{}: {e}", path.display()));
         let mut builder = tempfile::Builder::new();
-        builder.prefix(".materialcraft-");
+        builder.prefix(".snipematerial-");
 
         // A private directory protects staged files while they inherit destination permissions and ACLs
         #[cfg(unix)]

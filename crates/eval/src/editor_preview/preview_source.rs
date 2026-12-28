@@ -1,8 +1,8 @@
 use super::{Decoder, NODE_FACE_SIDE, NodePicture};
 use crate::{Cache, Cooked, NodeOutput, NodeResult, Options, PreviewSampling};
 use craft_texture::Image;
-use materialcraft_core::{EvaluationEnvironment, NodeId, Package};
-use materialcraft_nodes::atomic::BlurExecutor;
+use snipematerial_core::{EvaluationEnvironment, NodeId, Package};
+use snipematerial_nodes::atomic::BlurExecutor;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, Weak};
 
@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex, Weak};
 pub struct PreviewSource {
     pub(super) package: Package,
     pub(super) inputs: BTreeMap<String, Image>,
-    pub(super) overrides: BTreeMap<String, materialcraft_core::Value>,
+    pub(super) overrides: BTreeMap<String, snipematerial_core::Value>,
     pub(super) graph: usize,
     pub(super) environment: EvaluationEnvironment,
     pub(super) decoder: Arc<Decoder>,
@@ -60,11 +60,11 @@ impl PreviewSource {
         let size = [image.width(), image.height()];
         let reduced = size.map(|side| side.min(NODE_FACE_SIDE));
         let cancelled = || cancel.is_some_and(|flag| flag.load(std::sync::atomic::Ordering::Relaxed));
-        let Some(bytes) = materialcraft_nodes::thumbnail::rgba8(image, reduced, &cancelled) else { return false };
+        let Some(bytes) = snipematerial_nodes::thumbnail::rgba8(image, reduced, &cancelled) else { return false };
         let icon = Arc::new(super::host_thumbnail::HostThumbnail(bytes));
         let picture = NodePicture { icon, source: self.clone(), id, port, key: result.key, mean: Arc::default() };
         let format = result.output_base(port).map_or(result.base.format, |base| base.format);
-        let preview = materialcraft_nodes::atomic::MaterialImage::new(size, image.kind(), format, Arc::new(picture), || None);
+        let preview = snipematerial_nodes::atomic::MaterialImage::new(size, image.kind(), format, Arc::new(picture), || None);
         Arc::make_mut(&mut result.outputs)[port] = NodeOutput::Device(Arc::new(preview));
         true
     }

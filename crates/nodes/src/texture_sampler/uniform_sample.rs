@@ -1,4 +1,4 @@
-use materialcraft_core::OutputFormat;
+use snipematerial_core::OutputFormat;
 
 pub(crate) struct UniformSample {
     texels: [[u32; 2]; 4],

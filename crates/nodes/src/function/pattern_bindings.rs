@@ -1,5 +1,5 @@
 use super::{ProgramCode, lanes, shader_type};
-use materialcraft_core::{Value, ValueType};
+use snipematerial_core::{Value, ValueType};
 use std::{collections::BTreeMap, fmt::Write};
 
 /// Function calls inherit reads, but only executed assignments determine free wire presence.

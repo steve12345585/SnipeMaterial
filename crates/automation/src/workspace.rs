@@ -464,7 +464,7 @@ mod tests {
     fn a_late_export_write_failure_preserves_earlier_maps_and_can_be_retried() {
         let directory = tempfile::tempdir().unwrap();
         let (inside, _, workspace) = roots(directory.path());
-        let mut app = crate::Headless::new(materialcraft_engine::new_session(), crate::Filesystem::Workspace(workspace.clone()));
+        let mut app = crate::Headless::new(snipematerial_engine::new_session(), crate::Filesystem::Workspace(workspace.clone()));
         app.command_run("graph.size", json!({"width":16})).unwrap();
         let source = app.command_run("graph.node.add", json!({"def":"uniform"})).unwrap()["id"].clone();
         for name in ["first", "second"] {

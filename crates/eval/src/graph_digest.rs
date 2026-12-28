@@ -1,4 +1,4 @@
-use materialcraft_core::{Graph, Node};
+use snipematerial_core::{Graph, Node};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::{Mutex, PoisonError};
 
@@ -49,7 +49,7 @@ fn digest(graph: &Graph) -> u64 {
 
 /// Write the graph fields used by a cook to a content key, excluding editor layout.
 pub fn write_graph_cook_content(graph: &Graph, bytes: &mut impl std::io::Write) -> serde_json::Result<()> {
-    let materialcraft_core::GraphData {
+    let snipematerial_core::GraphData {
         name,
         folder,
         function,

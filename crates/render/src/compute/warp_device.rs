@@ -6,7 +6,7 @@ use craft_texture::{
     Image,
     filters::{FilterPlan, GrayFilter as SharedFilter, Precision},
 };
-use materialcraft_nodes::atomic::{BlurExecution, GrayFilter};
+use snipematerial_nodes::atomic::{BlurExecution, GrayFilter};
 use std::{collections::HashMap, time::Instant};
 use wgpu::BufferUsages as Usage;
 

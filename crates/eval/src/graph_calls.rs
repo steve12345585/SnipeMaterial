@@ -1,7 +1,7 @@
 //! Drive nested graph cooks on a heap stack. Each suspended parent keeps its prepared
 //! nodes, inputs and cache state until the child returns its actual outputs.
 use crate::{Cache, Cooked, Options, graph_execution::cook_graph};
-use materialcraft_core::{Graph, Package};
+use snipematerial_core::{Graph, Package};
 #[cfg(not(target_arch = "wasm32"))]
 use std::task::{Context, Waker};
 use std::{

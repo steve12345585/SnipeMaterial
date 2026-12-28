@@ -1,10 +1,10 @@
 use super::{OwnerProperties, breadcrumb_properties, folder, graph, inspect, package, pattern_graph};
 use crate::{
-    MaterialCraftApp,
+    SnipeMaterialApp,
     graph::{editor_target::EditorTarget, node_selection},
     i18n::tr,
 };
-use materialcraft_engine::{AnnotationSelection, AnnotationTarget, GraphTab, GraphTarget, core::NodeId};
+use snipematerial_engine::{AnnotationSelection, AnnotationTarget, GraphTab, GraphTarget, core::NodeId};
 
 /// The inspector's explicit target while its title pin is set.
 #[derive(Clone)]
@@ -19,7 +19,7 @@ pub(crate) enum PinnedProperties {
 }
 
 impl PinnedProperties {
-    fn capture(app: &MaterialCraftApp) -> Option<Self> {
+    fn capture(app: &SnipeMaterialApp) -> Option<Self> {
         if let Some(subject) = crate::view3d::inspected(app) {
             return Some(Self::View3d(subject));
         }
@@ -69,7 +69,7 @@ impl PinnedProperties {
         })
     }
 
-    pub(super) fn label(&self, app: &MaterialCraftApp) -> Option<String> {
+    pub(super) fn label(&self, app: &SnipeMaterialApp) -> Option<String> {
         Some(match self {
             Self::Graph(tab) => tab.target.get(&app.session).ok()?.name.clone(),
             Self::Owner(tab, owner) => owner.label(tab.target.get(&app.session).ok()?)?,
@@ -84,7 +84,7 @@ impl PinnedProperties {
         })
     }
 
-    pub(super) fn show(&self, app: &mut MaterialCraftApp, ui: &mut egui::Ui) {
+    pub(super) fn show(&self, app: &mut SnipeMaterialApp, ui: &mut egui::Ui) {
         match self {
             Self::Graph(tab) => inspect(app, ui, tab.target, |app, ui| graph::show(app, ui, tab.target)),
             Self::Owner(tab, owner) => owner.show(app, ui, tab.target),
@@ -99,11 +99,11 @@ impl PinnedProperties {
     }
 }
 
-pub(crate) fn is_pinned(app: &MaterialCraftApp) -> bool {
+pub(crate) fn is_pinned(app: &SnipeMaterialApp) -> bool {
     app.pinned_properties.is_some()
 }
 
-pub(crate) fn toggle_pin(app: &mut MaterialCraftApp) -> bool {
+pub(crate) fn toggle_pin(app: &mut SnipeMaterialApp) -> bool {
     crate::edit_commit::flush_pending_text(app);
     if app.pinned_properties.take().is_none() {
         app.pinned_properties = PinnedProperties::capture(app);
@@ -112,7 +112,7 @@ pub(crate) fn toggle_pin(app: &mut MaterialCraftApp) -> bool {
 }
 
 /// Keep the graph identity across structural edits, releasing the pin when its target disappears.
-pub(crate) fn refresh_pin(app: &mut MaterialCraftApp, command: &str) {
+pub(crate) fn refresh_pin(app: &mut SnipeMaterialApp, command: &str) {
     let Some(mut pin) = app.pinned_properties.take() else { return };
 
     let graph_only = matches!(pin, PinnedProperties::Graph(_));
@@ -148,11 +148,11 @@ mod tests {
     fn reloading_the_pinned_graph_does_not_inspect_a_replacement_node() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("replacement.mcraft");
-        let mut replacement = materialcraft_engine::new_session();
+        let mut replacement = snipematerial_engine::new_session();
         let other = replacement.graph_mut().unwrap().add_node("blur", [0.0; 2]);
-        materialcraft_engine::commands::execute_request(&mut replacement, "file.saveAs", &json!({"path": path})).unwrap();
+        snipematerial_engine::commands::execute_request(&mut replacement, "file.saveAs", &json!({"path": path})).unwrap();
 
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let original = app.session.graph_mut().unwrap().add_node("uniform", [0.0; 2]);
         assert_eq!(original, other);
         app.session.path = Some(path.display().to_string());

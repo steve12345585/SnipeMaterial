@@ -199,7 +199,7 @@ fn canvas(app: &mut SnipeMaterialApp, ui: &mut Ui) {
 
     // Prioritize the Explorer jump and keep the current zoom
     if let Some((target, node)) = app.graph.center_output.take()
-        && target == materialcraft_engine::GraphTarget::active(&app.session)
+        && target == snipematerial_engine::GraphTarget::active(&app.session)
         && let Some(card) = list.topology.rows.get(&node).and_then(|row| list.positions.get(*row))
     {
         given.center = doc_rect(*card).center();
@@ -349,7 +349,7 @@ fn canvas(app: &mut SnipeMaterialApp, ui: &mut Ui) {
 }
 
 /// With several nodes selected, a small ringed dot on the top-right corner marks the node the Properties panel edits.
-pub(crate) fn mark_inspected(app: &MaterialCraftApp, ui: &Ui, canvas_rect: Rect, count: usize, inspected: Option<crate::properties::OwnerProperties>) {
+pub(crate) fn mark_inspected(app: &SnipeMaterialApp, ui: &Ui, canvas_rect: Rect, count: usize, inspected: Option<crate::properties::OwnerProperties>) {
     if count < 2 {
         return;
     }
@@ -358,7 +358,7 @@ pub(crate) fn mark_inspected(app: &MaterialCraftApp, ui: &Ui, canvas_rect: Rect,
     let id = match owner {
         crate::properties::OwnerProperties::Material(id) => id,
         crate::properties::OwnerProperties::Pattern { node, .. } | crate::properties::OwnerProperties::Function { node, .. } => {
-            materialcraft_engine::core::NodeId(u64::from(node))
+            snipematerial_engine::core::NodeId(u64::from(node))
         }
     };
 

@@ -1,8 +1,8 @@
 use std::sync::Arc;
 
-use materialcraft_engine::image::Image;
-use materialcraft_engine::nodes::atomic::MaterialImage;
-use materialcraft_render::image_display::DisplaySettings;
+use snipematerial_engine::image::Image;
+use snipematerial_engine::nodes::atomic::MaterialImage;
+use snipematerial_render::image_display::DisplaySettings;
 
 use super::device_display::DeviceDisplay;
 

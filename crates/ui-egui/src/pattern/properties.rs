@@ -30,16 +30,16 @@ pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
         return;
     };
     let inspected = crate::graph::node_selection::inspected(&editor.selection, editor.inspected_node);
-    show_at(app, ui, materialcraft_engine::GraphTarget::active(&app.session), editor.node, inspected);
+    show_at(app, ui, snipematerial_engine::GraphTarget::active(&app.session), editor.node, inspected);
 }
 
-pub(crate) fn show_at(app: &mut MaterialCraftApp, ui: &mut Ui, target: materialcraft_engine::GraphTarget, owner: NodeId, inspected: Option<u32>) {
+pub(crate) fn show_at(app: &mut SnipeMaterialApp, ui: &mut Ui, target: snipematerial_engine::GraphTarget, owner: NodeId, inspected: Option<u32>) {
     let Some(graph) = target.get(&app.session).ok().and_then(|graph| crate::properties::pattern_graph(graph, owner)) else { return };
     let node_data = graph.nodes.iter().find(|node| Some(node.id) == inspected).cloned();
     let root = graph.root;
     let mut edits = Vec::new();
     let mut function_target = None;
-    let active = target == materialcraft_engine::GraphTarget::active(&app.session);
+    let active = target == snipematerial_engine::GraphTarget::active(&app.session);
     let saved = node_data.as_ref().filter(|_| active).and_then(|node| saved_parameters(app, owner, node.id));
 
     // Match the material panel inset and row layout
@@ -75,7 +75,7 @@ pub(crate) fn show_at(app: &mut MaterialCraftApp, ui: &mut Ui, target: materialc
                 }
             };
             let applies = !matches!(parameter.id, "imageindex" | "imagefiltering" | "imagepremul")
-                || pattern.is_none_or(materialcraft_engine::nodes::pattern::image_pattern);
+                || pattern.is_none_or(snipematerial_engine::nodes::pattern::image_pattern);
             ui.push_id(parameter.id, |ui| {
                 if !applies && !function {
                     ui.disable();
@@ -131,7 +131,7 @@ mod tests {
     /// it as they show a click (#449).
     #[test]
     fn an_automation_selection_reaches_the_open_fx_map_editor() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         let owner = NodeId(app.run("graph.node.add", json!({"def": "fx_map"})).unwrap()["id"].as_u64().unwrap());
         let graph = PatternGraph::with_root(PatternNodeKind::Quadrant);
         let root = graph.nodes[0].id;
@@ -178,8 +178,8 @@ mod tests {
         let mut harness = quadrant_harness();
         let editor = harness.state().pattern_editor.as_ref().unwrap();
         let (owner, root) = (editor.node, editor.selection[0]);
-        let set = |harness: &mut Harness<'_, MaterialCraftApp>, parameter: &str, value: Value| {
-            let edit = materialcraft_engine::PatternEdit::Value { id: root, parameter: parameter.into(), value: Some(value) };
+        let set = |harness: &mut Harness<'_, SnipeMaterialApp>, parameter: &str, value: Value| {
+            let edit = snipematerial_engine::PatternEdit::Value { id: root, parameter: parameter.into(), value: Some(value) };
             harness.state_mut().run("graph.pattern.edit", json!({"id": owner, "edit": edit})).unwrap();
             harness.run();
         };

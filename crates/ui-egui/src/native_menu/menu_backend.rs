@@ -10,7 +10,7 @@ use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use serde_json::json;
 
-use crate::{MaterialCraftApp, UiState};
+use crate::{SnipeMaterialApp, UiState};
 
 #[derive(Default)]
 struct MenuBackend {
@@ -37,11 +37,11 @@ impl Backend for MenuBackend {
     }
 }
 
-fn harness(backend: MenuBackend) -> Harness<'static, MaterialCraftApp> {
+fn harness(backend: MenuBackend) -> Harness<'static, SnipeMaterialApp> {
     let mut harness = Harness::builder().with_size(vec2(1600.0, 960.0)).build_eframe(|cc| {
-        MaterialCraftApp::install_headless_runtime(&cc.egui_ctx, None).unwrap();
+        SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).unwrap();
         craft_ui::testing::windows::set_os(&cc.egui_ctx, Platform::Mac);
-        let mut app = MaterialCraftApp::for_platform(materialcraft_engine::new_session(), UiState::default(), Platform::Mac);
+        let mut app = SnipeMaterialApp::for_platform(snipematerial_engine::new_session(), UiState::default(), Platform::Mac);
         app.session.graph_mut().unwrap().size = [5; 2];
         let node = app.run("graph.node.add", json!({"def": "output", "label":"Map"})).unwrap()["id"].clone();
         app.run("graph.select", json!({"ids": [node]})).unwrap();
@@ -52,7 +52,7 @@ fn harness(backend: MenuBackend) -> Harness<'static, MaterialCraftApp> {
     harness
 }
 
-fn clipboard(harness: &mut Harness<'static, MaterialCraftApp>) -> Option<String> {
+fn clipboard(harness: &mut Harness<'static, SnipeMaterialApp>) -> Option<String> {
     // A key equivalent and a command can reach the clipboard on different frames
     for _ in 0..3 {
         harness.step();

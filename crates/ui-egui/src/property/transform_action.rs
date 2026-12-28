@@ -1,11 +1,11 @@
 //! Rotate, mirror and scale the displayed output of a node with a 2×2 transform matrix.
 
-use crate::{MaterialCraftApp, i18n::tr};
+use crate::{SnipeMaterialApp, i18n::tr};
 use craft_ui::buttons::Button;
 use craft_ui::contract::{Bind, Props as _, Show as _, ShowContainer as _, Sizing};
 use craft_ui::layout_components::Row;
 use egui::Ui;
-use materialcraft_engine::core::{NodeId, Value};
+use snipematerial_engine::core::{NodeId, Value};
 use serde_json::json;
 
 /// One action in output space.
@@ -50,10 +50,10 @@ pub(crate) fn apply(action: TransformAction, matrix: [f32; 4]) -> [f32; 4] {
 }
 
 /// The action buttons under a transform matrix row. A click writes the combined matrix through `graph.node.param`.
-pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut Ui, node: NodeId, parameter: &str, current: &Value) {
+pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, node: NodeId, parameter: &str, current: &Value) {
     let Some(matrix) = current.as_vec4().filter(|_| matches!(current, Value::Float4(_))) else { return };
     let mut picked = None;
-    let key = ui.make_persistent_id((materialcraft_engine::GraphTarget::active(&app.session), node, parameter, "transform actions"));
+    let key = ui.make_persistent_id((snipematerial_engine::GraphTarget::active(&app.session), node, parameter, "transform actions"));
     let mut draft = app.controls_for(node).transforms.get(&key).copied().unwrap_or([0.0, 100.0, 100.0]);
     for (i, (caption, action)) in [("Angle (degrees)", "Apply angle"), ("Width (%)", "Apply width"), ("Height (%)", "Apply height")].into_iter().enumerate() {
         ui.push_id(action, |ui| {
@@ -117,7 +117,7 @@ mod tests {
 
     #[test]
     fn turns_and_mirrors_act_on_the_displayed_pixels() {
-        use materialcraft_engine::{
+        use snipematerial_engine::{
             core::{OutputFormat, Value},
             image::Image,
             nodes::{CookContext, find},

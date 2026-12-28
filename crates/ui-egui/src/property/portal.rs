@@ -4,7 +4,7 @@ use craft_behavior::value::EditEvents;
 use craft_ui::contract::{Bind, Entry, Props as _, Show as _, Sizing};
 use craft_ui::pickers::Select;
 use craft_ui::text::TextField;
-use materialcraft_engine::core::DotPortal;
+use snipematerial_engine::core::DotPortal;
 
 pub(crate) fn fields(
     ui: &mut egui::Ui,

@@ -15,9 +15,9 @@ use craft_ui::runtime::commands::{ClipItem, ClipboardHandle};
 use craft_ui::runtime::env::Env;
 use craft_ui::text::TextField;
 use egui::Ui;
-use materialcraft_engine::image::{linear_to_srgb, srgb_to_linear};
+use snipematerial_engine::image::{linear_to_srgb, srgb_to_linear};
 
-use crate::{MaterialCraftApp, i18n::tr};
+use crate::{SnipeMaterialApp, i18n::tr};
 
 use super::{area_edit::AreaEdit, color_modes::ColorModes, color_target::ColorTarget};
 
@@ -37,7 +37,7 @@ pub(super) struct PropertyColors {
     material_modes: std::collections::HashMap<(u64, egui::Id), ColorModes>,
 }
 
-pub(crate) fn refresh(app: &mut MaterialCraftApp, command: &str) {
+pub(crate) fn refresh(app: &mut SnipeMaterialApp, command: &str) {
     let session = &app.session;
     let modes = &mut app.view3d.property_colors.material_modes;
     match command {
@@ -47,7 +47,7 @@ pub(crate) fn refresh(app: &mut MaterialCraftApp, command: &str) {
     }
 }
 
-pub(super) fn row(app: &mut MaterialCraftApp, ui: &mut Ui, target: ColorTarget) {
+pub(super) fn row(app: &mut SnipeMaterialApp, ui: &mut Ui, target: ColorTarget) {
     let (enabled, color) = target.read(app);
     let mut modes = app.view3d.property_colors.modes[target as usize];
     let label = tr(if target == ColorTarget::CameraBackground { "Background Color" } else { "Color" });
@@ -62,14 +62,14 @@ pub(super) fn row(app: &mut MaterialCraftApp, ui: &mut Ui, target: ColorTarget) 
     app.view3d.property_colors.modes[target as usize] = modes;
 }
 
-pub(crate) fn open(app: &mut MaterialCraftApp, ui: &Ui, owner: impl std::hash::Hash + std::fmt::Debug) {
+pub(crate) fn open(app: &mut SnipeMaterialApp, ui: &Ui, owner: impl std::hash::Hash + std::fmt::Debug) {
     app.view3d.property_colors.material_editor = Some(ui.scope_id().with(("property-color", app.session.document_id, app.session.graph, owner)));
     app.view3d.property_colors.editor = None;
 }
 
 /// A color property. The document, owner and widget scope identify both its edit state and pending screen pick.
 fn input(
-    app: &mut MaterialCraftApp,
+    app: &mut SnipeMaterialApp,
     ui: &mut Ui,
     owner: impl std::hash::Hash + std::fmt::Debug,
     label: &str,
@@ -110,7 +110,7 @@ fn input(
 }
 
 pub(crate) fn graph_input(
-    app: &mut MaterialCraftApp,
+    app: &mut SnipeMaterialApp,
     ui: &mut Ui,
     owner: impl std::hash::Hash + std::fmt::Debug,
     label: &str,
@@ -123,7 +123,7 @@ pub(crate) fn graph_input(
 }
 
 pub(crate) fn display_input(
-    app: &mut MaterialCraftApp,
+    app: &mut SnipeMaterialApp,
     ui: &mut Ui,
     owner: impl std::hash::Hash + std::fmt::Debug,
     label: &str,
@@ -160,7 +160,7 @@ fn toggle(ui: &mut Ui, name: &'static str, on: &mut bool) {
     mode_checkbox(name, Bind::bound(on)).show(ui);
 }
 
-fn eyedropper(app: &mut MaterialCraftApp, ui: &mut Ui, target: egui::Id) {
+fn eyedropper(app: &mut SnipeMaterialApp, ui: &mut Ui, target: egui::Id) {
     let pick = &mut app.view3d.property_colors.pick;
     let available = pick.available(Env::of(ui).view().shell().caps);
     if IconButton::new(IconId::new("eyedropper"))
@@ -217,7 +217,7 @@ fn gray_channel(control: &mut ColorControl, ui: &mut Ui, modes: &ColorModes) {
     }
 }
 
-pub(crate) fn grayscale(app: &mut MaterialCraftApp, ui: &mut Ui, owner: impl std::hash::Hash + std::fmt::Debug, label: &str, level: f32) -> EditEvents<f32> {
+pub(crate) fn grayscale(app: &mut SnipeMaterialApp, ui: &mut Ui, owner: impl std::hash::Hash + std::fmt::Debug, label: &str, level: f32) -> EditEvents<f32> {
     graph_input(app, ui, owner, label, [level, level, level, 1.0], Channels::Gray).map(|[r, g, b, _]| if r == g && g == b { r } else { (r + g + b) / 3.0 })
 }
 
@@ -279,11 +279,11 @@ fn channels(control: &mut ColorControl, ui: &mut Ui, modes: &mut ColorModes, hsv
     }
 }
 
-pub(crate) fn windows(app: &mut MaterialCraftApp, ui: &mut Ui) {
+pub(crate) fn windows(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let document = app.session.document_id;
     let state = &mut app.view3d.property_colors;
     state.pick.tick(ui.ctx(), document);
-    ScreenColorPicker::new(&mut state.pick, "MaterialCraft").show(ui);
+    ScreenColorPicker::new(&mut state.pick, "SnipeMaterial").show(ui);
     let env = Env::of(ui);
     if let Some(message) = state.pick.take_status(&env.words::<ScreenPickerWords>()) {
         app.toast(env.view().resolve(&message.text).as_str(), true);
@@ -319,7 +319,7 @@ pub(crate) fn windows(app: &mut MaterialCraftApp, ui: &mut Ui) {
     }
 }
 
-fn editor(app: &mut MaterialCraftApp, ui: &mut Ui, control: &mut ColorControl, modes: &mut ColorModes) {
+fn editor(app: &mut SnipeMaterialApp, ui: &mut Ui, control: &mut ColorControl, modes: &mut ColorModes) {
     let color = control.color;
     modes.remember(color);
     let hsv = modes.hsb(color);
@@ -410,14 +410,14 @@ mod tests {
 
     #[test]
     fn closing_a_background_package_releases_only_its_color_modes() {
-        let app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let original = app.session.document_id;
         let mut harness = egui_kittest::Harness::builder()
             .with_context_setup(|ctx| {
-                MaterialCraftApp::install_headless_runtime(ctx, None).unwrap();
+                SnipeMaterialApp::install_headless_runtime(ctx, None).unwrap();
             })
             .build_ui_state(
-                |ui, app: &mut MaterialCraftApp| {
+                |ui, app: &mut SnipeMaterialApp| {
                     let _ = graph_input(app, ui, "color", "Color", [0.5; 4], Channels::Rgba);
                 },
                 app,

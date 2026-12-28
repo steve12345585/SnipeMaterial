@@ -1,5 +1,5 @@
-use materialcraft_core::Value;
-use materialcraft_nodes::GraphVariables;
+use snipematerial_core::Value;
+use snipematerial_nodes::GraphVariables;
 use std::collections::BTreeMap;
 
 pub(crate) struct BoundVariables<'a> {

@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
 
-use materialcraft_core::Package;
+use snipematerial_core::Package;
 use sha2::{Digest, Sha256};
 
 use crate::NodeLibrary;
@@ -108,14 +108,14 @@ impl NodeLibrary {
         }
         let source = self.packages.get(package)?;
         let (index, _) = source.graph_by_name(graph)?;
-        if let Ok(mut snapshot) = materialcraft_formats::material::snapshot_with_registry(source, index, &self.packages)
+        if let Ok(mut snapshot) = snipematerial_formats::material::snapshot_with_registry(source, index, &self.packages)
             && !snapshot.graphs.iter().flat_map(|g| &g.nodes).any(|node| {
                 let key = if node.def == "text" { "fontdata" } else { "resource" };
                 node.bindings.contains_key(key) || node.functions.contains_key(key) || node.input_values.contains_key(key)
             })
         {
             let mut hash = Sha256::new();
-            serde_json::to_writer(&mut hash, &("materialcraft-library-preview-v2", package, graph, &snapshot.format_version)).ok()?;
+            serde_json::to_writer(&mut hash, &("snipematerial-library-preview-v2", package, graph, &snapshot.format_version)).ok()?;
             for source_graph in &mut snapshot.graphs {
                 if cancel.load(Ordering::Relaxed) {
                     return None;
@@ -123,7 +123,7 @@ impl NodeLibrary {
                 clear_embedded_layout(source_graph);
                 source_graph.attributes = Default::default();
                 source_graph.presets.clear();
-                materialcraft_eval::write_graph_cook_content(source_graph, &mut hash).ok()?;
+                snipematerial_eval::write_graph_cook_content(source_graph, &mut hash).ok()?;
             }
             hash_resources(&snapshot, &mut hash, cancel)?;
             return Some(hash.finalize().into());
@@ -163,7 +163,7 @@ impl NodeLibrary {
 }
 
 // Embedded canvases serialize their positions and annotations inside parameter values.
-fn clear_embedded_layout(graph: &mut materialcraft_core::Graph) {
+fn clear_embedded_layout(graph: &mut snipematerial_core::Graph) {
     for function in graph.functions_mut() {
         function.annotations = Default::default();
         for node in &mut function.nodes {
@@ -171,7 +171,7 @@ fn clear_embedded_layout(graph: &mut materialcraft_core::Graph) {
         }
     }
     for value in graph.nodes.iter_mut().flat_map(|node| node.params.values_mut()) {
-        if let materialcraft_core::Value::PatternGraph(pattern) = value {
+        if let snipematerial_core::Value::PatternGraph(pattern) = value {
             pattern.annotations = Default::default();
             for node in &mut pattern.nodes {
                 node.position = [0.0; 2];

@@ -2,8 +2,8 @@ use super::fx_map_bitmap::{InputLevels, direct_input};
 use super::mip_chain::MipChain;
 use super::{blur_device::BlurDevice, buffer_plane::BufferPlane, fx_map_float_plane::FxMapFloatPlane, fx_map_pipelines::FxMapPipelines};
 use craft_texture::Kind;
-use materialcraft_core::OutputFormat;
-use materialcraft_nodes::{
+use snipematerial_core::OutputFormat;
+use snipematerial_nodes::{
     atomic::{BlurExecution, MaterialInput, MaterialPlane},
     pattern::{GpuRaster, TILE_SIDE},
 };

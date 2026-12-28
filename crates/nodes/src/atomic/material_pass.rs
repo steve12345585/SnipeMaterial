@@ -3,7 +3,7 @@ mod resize_plan;
 use super::{BlurExecution, BlurExecutor, MaterialImage, MaterialInput, MaterialPlane};
 use crate::CookContext;
 use craft_texture::{Image, Kind};
-use materialcraft_core::OutputFormat;
+use snipematerial_core::OutputFormat;
 use resize_plan::ResizePlan;
 use std::collections::BTreeMap;
 use std::sync::{Arc, atomic::AtomicBool};
@@ -166,7 +166,7 @@ impl MaterialPass {
                 || !super::transformation::supports_matrix(matrix)
                 || !matrix.into_iter().chain(offset).all(|x| x.is_finite() && x.abs() <= MAX_TRANSFORM_COMPONENT)
                 || offset_function.as_ref().is_some_and(|function| {
-                    function.kind != materialcraft_core::ValueType::Float2 || !(0.0..=MAX_TRANSFORM_COMPONENT).contains(&function.magnitude)
+                    function.kind != snipematerial_core::ValueType::Float2 || !(0.0..=MAX_TRANSFORM_COMPONENT).contains(&function.magnitude)
                 })
                 || !original.into_iter().chain(size).all(u32::is_power_of_two)
             {
@@ -340,7 +340,7 @@ impl MaterialPass {
         }
 
         if definition == "levels" {
-            use materialcraft_core::ValueType;
+            use snipematerial_core::ValueType;
 
             if !context.b("clamp_intermediate")
                 || functions.values().any(|shader| !matches!(shader.kind, ValueType::Float | ValueType::Float3 | ValueType::Float4))
@@ -442,11 +442,11 @@ impl MaterialPass {
             }
             "distance" => super::distance::gpu_pass(context, input(0).map(|v| v.kind()), input(1).map(|v| v.kind())),
             "curve" => {
-                let identity = materialcraft_core::Curve::default();
+                let identity = snipematerial_core::Curve::default();
                 if (context.b("expose") && input(0).is_none())
                     || super::CURVE_CHANNELS[1..]
                         .iter()
-                        .any(|(key, _)| matches!(context.value(key),Some(materialcraft_core::Value::Curve(curve)) if curve != &identity))
+                        .any(|(key, _)| matches!(context.value(key),Some(snipematerial_core::Value::Curve(curve)) if curve != &identity))
                 {
                     return None;
                 }

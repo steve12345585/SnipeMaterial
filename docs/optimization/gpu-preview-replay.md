@@ -11,14 +11,14 @@ owners, readbacks and completion boundaries.
 The December 2026 measurements used a Windows desktop with an RTX 5090. The comparison
 for the budget work starts at `6c952c0a`, which already releases non-strategic images.
 The later native editor uses the same bundled assets. Build both revisions with
-`cargo build --locked --profile verify -p materialcraft`. The measurements used the
+`cargo build --locked --profile verify -p snipematerial`. The measurements used the
 optimized verification profile, incremental compilation and rust-lld on Windows.
 Repeat with release packaging before making release claims. Record compiler, driver,
 device, backend, worker count, power state, other GPU users and any build activity.
 Run one material at a time after the builds finish.
 
-1. Launch a fresh native process with isolated preferences (`MATERIALCRAFT_NO_PREFS=1`),
-   `MATERIALCRAFT_COMPUTE=gpu`, a private control connection and the same SBS root.
+1. Launch a fresh native process with isolated preferences (`SNIPEMATERIAL_NO_PREFS=1`),
+   `SNIPEMATERIAL_COMPUTE=gpu`, a private control connection and the same SBS root.
    Leave the worker count and backend at their normal defaults for this matrix.
    Record the actual route. Separately test automatic routing and the CPU oracle.
 2. Wait for the window and control server, then open the sample through `file.open`.
@@ -34,7 +34,7 @@ Run one material at a time after the builds finish.
    Check that at least one final output actually changed. Re-identify the equivalent
    node if the sample changes and record the asset revision.
 5. Repeat each size with the dynamic allowance and a second time with
-   `MATERIALCRAFT_GPU_CACHE_MIB=192`. Use zero for the Bricks 2K pressure control.
+   `SNIPEMATERIAL_GPU_CACHE_MIB=192`. Use zero for the Bricks 2K pressure control.
    Unset the variable for the unrestricted run. A low cap exercises eviction while
    keeping the same device. Real low-memory testing also needs a smaller adapter and
    competing workloads. Record both normal and shared-memory residency when available.
@@ -90,13 +90,13 @@ Run the relevant normal tests and the device-only cases with a real adapter. The
 following commands target the verification profile used in this record.
 
 ```sh
-cargo test --locked --profile verify -p materialcraft-nodes -p materialcraft-eval -p materialcraft-engine -p materialcraft-render
-cargo test --locked --profile verify -p materialcraft-render --lib -- --ignored --test-threads=1
-cargo test --locked --profile verify -p materialcraft-ui-egui --lib -- thumb cook:: view2d::device_display
+cargo test --locked --profile verify -p snipematerial-nodes -p snipematerial-eval -p snipematerial-engine -p snipematerial-render
+cargo test --locked --profile verify -p snipematerial-render --lib -- --ignored --test-threads=1
+cargo test --locked --profile verify -p snipematerial-ui-egui --lib -- thumb cook:: view2d::device_display
 ```
 
 For the [known normal-map comparison](gpu-preview-history.md#open-regressions-and-coverage),
-set `MATERIALCRAFT_COMPUTE=gpu` and `MC_EDITOR_REPLAY_2K=1` and run the UI library
+set `SNIPEMATERIAL_COMPUTE=gpu` and `MC_EDITOR_REPLAY_2K=1` and run the UI library
 test with `-- --ignored worker_publishes_matching_mixed_previews_after_edit_and_undo`.
 Its failure can print full image arrays. Keep those out of source control.
 

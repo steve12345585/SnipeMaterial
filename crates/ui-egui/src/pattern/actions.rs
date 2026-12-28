@@ -74,7 +74,7 @@ pub(super) fn invoke_editor(app: &mut SnipeMaterialApp, editor: &mut PatternEdit
         return;
     }
     if command.starts_with("graph.wire.") {
-        let target = Some(materialcraft_engine::SelectionTarget::Pattern(editor.node));
+        let target = Some(snipematerial_engine::SelectionTarget::Pattern(editor.node));
         crate::graph::wire_actions::edit(app, &wires, &mut editor.selected_wires, target, command);
         return;
     }

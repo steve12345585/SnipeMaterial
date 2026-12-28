@@ -8,7 +8,7 @@ use craft_ui::text::TextField;
 use serde_json::json;
 
 use super::material_name::MaterialName;
-use crate::{MaterialCraftApp, i18n::tr};
+use crate::{SnipeMaterialApp, i18n::tr};
 
 /// The open dialog: the draft name and the answer to OK while the command runs
 #[derive(Default)]
@@ -19,16 +19,16 @@ pub(super) struct MaterialNameDialog {
 }
 
 /// Opens the dialog
-pub(super) fn open(app: &mut MaterialCraftApp) {
+pub(super) fn open(app: &mut SnipeMaterialApp) {
     app.view3d.naming_material = Some(MaterialNameDialog { document: app.session.document_id, ..MaterialNameDialog::default() });
 }
 
-pub(crate) fn is_open(app: &MaterialCraftApp) -> bool {
+pub(crate) fn is_open(app: &SnipeMaterialApp) -> bool {
     app.view3d.naming_material.as_ref().is_some_and(|dialog| dialog.document == app.session.document_id)
 }
 
 /// Shows the dialog while it is open; OK adds the material, on no mesh part yet
-pub(crate) fn show(app: &mut MaterialCraftApp, ui: &mut egui::Ui) {
+pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut egui::Ui) {
     let Some(MaterialNameDialog { document, mut draft, mut held }) = app.view3d.naming_material.take() else { return };
     if document != app.session.document_id {
         return;
@@ -70,7 +70,7 @@ mod tests {
 
     #[test]
     fn naming_a_material_blocks_menus_and_the_draft_does_not_follow_a_document_switch() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let context = egui::Context::default();
         let document = app.session.document_id;
         open(&mut app);

@@ -362,7 +362,7 @@ fn browser_save_asks_for_a_download_name_for_library_aliases() {
 fn browser_sbs_download_warns_about_builtin_font_even_for_a_copy() {
     for copy in [false, true] {
         let (mut app, files) = app();
-        app.run("graph.node.add", json!({"def": "text", "params": {"text": "Test", "fontdata": "materialcraft://font/stroke"}})).unwrap();
+        app.run("graph.node.add", json!({"def": "text", "params": {"text": "Test", "fontdata": "snipematerial://font/stroke"}})).unwrap();
 
         PackageSave::download(&mut app, "font.sbs", copy, false);
         answer(&mut app, &files, Picked::Saved { path: "font_sbs.zip".into(), file_type: None });

@@ -10,18 +10,18 @@ use std::str::FromStr;
 
 use clap::error::ErrorKind;
 use clap::{ArgGroup, Args, FromArgMatches, Parser, Subcommand, ValueEnum};
-use materialcraft_automation::agents::WhenAppClosed;
-use materialcraft_automation::security::{TOKEN_ENV, validate_token};
+use snipematerial_automation::agents::WhenAppClosed;
+use snipematerial_automation::security::{TOKEN_ENV, validate_token};
 use serde_json::{Value, json};
 
 /// The end of the top-level `--help`: library lookup, cooking and exit status.
 const AFTER_HELP: &str = concat!(
-    "Library graphs (`sbs://` links) load from MATERIALCRAFT_SBS_DIR=<dir> if set, else assets/sbs beside\n",
+    "Library graphs (`sbs://` links) load from SNIPEMATERIAL_SBS_DIR=<dir> if set, else assets/sbs beside\n",
     "the executable if it exists, else the build's source checkout. The built-in copy is used when the\n",
     "default folder is missing. A missing referenced graph can produce a load warning (including in successful\n",
     "info output). An explicitly configured missing directory prevents library lookup.\n\n",
     "Single commands cook on the CPU by default. Batches and servers select eligible GPU filters automatically.\n",
-    "Set MATERIALCRAFT_COMPUTE=auto to enable automatic selection for one command, gpu to prefer eligible GPU\n",
+    "Set SNIPEMATERIAL_COMPUTE=auto to enable automatic selection for one command, gpu to prefer eligible GPU\n",
     "filters even on smaller jobs, or cpu to force CPU cooking.\n\n",
     "Exit status:\n  0  success\n  1  a command failed\n  2  usage error\n\n",
     "A process ended by a signal exits 128 + the signal number (130 for Ctrl-C), as in the shell.",
@@ -30,9 +30,9 @@ const AFTER_HELP: &str = concat!(
 const INPUTS: &str =
     "An <INPUT> is an .sbs, .mcraft or .mcmat file, or `sample` (the built-in atomic sample). Packages save as native SBS. See docs/control-protocol.md.";
 
-/// Headless MaterialCraft
+/// Headless SnipeMaterial
 #[derive(Parser, Debug)]
-#[command(name = "materialcraft-cli", propagate_version = true, arg_required_else_help = true, after_help = AFTER_HELP)]
+#[command(name = "snipematerial-cli", propagate_version = true, arg_required_else_help = true, after_help = AFTER_HELP)]
 pub(crate) struct Cli {
     #[command(subcommand)]
     pub(crate) command: Command,
@@ -77,12 +77,12 @@ pub(crate) enum Command {
     Render(RenderArgs),
     /// MCP server on stdio, for agents
     ///
-    /// While agents may use MaterialCraft (Edit > Preferences > AI Agents > Let AI agents use this
+    /// While agents may use SnipeMaterial (Edit > Preferences > AI Agents > Let AI agents use this
     /// window; with the suite's AI-MCP flag, ArtCraft Launcher > Settings > AI agents instead), each
     /// tool call goes to the open window, found by itself: no port or token to configure. Its files
     /// are opened and saved only in the agent folders of Edit > Preferences > AI Agents
-    /// (Documents/ArtCraft/Agents/MaterialCraft by default; the roots do not change them, they replace
-    /// them only in a session without a window). While MaterialCraft is closed, that page's choice (or
+    /// (Documents/ArtCraft/Agents/SnipeMaterial by default; the roots do not change them, they replace
+    /// them only in a session without a window). While SnipeMaterial is closed, that page's choice (or
     /// --when-closed) decides: open it, work without a window, or report an error. Otherwise, and with
     /// --headless, a session without a window, with file access only below the roots.
     Mcp(McpArgs),
@@ -191,7 +191,7 @@ pub(crate) struct BatchArgs {
 
 /// `new`'s template, one the engine makes.
 fn template(s: &str) -> Result<String, UnknownTemplate> {
-    let known: Vec<&'static str> = materialcraft_engine::samples::TEMPLATES.iter().map(|(id, _)| *id).collect();
+    let known: Vec<&'static str> = snipematerial_engine::samples::TEMPLATES.iter().map(|(id, _)| *id).collect();
     if known.contains(&s) { Ok(s.to_string()) } else { Err(UnknownTemplate { name: s.to_string(), known }) }
 }
 
@@ -401,7 +401,7 @@ pub(crate) struct ExportArgs {
 
 fn output_space(s: &str) -> Result<Assignment, BadOutputSpace> {
     let (id, space) = s.rsplit_once('=').filter(|(id, _)| !id.is_empty()).ok_or(BadOutputSpace)?;
-    let space = materialcraft_engine::ColorSpace::from_id(space).ok_or(BadOutputSpace)?;
+    let space = snipematerial_engine::ColorSpace::from_id(space).ok_or(BadOutputSpace)?;
     Ok(Assignment { id: id.to_owned(), value: space.id().to_owned() })
 }
 
@@ -514,7 +514,7 @@ pub(crate) struct UnknownScene {
 }
 
 fn scene(s: &str) -> Result<String, UnknownScene> {
-    let known: Vec<&'static str> = materialcraft_engine::view_cmds::SCENES.iter().map(|(id, _)| *id).collect();
+    let known: Vec<&'static str> = snipematerial_engine::view_cmds::SCENES.iter().map(|(id, _)| *id).collect();
     if known.contains(&s) { Ok(s.to_string()) } else { Err(UnknownScene { name: s.to_string(), known }) }
 }
 
@@ -531,16 +531,16 @@ pub(crate) struct RootArgs {
 
 #[derive(Args, Debug)]
 pub(crate) struct McpArgs {
-    /// Drive an app started with `materialcraft --control <PORT>`. Deprecated: goes away in the next release
+    /// Drive an app started with `snipematerial --control <PORT>`. Deprecated: goes away in the next release
     #[arg(long, value_name = "PORT", conflicts_with_all = ["headless", "when_closed"])]
     pub(crate) bridge: Option<u16>,
-    /// With --bridge: the app's control token (else MATERIALCRAFT_CONTROL_TOKEN, else the file the app wrote)
+    /// With --bridge: the app's control token (else SNIPEMATERIAL_CONTROL_TOKEN, else the file the app wrote)
     #[arg(long, value_name = "TOKEN", requires = "bridge")]
     pub(crate) token: Option<String>,
     /// A session without a window, with file access only below the roots
     #[arg(long, conflicts_with = "when_closed")]
     pub(crate) headless: bool,
-    /// While MaterialCraft is closed: launch, headless or error (else the choice in its preferences)
+    /// While SnipeMaterial is closed: launch, headless or error (else the choice in its preferences)
     #[arg(long, value_name = "CHOICE", value_parser = when_closed)]
     pub(crate) when_closed: Option<String>,
     #[command(flatten)]
@@ -586,7 +586,7 @@ pub(crate) enum UsageError {
     NodeNeedsTwoD,
     #[error("{flag} is for the 3D view, and --view 2d renders one node's output")]
     ThreeDFlag { flag: &'static str },
-    #[error("MATERIALCRAFT_CONTROL_TOKEN is not a control token of 16 to 1024 printable ASCII characters: fix the variable or pass --token")]
+    #[error("SNIPEMATERIAL_CONTROL_TOKEN is not a control token of 16 to 1024 printable ASCII characters: fix the variable or pass --token")]
     EnvironmentToken,
     /// `--full` cooks a graph at full size; a material (a `.mcmat`, or `--size`, `--input`, `--preset`) cooks at its own size
     #[error("--full applies to a graph cook: a material cooks at --size, or at its published size")]
@@ -647,7 +647,7 @@ fn render_view(a: &RenderArgs) -> Result<(), UsageError> {
     }
 }
 
-/// `--bridge` reads `MATERIALCRAFT_CONTROL_TOKEN` when `--token` is not given, and refuses a value
+/// `--bridge` reads `SNIPEMATERIAL_CONTROL_TOKEN` when `--token` is not given, and refuses a value
 /// that is not a token before any server setup. The message names the variable, never its value.
 fn environment_token(token: Option<&str>) -> Result<(), UsageError> {
     if token.is_some_and(|t| !t.trim().is_empty()) {
@@ -675,9 +675,9 @@ impl Command {
             }
             Command::Run(a) => match (&a.output, a.in_place) {
                 (Some(out), false) => {
-                    would_replace("-o", "<INPUT>", &destination(out, materialcraft_engine::file_cmds::package_path), &a.input, true).map_err(|e| ("run", e))
+                    would_replace("-o", "<INPUT>", &destination(out, snipematerial_engine::file_cmds::package_path), &a.input, true).map_err(|e| ("run", e))
                 }
-                (Some(out), true) if !same_file(&destination(out, materialcraft_engine::file_cmds::package_path), &a.input) => {
+                (Some(out), true) if !same_file(&destination(out, snipematerial_engine::file_cmds::package_path), &a.input) => {
                     Err(("run", UsageError::InPlaceNotUsed))
                 }
                 _ => Ok(()),
@@ -721,7 +721,7 @@ impl Command {
 /// Parses the arguments (without the program name). Help and the version come back as errors too,
 /// which print to stdout and exit 0.
 pub(crate) fn parse(args: &[OsString]) -> Result<Cli, clap::Error> {
-    let matches = crate::command().try_get_matches_from(std::iter::once(OsString::from("materialcraft-cli")).chain(args.iter().cloned()))?;
+    let matches = crate::command().try_get_matches_from(std::iter::once(OsString::from("snipematerial-cli")).chain(args.iter().cloned()))?;
     let cli = Cli::from_arg_matches(&matches)?;
     cli.command.check().map_err(|(sub, e)| e.into_clap(sub))?;
     Ok(cli)

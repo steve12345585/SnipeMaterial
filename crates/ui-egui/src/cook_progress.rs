@@ -1,5 +1,5 @@
 //! Pictures completed in the active editor cook. The session publishes the coherent material at the end.
-use materialcraft_engine::{core::NodeId, eval::NodeResult};
+use snipematerial_engine::{core::NodeId, eval::NodeResult};
 use std::{
     collections::HashMap,
     sync::{

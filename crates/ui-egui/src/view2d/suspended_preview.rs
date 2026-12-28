@@ -1,10 +1,10 @@
 use std::sync::{Arc, OnceLock, Weak};
 
-use materialcraft_engine::eval::NODE_FACE_SIDE;
-use materialcraft_engine::image::Image;
-use materialcraft_engine::nodes::atomic::MaterialImage;
+use snipematerial_engine::eval::NODE_FACE_SIDE;
+use snipematerial_engine::image::Image;
+use snipematerial_engine::nodes::atomic::MaterialImage;
 
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 
 /// Only the retained thumbnail is readable without a new cook while rendering is suspended.
 pub(super) struct SuspendedPreview {
@@ -13,7 +13,7 @@ pub(super) struct SuspendedPreview {
 }
 
 impl SuspendedPreview {
-    pub(super) fn request(app: &mut MaterialCraftApp, ctx: &egui::Context, image: Arc<MaterialImage>) {
+    pub(super) fn request(app: &mut SnipeMaterialApp, ctx: &egui::Context, image: Arc<MaterialImage>) {
         let source = Arc::downgrade(&image);
         if app.view2d.suspended_preview.as_ref().is_some_and(|held| held.source.ptr_eq(&source)) {
             return;

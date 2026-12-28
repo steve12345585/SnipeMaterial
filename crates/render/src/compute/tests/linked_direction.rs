@@ -1,6 +1,6 @@
 use super::*;
-use materialcraft_core::{FunctionGraph, GraphInstance, GraphPort, Value, ValueType};
-use materialcraft_nodes::function::{EvaluationContext, EvaluationState, FunctionScope, GpuFunctionOutput, compile_with_literal_inputs, gpu_parameter};
+use snipematerial_core::{FunctionGraph, GraphInstance, GraphPort, Value, ValueType};
+use snipematerial_nodes::function::{EvaluationContext, EvaluationState, FunctionScope, GpuFunctionOutput, compile_with_literal_inputs, gpu_parameter};
 
 #[test]
 #[cfg_attr(not(feature = "compute-adapter-tests"), ignore = "requires an admitted compute adapter")]

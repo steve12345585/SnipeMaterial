@@ -35,7 +35,7 @@ fn help_and_the_version_go_to_stdout_with_exit_0() {
     for args in [&["--help"][..], &["-h"], &["help"], &["--version"], &["-V"]] {
         let got = invoke(args.iter().copied());
         assert_eq!((got.code, got.err.as_str()), (0, ""), "{args:?}");
-        assert!(got.out.contains("materialcraft-cli"), "{args:?}: {}", got.out);
+        assert!(got.out.contains("snipematerial-cli"), "{args:?}: {}", got.out);
     }
     let help = invoke(["--help"]).out;
 
@@ -48,7 +48,7 @@ fn help_and_the_version_go_to_stdout_with_exit_0() {
         for flag in ["--help", "-h"] {
             let got = invoke([sub, flag]);
             assert_eq!((got.code, got.err.as_str()), (0, ""), "{sub} {flag}");
-            assert!(got.out.contains(&format!("Usage: materialcraft-cli {sub}")), "{sub}: {}", got.out);
+            assert!(got.out.contains(&format!("Usage: snipematerial-cli {sub}")), "{sub}: {}", got.out);
         }
         assert_eq!(invoke(["help", sub]).out, invoke([sub, "--help"]).out, "{sub}");
     }
@@ -57,12 +57,12 @@ fn help_and_the_version_go_to_stdout_with_exit_0() {
 #[test]
 fn every_subcommand_takes_the_version_and_there_is_no_version_subcommand() {
     let top = invoke(["--version"]).out;
-    let want = top.strip_prefix("materialcraft-cli ").unwrap().trim_end().to_string();
-    assert!(want.starts_with(materialcraft_engine::VERSION), "{want}");
+    let want = top.strip_prefix("snipematerial-cli ").unwrap().trim_end().to_string();
+    assert!(want.starts_with(snipematerial_engine::VERSION), "{want}");
     for sub in SUBCOMMANDS {
         for flag in ["--version", "-V"] {
             let got = invoke([sub, flag]);
-            assert_eq!((got.code, got.out.as_str(), got.err.as_str()), (0, format!("materialcraft-cli-{sub} {want}\n").as_str(), ""), "{sub} {flag}");
+            assert_eq!((got.code, got.out.as_str(), got.err.as_str()), (0, format!("snipematerial-cli-{sub} {want}\n").as_str(), ""), "{sub} {flag}");
         }
     }
     usage_error(&["version"]);
@@ -72,7 +72,7 @@ fn every_subcommand_takes_the_version_and_there_is_no_version_subcommand() {
 fn no_arguments_is_a_usage_error_that_prints_the_help_on_stderr() {
     let got = invoke(Vec::<OsString>::new());
     assert_eq!((got.code, got.out.as_str()), (2, ""));
-    assert!(got.err.contains("Usage: materialcraft-cli <COMMAND>"), "{}", got.err);
+    assert!(got.err.contains("Usage: snipematerial-cli <COMMAND>"), "{}", got.err);
 }
 
 #[test]
@@ -209,7 +209,7 @@ fn export_selects_maps_and_controls_stored_color() {
     let all = dir.join("all");
     let one = dir.join("one");
     let override_only = dir.join("override");
-    let read = |folder: &std::path::Path| materialcraft_engine::formats::decode(&std::fs::read(folder.join("basecolor.png")).unwrap(), true).unwrap();
+    let read = |folder: &std::path::Path| snipematerial_engine::formats::decode(&std::fs::read(folder.join("basecolor.png")).unwrap(), true).unwrap();
 
     let default = invoke(argv(&[&"export", &source, &all, &"--pattern", &"$(identifier)"]));
     let linear = invoke(argv(&[&"export", &source, &one, &"--pattern", &"$(identifier)", &"--output-id", &"basecolor", &"--color-space", &"basecolor=Linear"]));
@@ -446,8 +446,8 @@ fn a_closed_stdout_is_not_an_error() {
         }
     }
     let mut err = Vec::new();
-    assert_eq!(materialcraft_cli::run(["commands"], &mut Closed, &mut err), 0);
-    assert_eq!(materialcraft_cli::run(["--help"], &mut Closed, &mut err), 0);
+    assert_eq!(snipematerial_cli::run(["commands"], &mut Closed, &mut err), 0);
+    assert_eq!(snipematerial_cli::run(["--help"], &mut Closed, &mut err), 0);
     assert!(err.is_empty());
 }
 
@@ -503,10 +503,10 @@ fn a_result_that_cannot_be_written_fails_the_command() {
         }
     }
     let mut err = Vec::new();
-    assert_eq!(materialcraft_cli::run(["commands"], &mut Full, &mut err), 1);
+    assert_eq!(snipematerial_cli::run(["commands"], &mut Full, &mut err), 1);
     assert!(String::from_utf8_lossy(&err).starts_with("error: cannot write the result"), "{}", String::from_utf8_lossy(&err));
     let mut err = Vec::new();
-    assert_eq!(materialcraft_cli::run(["--help"], &mut Full, &mut err), 1);
+    assert_eq!(snipematerial_cli::run(["--help"], &mut Full, &mut err), 1);
     assert!(String::from_utf8_lossy(&err).starts_with("error: cannot write the result"), "{}", String::from_utf8_lossy(&err));
 }
 
@@ -549,7 +549,7 @@ fn a_displacement_scale_in_range_is_accepted() {
 
 #[test]
 fn info_reports_missing_library_references_as_warnings() {
-    use materialcraft_engine::core::{Graph, GraphInstance, Package};
+    use snipematerial_engine::core::{Graph, GraphInstance, Package};
 
     let dir = workdir("missing-library-info");
     let path = dir.join("missing.sbs");
@@ -557,7 +557,7 @@ fn info_reports_missing_library_references_as_warnings() {
     let id = graph.add_node("graph_instance", [0.0; 2]);
     graph.node_mut(id).unwrap().instance = Some(GraphInstance {
         label: String::new(),
-        package: "sbs://materialcraft-test-missing-library.sbs".into(),
+        package: "sbs://snipematerial-test-missing-library.sbs".into(),
         graph: "Missing".into(),
         inputs: Vec::new(),
         outputs: Vec::new(),
@@ -565,7 +565,7 @@ fn info_reports_missing_library_references_as_warnings() {
     });
     let mut package = Package::new("Missing reference");
     package.graphs.push(graph);
-    std::fs::write(&path, materialcraft_engine::formats::sbs::write_sbs(&package).unwrap()).unwrap();
+    std::fs::write(&path, snipematerial_engine::formats::sbs::write_sbs(&package).unwrap()).unwrap();
 
     let got = invoke(argv(&[&"info", &path]));
     let info: serde_json::Value = serde_json::from_str(&got.out).unwrap();
@@ -585,7 +585,7 @@ fn run_output_warns_when_sbs_uses_the_builtin_font() {
         &"run",
         &"sample",
         &"graph.node.add",
-        &r#"{"def":"text","params":{"text":"Test","fontdata":"materialcraft://font/stroke"}}"#,
+        &r#"{"def":"text","params":{"text":"Test","fontdata":"snipematerial://font/stroke"}}"#,
         &"-o",
         &path,
     ]));
@@ -605,7 +605,7 @@ fn batch_output_warns_when_sbs_uses_the_builtin_font() {
     std::fs::write(
         &script,
         serde_json::to_vec(&serde_json::json!({
-            "steps": [{"id": "graph.node.add", "params": {"def": "text", "params": {"text": "Test", "fontdata": "materialcraft://font/stroke"}}}],
+            "steps": [{"id": "graph.node.add", "params": {"def": "text", "params": {"text": "Test", "fontdata": "snipematerial://font/stroke"}}}],
             "save": path,
         }))
         .unwrap(),

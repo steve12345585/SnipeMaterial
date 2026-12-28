@@ -31,7 +31,7 @@ use serde_json::json;
 /// The align and distribute modes of the alignment tools, in the toolbar's order.
 pub(super) const ALIGN_MODES: [&str; 8] = ["left", "hcenter", "right", "top", "vcenter", "bottom", "hdistribute", "vdistribute"];
 
-/// The row 1 tool after Link creation mode MaterialCraft has no feature for yet: (tooltip, icon). It shows disabled,
+/// The row 1 tool after Link creation mode SnipeMaterial has no feature for yet: (tooltip, icon). It shows disabled,
 /// its tooltip saying so.
 const UNAVAILABLE_MIDDLE: (&str, &str) = ("Rectangle links", "route_elbow");
 
@@ -101,16 +101,16 @@ pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut egui::Ui) {
 }
 
 /// The search field that Find nodes (`ui.graph.find`, Ctrl+F) focuses in every editor.
-const SEARCH_FIELD: DocKey = DocKey::new("materialcraft.graph-search");
+const SEARCH_FIELD: DocKey = DocKey::new("snipematerial.graph-search");
 /// The characters the search field is wide, about 250 points.
 const SEARCH_CHARS: u16 = 34;
 
-fn search_field_id(app: &MaterialCraftApp) -> egui::Id {
+fn search_field_id(app: &SnipeMaterialApp) -> egui::Id {
     egui::Id::unique((SEARCH_FIELD, app.view_tabs.active_id()))
 }
 
 /// The field owns arrow keys while editing. Route Alt+Down to its variable list before the text editor takes the key.
-pub(crate) fn variables_shortcut(app: &mut MaterialCraftApp, ctx: &egui::Context, raw: &egui::RawInput) {
+pub(crate) fn variables_shortcut(app: &mut SnipeMaterialApp, ctx: &egui::Context, raw: &egui::RawInput) {
     // The menu bar must see the Down press too, so releasing Alt ends a chord instead of focusing File.
     let shortcut = raw.events.iter().any(|event| {
         matches!(event, egui::Event::Key {
@@ -126,7 +126,7 @@ pub(crate) fn variables_shortcut(app: &mut MaterialCraftApp, ctx: &egui::Context
 /// The graph search field at the end of row 1, with its variable list, Node type filter and search options. While it holds text or the
 /// filter a type, the nodes that do not match fade on the canvas, as the text is typed (`graph_filter`); the view and the
 /// selection stay as they are.
-fn graph_search(app: &mut MaterialCraftApp, ui: &mut egui::Ui) {
+fn graph_search(app: &mut SnipeMaterialApp, ui: &mut egui::Ui) {
     let navigate = app.function_editor.is_some() || app.pattern_editor.is_some();
     Row::new().gap(Gap::None).show(ui, |ui, _| {
         let found = app.graph.filter.matches().map(std::collections::HashSet::len);
@@ -191,7 +191,7 @@ fn graph_search(app: &mut MaterialCraftApp, ui: &mut egui::Ui) {
 
 /// The arrow at the search field's end, which Alt+Down in the field presses too, and the list it opens: the variables
 /// built into the active editor's finder. A pick becomes the search.
-fn variable_menu(app: &mut MaterialCraftApp, ui: &mut egui::Ui, field: &egui::Response) {
+fn variable_menu(app: &mut SnipeMaterialApp, ui: &mut egui::Ui, field: &egui::Response) {
     let label = tr("Variables");
     let arrow = IconButton::new(tool_icon("caret-down-bold")).label(label).tooltip(label).popup(PopupKind::Menu).variant(Variant::SECONDARY).show(ui);
     if arrow.clicked() {
@@ -219,7 +219,7 @@ fn variable_menu(app: &mut MaterialCraftApp, ui: &mut egui::Ui, field: &egui::Re
             Stack::new().least_width(LeastWidth::Points(inner_width)).show(ui, |ui, _| {
                 Menu::inline(label).sizing(Sizing::FillWidth).show(ui, |ui, _| {
                     let target = super::graph_filter::target(app);
-                    for (index, name) in materialcraft_engine::finder_variables(&app.session, target.as_ref()).into_iter().enumerate() {
+                    for (index, name) in snipematerial_engine::finder_variables(&app.session, target.as_ref()).into_iter().enumerate() {
                         let row = MenuItem::new(name);
                         let row = if index == 0 { row.default_stop() } else { row };
                         let shown = row.show(ui);
@@ -246,23 +246,23 @@ fn variable_menu(app: &mut MaterialCraftApp, ui: &mut egui::Ui, field: &egui::Re
 }
 
 /// The node types of the open graph, by their names, for the Node type filter.
-fn node_types(app: &MaterialCraftApp) -> Vec<(&'static str, &'static str)> {
+fn node_types(app: &SnipeMaterialApp) -> Vec<(&'static str, &'static str)> {
     let mut types = std::collections::BTreeMap::new();
     if app.function_editor.is_some() {
         types.insert("instance", tr("Instance"));
-        for def in materialcraft_engine::nodes::function::FUNCTIONS {
+        for def in snipematerial_engine::nodes::function::FUNCTIONS {
             types.insert(def.id, tr(def.label));
         }
     } else if app.pattern_editor.is_some() {
         // A search criterion even though no current pattern node has this type.
         types.insert("multi_switch", tr("Multi-switch"));
-        for kind in materialcraft_engine::core::PatternNodeKind::ALL {
+        for kind in snipematerial_engine::core::PatternNodeKind::ALL {
             types.insert(kind.native_id(), tr(kind.label()));
         }
     } else {
         types.insert("graph_instance", tr("Instance"));
-        for def in materialcraft_engine::nodes::catalog().iter().filter(|def| def.id != "dot") {
-            let kind = materialcraft_engine::NodeSearch::material_type_id(def.id);
+        for def in snipematerial_engine::nodes::catalog().iter().filter(|def| def.id != "dot") {
+            let kind = snipematerial_engine::NodeSearch::material_type_id(def.id);
             types.entry(kind).or_insert_with(|| tr(if kind == "input" { "Input" } else { def.label }));
         }
     }
@@ -274,7 +274,7 @@ fn node_types(app: &MaterialCraftApp) -> Vec<(&'static str, &'static str)> {
 
 /// The Bitmap or SVG quick button's menu, at the pointer that pressed it: the node's image comes from a file, or from a
 /// new resource.
-pub(super) fn import_menu(app: &mut MaterialCraftApp, ui: &mut egui::Ui, strip: &egui::Response) {
+pub(super) fn import_menu(app: &mut SnipeMaterialApp, ui: &mut egui::Ui, strip: &egui::Response) {
     let Some(vector) = app.graph.import_menu else { return };
     let mut open = true;
     let mut from_file = false;
@@ -307,7 +307,7 @@ fn unavailable(ui: &mut egui::Ui, (tooltip, icon): (&'static str, &'static str))
 }
 
 /// Row 1, in the reference order: frame, zoom, the view and display tools, the toolbar toggles and the graph tools.
-fn graph_tools(app: &mut MaterialCraftApp, ui: &mut egui::Ui) {
+fn graph_tools(app: &mut SnipeMaterialApp, ui: &mut egui::Ui) {
     let icon = |name: &'static str| IconSpec::svg(IconId::new(name));
     let frame = tr("Focus the view on the selection or on the whole scene if the selection is empty");
     if IconButton::new(icon("corners-out-bold")).label(frame).tooltip(frame).glyphs(GlyphRole::ToolRail).show(ui).clicked() {
@@ -362,13 +362,13 @@ fn menu_button(ui: &mut egui::Ui, icon: IconSpec<'static>, label: &'static str) 
     button.show(ui).response
 }
 
-/// A menu entry MaterialCraft has no feature for yet: disabled, its text saying so.
+/// A menu entry SnipeMaterial has no feature for yet: disabled, its text saying so.
 fn soon(ui: &mut egui::Ui, text: &str) {
     let _ = MenuItem::new(format!("{} ({})", tr(text), tr("Not available yet"))).enabled(false).show(ui);
 }
 
 /// Information: what the graph's node cards show.
-fn information_menu(app: &mut MaterialCraftApp, ui: &mut egui::Ui) {
+fn information_menu(app: &mut SnipeMaterialApp, ui: &mut egui::Ui) {
     let label = tr("Information");
     let button = menu_button(ui, tool_icon("info-bold"), label);
     Menu::new(label).opened_by(&button, Trigger::Press).show(ui, |ui, _| {
@@ -406,7 +406,7 @@ fn link_mode_menu(ui: &mut egui::Ui) {
 
 /// Reset: Reset all drops the computed node images and timings and computes the graph again
 /// (`graph.resetComputed`); Reset timings shows as not available yet until what it resets is known.
-fn reset_menu(app: &mut MaterialCraftApp, ui: &mut egui::Ui) {
+fn reset_menu(app: &mut SnipeMaterialApp, ui: &mut egui::Ui) {
     let label = tr("Reset");
     let button = menu_button(ui, tool_icon("timer-bold"), label);
     let mut reset = false;
@@ -421,13 +421,13 @@ fn reset_menu(app: &mut MaterialCraftApp, ui: &mut egui::Ui) {
 }
 
 /// Whether the open editor shows a material graph, the graph the clean-up commands work on.
-fn material_graph(app: &MaterialCraftApp) -> bool {
+fn material_graph(app: &SnipeMaterialApp) -> bool {
     app.function_editor.is_none() && !crate::pattern::active(app) && app.session.graph().is_ok_and(|graph| graph.function.is_none())
 }
 
 /// Remove unused nodes: the nodes that feed no output, in this graph only or also in its parameter functions
 /// (`graph.removeUnused`). A message box tells how many went; the Console lists them.
-fn remove_unused_menu(app: &mut MaterialCraftApp, ui: &mut egui::Ui) {
+fn remove_unused_menu(app: &mut SnipeMaterialApp, ui: &mut egui::Ui) {
     let label = tr("Remove unused nodes");
     let button = menu_button(ui, tool_icon("broom-fill"), label);
     let material = material_graph(app);

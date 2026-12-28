@@ -138,7 +138,7 @@ pub struct SnipeMaterialApp {
     /// The document of the package row picked in the Explorer
     pub(crate) inspected_package: Option<u64>,
     /// The selection the last frame saw, so a change to it can end an Explorer inspection
-    seen_selection: Vec<materialcraft_engine::core::NodeId>,
+    seen_selection: Vec<snipematerial_engine::core::NodeId>,
     /// The embedded editor's selection the last frame saw: the FX-Map and function editors keep their own
     seen_editor: Option<(EmbeddedEditorKey, Vec<u32>)>,
     pub(crate) expose_parameter_dialog: Option<crate::properties::ExposeParameterDialog>,
@@ -170,7 +170,7 @@ pub struct SnipeMaterialApp {
     pub(crate) gesture_run: Option<crate::edit_commit::GestureRun>,
     /// The Levels editor's histograms, per cook result and output port
     pub(crate) levels_histograms:
-        std::collections::HashMap<(u64, usize, materialcraft_engine::HistogramChannel), Arc<craft_imaging::ui::histogram::HistogramData>>,
+        std::collections::HashMap<(u64, usize, snipematerial_engine::HistogramChannel), Arc<craft_imaging::ui::histogram::HistogramData>>,
     /// What Copy or Cut put on the clipboard this frame, for the system clipboard
     pub(crate) system_clipboard: Option<String>,
     /// The version this build names itself with: the Launcher's feed identity for a Nightly.
@@ -406,10 +406,10 @@ impl SnipeMaterialApp {
 
     /// Push application preferences into the session
     pub fn apply_prefs(&mut self) {
-        self.ui.prefs.cook_resources.cache_mib = self.ui.prefs.cook_resources.cache_mib.min(materialcraft_engine::CookResources::MAX_CACHE_MIB);
+        self.ui.prefs.cook_resources.cache_mib = self.ui.prefs.cook_resources.cache_mib.min(snipematerial_engine::CookResources::MAX_CACHE_MIB);
         let resources = self.ui.prefs.cook_resources;
         if self.session.cook_resources != resources {
-            let _ = materialcraft_engine::execute(&mut self.session, "session.resources", &serde_json::json!(resources));
+            let _ = snipematerial_engine::execute(&mut self.session, "session.resources", &serde_json::json!(resources));
         }
         self.ui.prefs.library_cache = self.ui.prefs.library_cache.sanitized();
         let library_cache = self.ui.prefs.library_cache;
@@ -653,8 +653,8 @@ impl SnipeMaterialApp {
         }
     }
 
-    pub(crate) fn controls_for(&mut self, node: materialcraft_engine::core::NodeId) -> &mut crate::properties::NodeControls {
-        let key = (materialcraft_engine::GraphTarget::active(&self.session), node);
+    pub(crate) fn controls_for(&mut self, node: snipematerial_engine::core::NodeId) -> &mut crate::properties::NodeControls {
+        let key = (snipematerial_engine::GraphTarget::active(&self.session), node);
         self.node_controls.entry(key).or_default()
     }
 
@@ -681,7 +681,7 @@ impl SnipeMaterialApp {
             return;
         }
 
-        let active = materialcraft_engine::GraphTarget::active(&self.session);
+        let active = snipematerial_engine::GraphTarget::active(&self.session);
         match command {
             "file.reload" | "graph.delete" | "folder.remove" => {
                 // Graph indices can be reused or shifted in the affected package

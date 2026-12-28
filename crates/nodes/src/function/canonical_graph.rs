@@ -1,5 +1,5 @@
 use super::{ProgramKey, catalog};
-use materialcraft_core::FunctionGraph;
+use snipematerial_core::FunctionGraph;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 /// Source and canonical IDs in evaluation order. The first occurrence of a

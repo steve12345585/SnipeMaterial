@@ -1,8 +1,8 @@
 # Windows installation
 
 When you run the MSI directly, it defaults to **Only for me**. It installs under
-`%LOCALAPPDATA%\Programs\ArtCraft\MaterialCraft` without requiring administrator permission.
-Choose **Everyone** to install under `Program Files\ArtCraft\MaterialCraft` with elevation.
+`%LOCALAPPDATA%\Programs\ArtCraft\SnipeMaterial` without requiring administrator permission.
+Choose **Everyone** to install under `Program Files\ArtCraft\SnipeMaterial` with elevation.
 The x86 installer uses the 32-bit Program Files folder on 64-bit Windows. A fresh
 ArtCraft Launcher installation defaults to **Everyone** and requests elevation.
 Issue #391 is addressed for direct and explicitly requested per-user MSI installs.
@@ -27,7 +27,7 @@ The MSI and updater use the same scope policy as [PhotoCraft v0.24.6][reference]
 Start Menu and `.mcraft` registration follow the selected context. Uninstall removes
 program files and registrations and leaves user data in place.
 
-[reference]: https://github.com/storytold/photocraft/tree/v0.24.6/packaging/windows
+[reference]: https://github.com/steve12345585/SnipePhoto/tree/v0.24.6/packaging/windows
 
 ## Repeatable metadata tests
 

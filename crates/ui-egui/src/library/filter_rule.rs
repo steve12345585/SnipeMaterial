@@ -1,6 +1,6 @@
 //! One condition of a library filter.
 
-use materialcraft_engine::LibraryEntry;
+use snipematerial_engine::LibraryEntry;
 use serde::{Deserialize, Serialize};
 
 use super::{RuleField, RuleMatch, RuleScope};

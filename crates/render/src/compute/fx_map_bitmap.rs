@@ -2,8 +2,8 @@
 use super::mip_chain::MipChain;
 use super::{buffer_plane::BufferPlane, fx_map_device::precision, fx_map_float_plane::FxMapFloatPlane, fx_map_pipelines::FxMapPipelines, maximum_level};
 use craft_texture::Kind;
-use materialcraft_core::OutputFormat;
-use materialcraft_nodes::{
+use snipematerial_core::OutputFormat;
+use snipematerial_nodes::{
     atomic::{BlurExecution, MaterialInput},
     pattern::{TILE_SIDE, next_filter_size},
 };

@@ -1,10 +1,10 @@
 use std::sync::{Arc, Weak, mpsc};
 
 use craft_automation::control::JobId;
-use materialcraft_engine::DisplaySnapshot;
+use snipematerial_engine::DisplaySnapshot;
 use serde_json::Value;
 
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::agents::AgentScope;
 use crate::i18n::tr;
 
@@ -22,7 +22,7 @@ impl MeshExport {
     /// A ready mesh can follow the usual synchronous path. A pending one pins only the scene
     /// and the assignments needed by the requested format, independent of later frames.
     pub(crate) fn defer(
-        app: &mut MaterialCraftApp,
+        app: &mut SnipeMaterialApp,
         ctx: &egui::Context,
         command: &str,
         job: Option<(JobId, &Value)>,
@@ -42,7 +42,7 @@ impl MeshExport {
         let (send, result) = mpsc::channel();
         let (wake, viewport) = (ctx.clone(), ctx.viewport_id());
         std::thread::Builder::new()
-            .name("materialcraft-mesh-export".into())
+            .name("snipematerial-mesh-export".into())
             .spawn(move || {
                 let snapshot = crate::cook::guard("mesh export", || {
                     Ok(scene.on_host().map(|host| match layers {
@@ -70,7 +70,7 @@ impl MeshExport {
     }
 
     /// Poll before dispatching new requests, even when the viewport is hidden.
-    pub(crate) fn poll(app: &mut MaterialCraftApp, ctx: &egui::Context) {
+    pub(crate) fn poll(app: &mut SnipeMaterialApp, ctx: &egui::Context) {
         let Some(export) = &app.mesh_export else { return };
         let create = export.command == "view.3d.createResource";
         if export.job.is_none() && !create && crate::native_dialogs::pending(app) {

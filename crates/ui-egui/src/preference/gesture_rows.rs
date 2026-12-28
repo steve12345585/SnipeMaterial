@@ -19,7 +19,7 @@ use crate::i18n::tr;
 
 pub(super) type Capture = (String, usize);
 
-pub(crate) fn record(app: &mut crate::MaterialCraftApp, ctx: &egui::Context, raw: &mut egui::RawInput) {
+pub(crate) fn record(app: &mut crate::SnipeMaterialApp, ctx: &egui::Context, raw: &mut egui::RawInput) {
     let state = &mut app.ui.preferences;
     let mut recording = app.ui.windows.preferences && state.capturing.is_some();
     if !recording && app.recorded_button.is_none() {

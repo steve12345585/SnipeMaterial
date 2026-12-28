@@ -1,7 +1,7 @@
 use super::{PreviewPlan, Step};
 use crate::{Cache, Cooked, Options, PreviewSampling, prepared_graph::PreparedGraph, preview_delta};
-use materialcraft_core::{EvaluationEnvironment, Graph, NodeId, Package};
-use materialcraft_nodes::atomic::BlurExecutor;
+use snipematerial_core::{EvaluationEnvironment, Graph, NodeId, Package};
+use snipematerial_nodes::atomic::BlurExecutor;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, Weak};
 

@@ -644,17 +644,17 @@ pub(crate) fn list_body() -> Stack<'static> {
 mod tests {
     use super::*;
 
-    fn overflow_window(scale: f32) -> egui_kittest::Harness<'static, MaterialCraftApp> {
-        use materialcraft_engine::core::{Graph, Package};
+    fn overflow_window(scale: f32) -> egui_kittest::Harness<'static, SnipeMaterialApp> {
+        use snipematerial_engine::core::{Graph, Package};
 
         let mut package = Package::new("Scrolling");
         for i in 0..40 {
             package.graphs.push(Graph::new(&format!("Surface{i:02}")));
         }
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::Session::new(package), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::Session::new(package), crate::UiState::default());
         app.ui.library_category = "Atomic nodes".into();
         let mut h = egui_kittest::Harness::builder().with_pixels_per_point(scale).with_size(vec2(1600.0, 960.0)).build_eframe(|cc| {
-            MaterialCraftApp::install_headless_runtime(&cc.egui_ctx, None).unwrap();
+            SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).unwrap();
             app
         });
         h.run_steps(6);
@@ -662,7 +662,7 @@ mod tests {
     }
 
     // Find the thin resting thumb in the actual panel, independent of its toolbar height and row count
-    fn idle_thumb(h: &egui_kittest::Harness<'_, MaterialCraftApp>, body: egui::Rect) -> egui::Rect {
+    fn idle_thumb(h: &egui_kittest::Harness<'_, SnipeMaterialApp>, body: egui::Rect) -> egui::Rect {
         fn find(shape: &egui::Shape, body: egui::Rect) -> Option<egui::Rect> {
             match shape {
                 egui::Shape::Vec(shapes) => shapes.iter().find_map(|shape| find(shape, body)),
@@ -684,7 +684,7 @@ mod tests {
         h.output().shapes.iter().find_map(|s| find(&s.shape, body)).unwrap_or_else(|| panic!("No resting thumb in {body:?}"))
     }
 
-    fn drag_in_dock(h: &mut egui_kittest::Harness<'_, MaterialCraftApp>, from: egui::Pos2) {
+    fn drag_in_dock(h: &mut egui_kittest::Harness<'_, SnipeMaterialApp>, from: egui::Pos2) {
         let button = |pos, pressed| egui::Event::PointerButton { pos, pressed, button: egui::PointerButton::Primary, modifiers: egui::Modifiers::NONE };
         let to = from + vec2(24.0, 42.0);
         h.event(egui::Event::PointerMoved(from));
@@ -702,9 +702,9 @@ mod tests {
     }
 
     fn assert_scrolls(
-        h: &mut egui_kittest::Harness<'_, MaterialCraftApp>,
+        h: &mut egui_kittest::Harness<'_, SnipeMaterialApp>,
         inset: f32,
-        bounds: impl Fn(&egui_kittest::Harness<'_, MaterialCraftApp>) -> egui::Rect,
+        bounds: impl Fn(&egui_kittest::Harness<'_, SnipeMaterialApp>) -> egui::Rect,
     ) {
         let before = bounds(h);
         let thumb = idle_thumb(h, before);
@@ -805,7 +805,7 @@ mod tests {
     #[test]
     fn a_floating_view_gets_the_press_over_the_graph_even_before_hover_updates() {
         use crate::gesture::{Button, Pointer};
-        let mut app = crate::MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = crate::SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         // The 2D viewport has no bounds until an image is ready
         let graph = app.session.graph_mut().unwrap();
         graph.size = [5; 2];
@@ -815,7 +815,7 @@ mod tests {
         app.ui.dock.apply(Action::float(Panel::View2d, egui::Rect::from_min_size(egui::pos2(440.0, 120.0), vec2(400.0, 290.0))));
         app.ui.prefs.pointer_shortcuts.insert("node.add.node:blur".into(), vec![Pointer::plain(Button::Middle)]);
         let mut h = egui_kittest::Harness::builder().with_size(vec2(1600.0, 960.0)).build_eframe(|cc| {
-            crate::MaterialCraftApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
+            crate::SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
             app
         });
         h.run_steps(5);

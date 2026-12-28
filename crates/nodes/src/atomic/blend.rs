@@ -28,8 +28,8 @@ const FULL_AREA: [f32; 4] = [0.0, 1.0, 0.0, 1.0];
 
 /// The cropping rectangle when it restricts the blend to part of the image.
 /// Fast paths that forward or reduce an input apply only without one.
-pub fn blend_crop(params: &std::collections::BTreeMap<String, materialcraft_core::Value>) -> Option<[f32; 4]> {
-    let area = params.get("crop").and_then(materialcraft_core::Value::as_vec4)?;
+pub fn blend_crop(params: &std::collections::BTreeMap<String, snipematerial_core::Value>) -> Option<[f32; 4]> {
+    let area = params.get("crop").and_then(snipematerial_core::Value::as_vec4)?;
     let [left, right, top, bottom] = area;
     let unrestricted = |start: f32, end: f32| start > end || (start <= 0.0 && end >= 1.0);
     (!(unrestricted(left, right) && unrestricted(top, bottom))).then_some(area)

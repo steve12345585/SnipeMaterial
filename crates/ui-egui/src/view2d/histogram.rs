@@ -24,7 +24,7 @@ impl Histogram {
         let mut histogram = Histogram { series: vec![[0; BINS]; series_count], pixels: 0, used: [f32::INFINITY, f32::NEG_INFINITY] };
 
         // Read packed samples directly to avoid expanding the preview
-        use materialcraft_engine::image::StoredSamples;
+        use snipematerial_engine::image::StoredSamples;
         let stride = image.channels();
         match image.stored_samples() {
             StoredSamples::U8(samples) => histogram.count_samples(samples, stride, channel, |v| f32::from(v) / f32::from(u8::MAX)),

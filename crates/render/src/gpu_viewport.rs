@@ -11,7 +11,7 @@ mod viewport_frame;
 
 use std::sync::Arc;
 
-use materialcraft_nodes::atomic::MaterialInput;
+use snipematerial_nodes::atomic::MaterialInput;
 use wgpu::util::DeviceExt;
 
 use crate::{Lighting, Scene, Settings};
@@ -57,7 +57,7 @@ pub struct GpuViewport {
 impl GpuViewport {
     pub fn available(device: &wgpu::Device, adapter: &wgpu::Adapter) -> bool {
         let info = adapter.get_info();
-        let mode = std::env::var_os("MATERIALCRAFT_COMPUTE");
+        let mode = std::env::var_os("SNIPEMATERIAL_COMPUTE");
         let mode = mode.as_deref();
 
         (info.device_type != wgpu::DeviceType::Cpu || mode.is_some_and(|mode| mode == "gpu"))
@@ -273,7 +273,7 @@ impl GpuViewport {
         }
 
         let (_, environment) = self.environment.as_ref().ok_or(RenderError::Unsupported)?;
-        let backdrop = if settings.background == materialcraft_geom::view::Background::Environment
+        let backdrop = if settings.background == snipematerial_geom::view::Background::Environment
             && let Some(panorama) = &light.panorama
         {
             self.panorama.get_or_insert_with(|| {
@@ -461,8 +461,8 @@ mod tests {
 
     #[test]
     fn an_unavailable_resident_map_does_not_queue_the_other_uploads() {
-        use materialcraft_core::OutputFormat;
-        use materialcraft_nodes::atomic::MaterialImage;
+        use snipematerial_core::OutputFormat;
+        use snipematerial_nodes::atomic::MaterialImage;
 
         let _adapter_test = crate::NATIVE_ADAPTER_TEST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let Some(device) = compute_device() else { return };
@@ -531,8 +531,8 @@ mod tests {
 
     #[test]
     fn a_color_map_on_a_scalar_channel_shades_as_its_luminance_from_the_host_and_the_device() {
-        use materialcraft_core::OutputFormat;
-        use materialcraft_nodes::atomic::MaterialImage;
+        use snipematerial_core::OutputFormat;
+        use snipematerial_nodes::atomic::MaterialImage;
 
         let _adapter_test = crate::NATIVE_ADAPTER_TEST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let Some(device) = compute_device() else { return };
@@ -640,7 +640,7 @@ mod tests {
         let mut gpu = GpuViewport::new(&device.device, &device.queue, device.health.clone());
         let scene = Arc::new(Scene::builtin("crate"));
         let light = Arc::new(Lighting::new("studio"));
-        let view = materialcraft_geom::view::View3d { pitch: 35.0, shader: materialcraft_geom::view::Shader::Lambert, ..Default::default() };
+        let view = snipematerial_geom::view::View3d { pitch: 35.0, shader: snipematerial_geom::view::Shader::Lambert, ..Default::default() };
         let settings = Settings::for_view(&view);
 
         let side = 96;
@@ -660,7 +660,7 @@ mod tests {
 
     #[test]
     fn viewport_traces_the_cpu_ambient_occlusion_rays() {
-        use materialcraft_geom::view::{Shader, View3d};
+        use snipematerial_geom::view::{Shader, View3d};
 
         let _adapter_test = crate::NATIVE_ADAPTER_TEST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let Some(device) = compute_device() else { return };
@@ -696,7 +696,7 @@ mod tests {
 
     #[test]
     fn viewport_wireframe_matches_the_cpu_lines() {
-        use materialcraft_geom::view::{Projection, Shader, View3d};
+        use snipematerial_geom::view::{Projection, Shader, View3d};
 
         let _adapter_test = crate::NATIVE_ADAPTER_TEST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let Some(device) = compute_device() else { return };
@@ -725,7 +725,7 @@ mod tests {
 
     #[test]
     fn viewport_mesh_info_matches_the_cpu_alone_and_beside_another_material() {
-        use materialcraft_geom::view::{MeshInfo, SceneMaterial, Shader, View3d};
+        use snipematerial_geom::view::{MeshInfo, SceneMaterial, Shader, View3d};
 
         let _adapter_test = crate::NATIVE_ADAPTER_TEST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let Some(device) = compute_device() else { return };
@@ -758,7 +758,7 @@ mod tests {
 
     #[test]
     fn viewport_uses_the_painted_materials_height_switch() {
-        use materialcraft_geom::view::{HeightTechnique, SceneMaterial, View3d};
+        use snipematerial_geom::view::{HeightTechnique, SceneMaterial, View3d};
 
         let _adapter_test = crate::NATIVE_ADAPTER_TEST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let Some(device) = compute_device() else { return };
@@ -800,8 +800,8 @@ mod tests {
 
     #[test]
     fn transmission_replaces_diffuse_light_on_bounce_hits() {
-        use materialcraft_geom::primitives::plane;
-        use materialcraft_geom::view::{MaterialValue, SceneMaterial, Shader, View3d};
+        use snipematerial_geom::primitives::plane;
+        use snipematerial_geom::view::{MaterialValue, SceneMaterial, Shader, View3d};
 
         let _adapter_test = crate::NATIVE_ADAPTER_TEST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let Some(device) = compute_device() else { return };
@@ -848,8 +848,8 @@ mod tests {
     }
 
     fn check_secondary_visibility(reflection: bool) {
-        use materialcraft_geom::primitives::plane;
-        use materialcraft_geom::view::{MaterialValue, SceneMaterial, Shader, View3d};
+        use snipematerial_geom::primitives::plane;
+        use snipematerial_geom::view::{MaterialValue, SceneMaterial, Shader, View3d};
 
         let _adapter_test = crate::NATIVE_ADAPTER_TEST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let Some(device) = compute_device() else { return };
@@ -895,7 +895,7 @@ mod tests {
 
     #[test]
     fn viewport_panorama_follows_the_cpu_when_switching_environments_with_lighting_off() {
-        use materialcraft_geom::view::Background;
+        use snipematerial_geom::view::Background;
 
         let _adapter_test = crate::NATIVE_ADAPTER_TEST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let Some(device) = compute_device() else { return };
@@ -913,7 +913,7 @@ mod tests {
         };
         let initial_count = source_allocations().map(|allocations| allocations.len());
 
-        for &(id, file) in materialcraft_geom::view::ENVIRONMENTS {
+        for &(id, file) in snipematerial_geom::view::ENVIRONMENTS {
             let light = Arc::new(Lighting::new(id));
             let owner = Arc::downgrade(&light);
             let photo = light.panorama.as_ref().expect(file);
@@ -947,7 +947,7 @@ mod tests {
 
     #[test]
     fn assigned_unlit_colors_match_the_cpu_over_the_background() {
-        use materialcraft_geom::view::{MaterialValue, SceneMaterial, Shader, View3d};
+        use snipematerial_geom::view::{MaterialValue, SceneMaterial, Shader, View3d};
 
         let _adapter_test = crate::NATIVE_ADAPTER_TEST.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let Some(device) = compute_device() else { return };

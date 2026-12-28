@@ -181,7 +181,7 @@ fn filters(ui: &mut Ui, state: &mut super::preferences_state::State) -> bool {
 }
 
 /// Return whether the user changed the draft. Only node creation needs the library and thumbnails.
-pub(super) fn rows(app: &mut MaterialCraftApp, ui: &mut Ui) -> bool {
+pub(super) fn rows(app: &mut SnipeMaterialApp, ui: &mut Ui) -> bool {
     let ctx = ui.ctx().clone();
     let platform = craft_ui::runtime::windows::os_of(&ctx);
     let _ = Divider::horizontal().show(ui);
@@ -312,7 +312,7 @@ pub(super) fn rows(app: &mut MaterialCraftApp, ui: &mut Ui) -> bool {
 }
 
 /// Share the library and editor icons for entries without a rendered thumbnail.
-fn picture(ui: &mut Ui, store: &Thumbnails<LibraryThumb>, source: &LibrarySource, request: &ThumbRequest, entry: &materialcraft_engine::LibraryEntry) {
+fn picture(ui: &mut Ui, store: &Thumbnails<LibraryThumb>, source: &LibrarySource, request: &ThumbRequest, entry: &snipematerial_engine::LibraryEntry) {
     let state = match &entry.item {
         LibraryItem::Node { def } if def != "dot" => Some(store.state(ui.ctx(), source, &LibraryThumb::Node(def.clone()), request, Priority::VISIBLE)),
         _ => None,
@@ -453,7 +453,7 @@ fn take_chord(app: &mut SnipeMaterialApp, ctx: &egui::Context, command: &Command
     true
 }
 
-fn taken(app: &mut MaterialCraftApp, keymap: &craft_keymap::Keymap, holder: &CommandRef, text: String) {
+fn taken(app: &mut SnipeMaterialApp, keymap: &craft_keymap::Keymap, holder: &CommandRef, text: String) {
     app.toast(conflict_message(keymap, holder, text), true);
 }
 

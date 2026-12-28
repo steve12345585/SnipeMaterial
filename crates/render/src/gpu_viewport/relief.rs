@@ -6,9 +6,9 @@
 
 use std::sync::{Arc, OnceLock};
 
-use materialcraft_geom::Bvh;
-use materialcraft_geom::glam::Vec3;
-use materialcraft_nodes::atomic::MaterialImage;
+use snipematerial_geom::Bvh;
+use snipematerial_geom::glam::Vec3;
+use snipematerial_nodes::atomic::MaterialImage;
 use wgpu::util::DeviceExt;
 
 use crate::Displacement;

@@ -169,9 +169,9 @@ fn region_sliders_edit_individual_edges_in_document_order() {
             assert!(tracks.windows(2).all(|pair| pair[0].bottom() <= pair[1].top()));
             let rect = slider(&h, "Bottom", index);
             drag(&mut h, "Bottom", index, 0.8, rect.center().x);
-            let def = materialcraft_engine::nodes::find(def).unwrap();
+            let def = snipematerial_engine::nodes::find(def).unwrap();
             let initial = def.param(group).unwrap().default.as_vec4().unwrap();
-            let region = |h: &Harness<'_, MaterialCraftApp>| {
+            let region = |h: &Harness<'_, SnipeMaterialApp>| {
                 let node = h.state().session.graph().unwrap().node(id).unwrap();
                 node.params.get(*group).and_then(Value::as_vec4).unwrap_or(initial)
             };
@@ -191,7 +191,7 @@ fn the_dial_reports_and_sets_absolute_document_degrees() {
     use egui_kittest::kittest::NodeT as _;
 
     let (mut h, id) = harness(1.0, "directional_blur");
-    let current = |h: &mut Harness<'static, MaterialCraftApp>| {
+    let current = |h: &mut Harness<'static, SnipeMaterialApp>| {
         reveal(h, "Angle");
         h.get(By::new().role(Role::Slider).label("Angle direction")).accesskit_node().numeric_value()
     };
@@ -213,7 +213,7 @@ fn the_dial_reports_and_sets_absolute_document_degrees() {
 fn typing_past_a_material_slider_track_recenters_it_on_the_precise_stored_value() {
     use egui::accesskit::Role;
     use egui_kittest::kittest::NodeT as _;
-    let intensity = materialcraft_engine::nodes::find("directional_warp").unwrap().param("intensity").unwrap();
+    let intensity = snipematerial_engine::nodes::find("directional_warp").unwrap().param("intensity").unwrap();
     let typed = intensity.max + 20.12567;
     let (mut harness, id) = harness(1.0, "directional_warp");
     reveal(&mut harness, "Intensity");
@@ -228,7 +228,7 @@ fn typing_past_a_material_slider_track_recenters_it_on_the_precise_stored_value(
     harness.run();
     let node = harness.state().session.graph().unwrap().node(id).unwrap();
 
-    assert_eq!(node.params.get("intensity").and_then(materialcraft_engine::core::Value::as_f32), Some(typed));
+    assert_eq!(node.params.get("intensity").and_then(snipematerial_engine::core::Value::as_f32), Some(typed));
     let track = harness.get_by_role_and_label(Role::Slider, "Intensity");
 
     assert_eq!(

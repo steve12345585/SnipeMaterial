@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
 use craft_texture::{Image, Kind, Limits};
-use materialcraft_nodes::atomic::MaterialPlane;
+use snipematerial_nodes::atomic::MaterialPlane;
 
 use super::buffer_plane::BufferPlane;
 
@@ -51,7 +51,7 @@ impl MaterialPlane for FxMapFloatPlane {
 #[ignore = "requires an admitted compute adapter"]
 fn float_color_displays_and_compacts_without_a_host_image() {
     use crate::image_display::{DisplaySettings, ImageDisplay, MIX_ONE};
-    use materialcraft_nodes::atomic::MaterialImage;
+    use snipematerial_nodes::atomic::MaterialImage;
 
     let instance = craft_gpu_device::native_instance().unwrap();
     let gpu = craft_gpu_device::open(&instance, None, &craft_gpu_device::Preference::Auto, &craft_gpu_device::Request::default()).unwrap();
@@ -61,7 +61,7 @@ fn float_color_displays_and_compacts_without_a_host_image() {
     let pixels = [[1.0, 0.0, 0.25, 1.0], [0.0, 0.5, 1.0, 1.0]];
     let stored = super::material_device::test_plane(&gpu.device, &gpu.queue, gpu.health.clone(), size, kind, pixels.as_flattened());
     let plane = Arc::new(FxMapFloatPlane { stored, size, kind, magnitude_bound: 1.0 });
-    let image = MaterialImage::new(size, kind, materialcraft_core::OutputFormat::F16, plane.clone(), || None);
+    let image = MaterialImage::new(size, kind, snipematerial_core::OutputFormat::F16, plane.clone(), || None);
     let settings = DisplaySettings { channel: None, srgb: true, premultiplied: false, black_backdrop: false, background_mix: 0, factor: 1 };
 
     display.draw(&image, settings, None).unwrap();
@@ -77,7 +77,7 @@ fn float_color_displays_and_compacts_without_a_host_image() {
 
     let stored = super::material_device::test_plane(&gpu.device, &gpu.queue, gpu.health.clone(), size, kind, &[0.0; 8]);
     let transparent = Arc::new(FxMapFloatPlane { stored, size, kind, magnitude_bound: 0.0 });
-    let image = MaterialImage::new(size, kind, materialcraft_core::OutputFormat::F32, transparent, || None);
+    let image = MaterialImage::new(size, kind, snipematerial_core::OutputFormat::F32, transparent, || None);
     let background = Image::generate(4, 1, kind, |x, _| [0.0, (x % 2) as f32, 0.0, 1.0]);
     let settings = DisplaySettings { black_backdrop: true, background_mix: MIX_ONE, ..settings };
 

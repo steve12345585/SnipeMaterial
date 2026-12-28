@@ -1,5 +1,5 @@
 use super::window_buffer::WindowBuffer;
-use materialcraft_nodes::atomic::{BlurAxis, BlurSample};
+use snipematerial_nodes::atomic::{BlurAxis, BlurSample};
 
 /// Keep the most recent sampling table for each axis, independent of image content.
 #[derive(Default)]

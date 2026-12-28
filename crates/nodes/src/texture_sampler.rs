@@ -331,7 +331,7 @@ mod tests {
 
     #[test]
     fn packed_warp_samples_match_the_four_tap_filter_at_boundaries_and_repeats() {
-        use materialcraft_core::OutputFormat;
+        use snipematerial_core::OutputFormat;
 
         let source = Image::gray(8, 4, |x, y| (13 * x + y * 109) as f32 / 405.0).with_integer_sampling(true);
         let sampler = super::NormalizedGray::new(&source, [source.width(), source.height()]).unwrap();

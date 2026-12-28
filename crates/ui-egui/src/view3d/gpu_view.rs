@@ -2,8 +2,8 @@ use std::sync::mpsc::{self, TryRecvError};
 use std::time::{Duration, Instant};
 
 use eframe::egui_wgpu::{RenderState, wgpu};
-use materialcraft_engine::{eval::NodeOutput, nodes::atomic::MaterialInput};
-use materialcraft_render::gpu_viewport::{GpuViewport, RenderError, ViewportFrame};
+use snipematerial_engine::{eval::NodeOutput, nodes::atomic::MaterialInput};
+use snipematerial_render::gpu_viewport::{GpuViewport, RenderError, ViewportFrame};
 
 mod finished;
 mod memory_check;
@@ -16,11 +16,11 @@ use memory_wait::MemoryWait;
 use pending::Pending;
 
 use super::viewport_job::ViewportJob;
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 
 pub(super) struct GpuView {
     display: RenderState,
-    pub(super) health: materialcraft_render::DeviceHealth,
+    pub(super) health: snipematerial_render::DeviceHealth,
     viewport: Option<GpuViewport>,
     /// The viewport whose pipelines compile on a worker thread from the first frame the 3D view may
     /// draw on the GPU, until the first GPU frame takes it
@@ -34,7 +34,7 @@ pub(super) struct GpuView {
 }
 
 /// Only bypass a finished CPU frame if a retry can actually replace it.
-fn retry_frame(retry: &mut Option<(u64, Instant)>, key: u64, ctx: &egui::Context, view: &materialcraft_engine::View3d, moving: bool) -> bool {
+fn retry_frame(retry: &mut Option<(u64, Instant)>, key: u64, ctx: &egui::Context, view: &snipematerial_engine::View3d, moving: bool) -> bool {
     if retry.is_none_or(|(pose, _)| pose != key) {
         return false;
     }
@@ -48,10 +48,10 @@ fn retry_frame(retry: &mut Option<(u64, Instant)>, key: u64, ctx: &egui::Context
 }
 
 /// Compile the viewport's pipelines on a worker thread, so the first frame does not wait for them
-fn warm_up(display: &RenderState, health: &materialcraft_render::DeviceHealth) -> Option<mpsc::Receiver<GpuViewport>> {
+fn warm_up(display: &RenderState, health: &snipematerial_render::DeviceHealth) -> Option<mpsc::Receiver<GpuViewport>> {
     let (sender, receiver) = mpsc::channel();
     let (device, queue, health) = (display.device.clone(), display.queue.clone(), health.clone());
-    let worker = std::thread::Builder::new().name("materialcraft-view3d-pipelines".into()).spawn(move || {
+    let worker = std::thread::Builder::new().name("snipematerial-view3d-pipelines".into()).spawn(move || {
         let _ = sender.send(GpuViewport::new(&device, &queue, health));
     });
 
@@ -71,7 +71,7 @@ fn deadline_reached(retry: Option<(u64, Instant)>, key: u64, ctx: &egui::Context
 impl GpuView {
     pub fn new(display: &RenderState) -> Option<Self> {
         GpuViewport::available(&display.device, &display.adapter).then(|| {
-            let health = materialcraft_render::DeviceHealth::new();
+            let health = snipematerial_render::DeviceHealth::new();
             Self {
                 display: display.clone(),
                 warming: None,
@@ -139,7 +139,7 @@ impl GpuView {
         }
     }
 
-    pub fn retry_due(&mut self, key: u64, ctx: &egui::Context, view: &materialcraft_engine::View3d, moving: bool) -> bool {
+    pub fn retry_due(&mut self, key: u64, ctx: &egui::Context, view: &snipematerial_engine::View3d, moving: bool) -> bool {
         retry_frame(&mut self.retry, key, ctx, view, moving)
     }
 
@@ -149,7 +149,7 @@ impl GpuView {
         &mut self,
         key: u64,
         ctx: &egui::Context,
-        view: &materialcraft_engine::View3d,
+        view: &snipematerial_engine::View3d,
         moving: bool,
         reading: impl FnOnce() -> bool,
     ) -> bool {
@@ -184,7 +184,7 @@ impl GpuView {
         GpuViewport::supports_path_size(&self.display.device, pixels)
     }
 
-    pub fn collect(app: &mut MaterialCraftApp, ctx: &egui::Context, wanted: u64, moving_content: Option<u64>) {
+    pub fn collect(app: &mut SnipeMaterialApp, ctx: &egui::Context, wanted: u64, moving_content: Option<u64>) {
         let previous_renderer = super::renderer_label(app);
         let Some(gpu) = &mut app.view3d.gpu else { return };
         let Some(pending) = gpu.pending.take() else { return };
@@ -282,7 +282,7 @@ impl GpuView {
         let warming = self.warming.take();
         let (repaint, viewport_id) = (ctx.clone(), ctx.viewport_id());
         let (key, area, full, content) = (job.key, job.area, job.full, job.content);
-        let worker = std::thread::Builder::new().name("materialcraft-view3d-gpu".into()).spawn(move || {
+        let worker = std::thread::Builder::new().name("snipematerial-view3d-gpu".into()).spawn(move || {
             let start = std::time::Instant::now();
 
             // The first frame waits here, off the UI thread, for the pipelines compiling since the window opened
@@ -341,7 +341,7 @@ impl Drop for GpuView {
 
 #[test]
 fn resting_ao_keeps_a_timed_out_moving_frame_retry() {
-    let view = materialcraft_engine::View3d { ambient_occlusion: 1, shadows: false, ..Default::default() };
+    let view = snipematerial_engine::View3d { ambient_occlusion: 1, shadows: false, ..Default::default() };
     let ctx = egui::Context::default();
     let mut retry = Some((1, Instant::now()));
     assert!(retry_frame(&mut retry, 1, &ctx, &view, true));

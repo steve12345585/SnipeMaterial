@@ -6,8 +6,8 @@ use std::net::TcpListener;
 use std::process::{Command, Output, Stdio};
 
 fn binary() -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_materialcraft-cli"));
-    command.env("MATERIALCRAFT_NO_PREFS", "1").env_remove("MATERIALCRAFT_CONTROL_TOKEN");
+    let mut command = Command::new(env!("CARGO_BIN_EXE_snipematerial-cli"));
+    command.env("SNIPEMATERIAL_NO_PREFS", "1").env_remove("SNIPEMATERIAL_CONTROL_TOKEN");
     command
 }
 
@@ -17,7 +17,7 @@ fn free_port() -> String {
     loop {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();
-        if !materialcraft_automation::security::token_file(port).exists() {
+        if !snipematerial_automation::security::token_file(port).exists() {
             return port.to_string();
         }
     }
@@ -61,7 +61,7 @@ fn bridge(token_flag: Option<&str>, env: Option<&str>) -> Output {
         command.args(["--token", token]);
     }
     if let Some(token) = env {
-        command.env("MATERIALCRAFT_CONTROL_TOKEN", token);
+        command.env("SNIPEMATERIAL_CONTROL_TOKEN", token);
     }
     command.stdin(Stdio::null()).output().unwrap()
 }
@@ -75,7 +75,7 @@ fn the_control_token_variable_is_a_fallback_the_flag_wins_and_an_empty_one_is_un
         let output = bridge(None, Some(blank));
         let err = String::from_utf8_lossy(&output.stderr);
         assert_eq!(output.status.code(), Some(1), "{err}");
-        assert!(err.contains("no control token: set MATERIALCRAFT_CONTROL_TOKEN"), "{err}");
+        assert!(err.contains("no control token: set SNIPEMATERIAL_CONTROL_TOKEN"), "{err}");
     }
 
     // With no flag the environment token reaches the connection attempt
@@ -91,25 +91,25 @@ fn the_control_token_variable_is_a_fallback_the_flag_wins_and_an_empty_one_is_un
     let output = bridge(None, Some("bad token"));
     let err = String::from_utf8_lossy(&output.stderr).into_owned();
     assert_eq!(output.status.code(), Some(2), "{err}");
-    assert!(err.contains("MATERIALCRAFT_CONTROL_TOKEN is not a control token") && !err.contains("bad token"), "{err}");
+    assert!(err.contains("SNIPEMATERIAL_CONTROL_TOKEN is not a control token") && !err.contains("bad token"), "{err}");
 
     // A valid flag overrides an invalid environment token
     let err = String::from_utf8_lossy(&bridge(Some(secret), Some("bad token")).stderr).into_owned();
-    assert!(!err.contains("MATERIALCRAFT_CONTROL_TOKEN is not a control token") && !err.contains("bad token"), "{err}");
+    assert!(!err.contains("SNIPEMATERIAL_CONTROL_TOKEN is not a control token") && !err.contains("bad token"), "{err}");
 }
 
 #[test]
 fn help_lists_the_variable_but_never_its_value() {
-    let output = binary().args(["mcp", "--help"]).env("MATERIALCRAFT_CONTROL_TOKEN", "do-not-print-this-0123456789").output().unwrap();
+    let output = binary().args(["mcp", "--help"]).env("SNIPEMATERIAL_CONTROL_TOKEN", "do-not-print-this-0123456789").output().unwrap();
     let help = String::from_utf8_lossy(&output.stdout);
-    assert!(help.contains("MATERIALCRAFT_CONTROL_TOKEN") && !help.contains("do-not-print-this"), "{help}");
+    assert!(help.contains("SNIPEMATERIAL_CONTROL_TOKEN") && !help.contains("do-not-print-this"), "{help}");
 }
 
 #[test]
 fn a_variable_alone_grants_no_file_access() {
     // Authentication leaves both headless roots required
     let mut child =
-        binary().arg("serve").env("MATERIALCRAFT_CONTROL_TOKEN", "env-token-0123456789-secret").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+        binary().arg("serve").env("SNIPEMATERIAL_CONTROL_TOKEN", "env-token-0123456789-secret").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
     let mut stdin = child.stdin.take().unwrap();
     writeln!(stdin, r#"{{"id":1,"method":"package.open","params":{{"path":"x.sbs"}}}}"#).unwrap();
     drop(stdin);

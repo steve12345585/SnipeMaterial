@@ -101,7 +101,7 @@ fn closing_one_package_only_prompts_for_that_packages_edits() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn agent_command_cannot_discard_a_single_package() {
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
     app.session.modified = true;
     let scope = crate::agents::AgentScope::new(craft_control::agents::AgentFolders::default(), None).unwrap();
     let before = app.session.inspect_documents();
@@ -122,7 +122,7 @@ fn agent_command_cannot_discard_a_single_package() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn agent_input_can_close_a_clean_package() {
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
     let document = app.session.document_id;
     app.agent_input = true;
 
@@ -135,7 +135,7 @@ fn agent_input_can_close_a_clean_package() {
 #[cfg(not(target_arch = "wasm32"))]
 #[test]
 fn refused_agent_discard_stops_the_close_guard() {
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
     app.session.modified = true;
     let before = app.session.inspect_documents();
     guard(&mut app, Guarded::Menu { id: "ui.closeAll".into() });

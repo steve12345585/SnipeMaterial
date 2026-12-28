@@ -63,8 +63,8 @@ fn a_byte_plane_stays_native_in_history_and_external_float_views_count_against_i
     assert_eq!(image.data(), float.data());
     let expanded = image.storage_bytes();
     assert_eq!(history.lock().unwrap().bytes(), expanded);
-    let mut package = materialcraft_core::Package::new("History");
-    package.graphs.push(materialcraft_core::Graph::new("Empty"));
+    let mut package = snipematerial_core::Package::new("History");
+    package.graphs.push(snipematerial_core::Graph::new("Empty"));
     crate::cook(&package, 0, &crate::Options::new(&|_| None), &history);
 
     let cache = history.into_inner().unwrap();
@@ -174,7 +174,7 @@ fn repeated_edits_release_evicted_buffers_and_keep_recent_hits() {
 fn bridges_and_bound_bitmaps_share_a_plane_budget_until_the_last_owner_is_evicted() {
     let source = output(4);
     let image = source[0].as_image().unwrap().clone();
-    let bound = NodeOutput::BoundBitmap { stored: image.clone(), texture: image, texture_format: materialcraft_core::OutputFormat::U16 };
+    let bound = NodeOutput::BoundBitmap { stored: image.clone(), texture: image, texture_format: snipematerial_core::OutputFormat::U16 };
     let mut cache = Cache::new(128);
     cache.put(1, source, None);
     cache.put(2, Arc::new(vec![bound]), None);
@@ -194,7 +194,7 @@ fn bridges_and_bound_bitmaps_share_a_plane_budget_until_the_last_owner_is_evicte
 
 #[test]
 fn an_early_miss_preserves_later_hits_in_a_graph_larger_than_the_cache() {
-    use materialcraft_core::{Graph, Package, Value};
+    use snipematerial_core::{Graph, Package, Value};
 
     let mut graph = Graph::new("Pressure");
     graph.size = [4, 4];

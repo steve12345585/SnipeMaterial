@@ -132,7 +132,7 @@ impl CategoryColors {
 }
 
 /// The icon of a tree row: a user filter's funnel, a user folder's folder, else the category's own.
-fn tree_icon(app: &MaterialCraftApp, key: &str) -> IconId {
+fn tree_icon(app: &SnipeMaterialApp, key: &str) -> IconId {
     match app.ui.library_user.get(key) {
         Some(item) if item.is_filter() => IconId::new("funnel"),
         Some(_) => IconId::new("folder"),
@@ -257,7 +257,7 @@ pub fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let all = entries(app);
 
     // A category saved under its old name keeps working
-    let current = materialcraft_engine::node_library::current_category(&app.ui.library_category);
+    let current = snipematerial_engine::node_library::current_category(&app.ui.library_category);
     if current != app.ui.library_category {
         app.ui.library_category = current.to_owned();
     }
@@ -271,7 +271,7 @@ pub fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
 }
 
 /// The category tree and the tiles side by side, split by a divider the user drags.
-fn panes(app: &mut MaterialCraftApp, ui: &mut Ui, all: &Arc<Vec<LibraryEntry>>, target: &Arc<LibraryTarget>) {
+fn panes(app: &mut SnipeMaterialApp, ui: &mut Ui, all: &Arc<Vec<LibraryEntry>>, target: &Arc<LibraryTarget>) {
     let (tree_min, tiles_min) = pane_minimums(ui, app.ui.prefs.library_icons, app.ui.prefs.library_labels);
     let room = ui.available_width();
 
@@ -857,7 +857,7 @@ fn items(app: &mut SnipeMaterialApp, ui: &mut Ui, entries: &Arc<Vec<LibraryEntry
     let function_drag =
         move |drag: &ListDrag<String>| for_function.iter().find(|entry| entry.id == drag.grabbed).and_then(|entry| function_payload(&function_target, entry));
     let environment_drag = |drag: &ListDrag<String>| {
-        let (_, file) = materialcraft_engine::geom::view::environment_asset(drag.grabbed.strip_prefix("environment:")?)?;
+        let (_, file) = snipematerial_engine::geom::view::environment_asset(drag.grabbed.strip_prefix("environment:")?)?;
         Some(crate::view3d::EnvironmentDrag(file))
     };
     let favorites = &app.ui.library_favorites;
@@ -997,7 +997,7 @@ const DATE_COLUMN: ColumnKey = ColumnKey::new("modified");
 const URL_COLUMN: ColumnKey = ColumnKey::new("url");
 
 /// Insert a shared graph item in the active editor and update its own selection.
-pub(crate) fn add_graph_item(app: &mut MaterialCraftApp, entry: &LibraryEntry, at: [f32; 2]) {
+pub(crate) fn add_graph_item(app: &mut SnipeMaterialApp, entry: &LibraryEntry, at: [f32; 2]) {
     let target = crate::annotation::target(app);
     crate::annotation::activate(app, target);
     if let Some(result) = app.run("library.add", serde_json::json!({"entry": entry.id, "at": at, "snapToGrid": app.ui.prefs.snap_to_grid})) {
@@ -1005,7 +1005,7 @@ pub(crate) fn add_graph_item(app: &mut MaterialCraftApp, entry: &LibraryEntry, a
         let selection = if app.session.annotation_selection.is_some() { Vec::new() } else { id.into_iter().collect() };
         if let Some(editor) = &mut app.function_editor {
             if editor.target == crate::function::FunctionTarget::Graph {
-                app.session.selection = selection.iter().map(|&id| materialcraft_engine::core::NodeId(u64::from(id))).collect();
+                app.session.selection = selection.iter().map(|&id| snipematerial_engine::core::NodeId(u64::from(id))).collect();
             }
             editor.selection = selection.clone();
             editor.selected_wires = craft_behavior::Selection::default();

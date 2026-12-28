@@ -8,20 +8,20 @@ use craft_ui::contract::{Props as _, Show as _, ShowContainer as _};
 use craft_ui::menu::{Menu, MenuItem};
 use craft_ui::primitives::IconSpec;
 use egui::{Response, Ui};
-use materialcraft_engine::node_library::CATEGORIES;
+use snipematerial_engine::node_library::CATEGORIES;
 
 use super::{FAVORITES, LibraryUserItems};
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use crate::i18n::tr;
 
 /// The id the category tree's `List` is built with, which a rename request names.
 pub(super) fn list_id() -> egui::Id {
-    egui::Id::NULL.with("materialcraft.library.tree")
+    egui::Id::NULL.with("snipematerial.library.tree")
 }
 
 /// Whether a filter can go under the row `key`: a built-in top category or a user folder. Favorites, the
 /// sub-categories and filters hold none, as in the reference.
-pub(super) fn can_add_filter(app: &MaterialCraftApp, key: &str) -> bool {
+pub(super) fn can_add_filter(app: &SnipeMaterialApp, key: &str) -> bool {
     if key == FAVORITES || key.is_empty() {
         return false;
     }
@@ -34,7 +34,7 @@ pub(super) fn can_add_filter(app: &MaterialCraftApp, key: &str) -> bool {
 
 /// The toolbar over the tree: Add folder, Add a new filter (under the selected top category or folder) and Edit item
 /// (opens the editor strip for the selected row).
-pub(super) fn toolbar(app: &mut MaterialCraftApp, ui: &mut Ui) {
+pub(super) fn toolbar(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let selected = app.ui.library_category.clone();
     let filter_parent = can_add_filter(app, &selected);
     let (mut folder, mut filter, mut edit) = (false, false, false);
@@ -64,7 +64,7 @@ fn button(ui: &mut Ui, icon: &'static str, name: &'static str, enabled: bool) ->
 }
 
 /// Adds a folder at the end of the tree, open and selected, with the editor strip showing it.
-pub(super) fn add_folder(app: &mut MaterialCraftApp) {
+pub(super) fn add_folder(app: &mut SnipeMaterialApp) {
     if let Some(key) = app.ui.library_user.add_folder(tr("Folder")) {
         app.ui.library_expanded.insert(key.clone());
         select(app, key);
@@ -72,7 +72,7 @@ pub(super) fn add_folder(app: &mut MaterialCraftApp) {
 }
 
 /// Adds a filter under `parent`, opens `parent` and selects the filter, with the editor strip showing its rules.
-pub(super) fn add_filter(app: &mut MaterialCraftApp, parent: &str) {
+pub(super) fn add_filter(app: &mut SnipeMaterialApp, parent: &str) {
     if !can_add_filter(app, parent) {
         return;
     }
@@ -87,7 +87,7 @@ pub(super) fn add_filter(app: &mut MaterialCraftApp, parent: &str) {
 const REVEAL_AFTER: u8 = 2;
 
 /// Selects the tree row `key` and shows it in the editor strip.
-fn select(app: &mut MaterialCraftApp, key: String) {
+fn select(app: &mut SnipeMaterialApp, key: String) {
     app.ui.library_reveal = Some((key.clone(), REVEAL_AFTER));
     app.ui.library_category = key;
     app.ui.library_search.clear();
@@ -96,7 +96,7 @@ fn select(app: &mut MaterialCraftApp, key: String) {
 
 /// Removes the user folder or filter `key` and what it holds, with no question, as the reference's Remove; the row
 /// before it in the tree's display order `order` becomes the selection.
-pub(super) fn remove(app: &mut MaterialCraftApp, key: &str, order: &[String]) {
+pub(super) fn remove(app: &mut SnipeMaterialApp, key: &str, order: &[String]) {
     let before = order.iter().position(|row| row == key).and_then(|at| at.checked_sub(1)).and_then(|at| order.get(at)).cloned();
     if !app.ui.library_user.remove(key) {
         return;
@@ -113,7 +113,7 @@ pub(super) fn remove(app: &mut MaterialCraftApp, key: &str, order: &[String]) {
 
 /// The row menu of the tree row `key`: Add Filter, Edit, Rename and Remove (Del). Rename and Remove act on the user's
 /// folders and filters only.
-pub(super) fn context_menu(app: &mut MaterialCraftApp, ui: &mut Ui, opener: &Response, key: &str, order: &[String]) {
+pub(super) fn context_menu(app: &mut SnipeMaterialApp, ui: &mut Ui, opener: &Response, key: &str, order: &[String]) {
     let user = LibraryUserItems::is_user(key);
     let filter_parent = can_add_filter(app, key);
     let (mut filter, mut edit, mut rename, mut gone) = (false, false, false, false);

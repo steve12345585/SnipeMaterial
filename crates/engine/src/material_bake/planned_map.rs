@@ -5,6 +5,6 @@ pub(super) struct PlannedMap<'a> {
     pub(super) image: &'a craft_texture::Image,
     pub(super) stem: String,
     pub(super) ext: &'static str,
-    pub(super) depth: materialcraft_formats::Depth,
+    pub(super) depth: snipematerial_formats::Depth,
     pub(super) srgb: bool,
 }

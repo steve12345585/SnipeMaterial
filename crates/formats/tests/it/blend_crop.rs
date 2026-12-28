@@ -1,5 +1,5 @@
-use materialcraft_core::Value;
-use materialcraft_formats::sbs::{read_sbs, write_sbs};
+use snipematerial_core::Value;
+use snipematerial_formats::sbs::{read_sbs, write_sbs};
 
 #[test]
 fn a_blend_cropping_area_survives_a_round_trip_without_warnings() {

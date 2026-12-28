@@ -1,4 +1,4 @@
-# MaterialCraft GPU preview and cache history
+# SnipeMaterial GPU preview and cache history
 
 Use this record when changing graph execution, FX-Maps, preview ownership, automation,
 device lifetime or material storage. It collects observations from the native GPU work
@@ -15,7 +15,7 @@ the workload, the evidence and the reason. Keep the original result available.
 | Stage | Observation and decision | What a later change can break |
 | --- | --- | --- |
 | Resident filters and 2D handoff, `f7b28531` | Read the base blur plane in place. Pass device images through graph instances and draw resident 2D images on the presentation device. Check actual channel precision before reuse. | A display path can move pixels back to the host for zoom, sampling, screenshots or export. Check each caller. |
-| GPU integration, `e3ef4a48`, [PR 418](https://github.com/storytold/materialcraft/pull/418) | Ported the GPU work onto MaterialCraft `66008fcf` with craft-libs `9a911790`. Covered FX-Map traversal and rasterization, image-reading functions, blends, warps and additional filters. | A GPU badge can conceal host work. Record graph calls, GPU operations inside instances, transfer directions and host preparation separately. |
+| GPU integration, `e3ef4a48`, [PR 418](https://github.com/steve12345585/SnipeMaterial/pull/418) | Ported the GPU work onto SnipeMaterial `66008fcf` with craft-libs `9a911790`. Covered FX-Map traversal and rasterization, image-reading functions, blends, warps and additional filters. | A GPU badge can conceal host work. Record graph calls, GPU operations inside instances, transfer directions and host preparation separately. |
 | 4K recovery | A ten-second wait disabled the shared device. Bricks showed wrong colors at 4K, followed by 13 FX-Map errors back at 2K. Bound queued work in batches of roughly 256 MiB and scope waits to submissions. | An expired wait must leave subsequent valid work possible. Preserve real device loss as an error. Re-run a second edit after a failed or cancelled one. |
 | Same-size seed change, `6b48f477` | Successful resizing still left a 21.64 s seed change with 30,689 MiB in use across the adapter. The published graph held old full images during the next cook. Release stale device-only intermediates on seed and size changes. | Weak history references alone cannot release a strongly owned plane. Protect selected ports, material sources, output nodes and mixed outputs. |
 | Nested graphs, `06c1ef37`, accounting, `8cb7c92c` | Release nested results after their last active reader. Count distinct published planes. Bricks still retained 135 planes and 9.02 GiB at 4K in its main preview. | A graph-local reuse table, progress message or recovery closure can extend a buffer lifetime past its last consumer. |
@@ -657,9 +657,9 @@ RTX 5090 with Vulkan and the optimized verify profile. Both 2048 × 2048 output
 arrays matched the CPU reference exactly on cold, warm, edit and undo. The test
 still compares all stored samples. This result covers the mixed preview graph.
 
-To repeat the check, set `MC_EDITOR_REPLAY_2K=1`, `MATERIALCRAFT_COMPUTE=gpu`
+To repeat the check, set `MC_EDITOR_REPLAY_2K=1`, `SNIPEMATERIAL_COMPUTE=gpu`
 and `WGPU_BACKEND=vulkan`, then run
-`cargo test --profile verify -p materialcraft-ui-egui --lib worker_publishes_matching_mixed_previews_after_edit_and_undo -- --ignored --nocapture`.
+`cargo test --profile verify -p snipematerial-ui-egui --lib worker_publishes_matching_mixed_previews_after_edit_and_undo -- --ignored --nocapture`.
 
 Track low-memory hardware, simultaneous editor and external GPU workloads, non-NVIDIA
 drivers, full exported maps, linked multi-graph projects, and device recovery separately.

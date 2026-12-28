@@ -211,7 +211,7 @@ fn close_with_focused_graph_text(native_close: bool) {
     harness.get_by_label("Cancel").click();
     harness.run_steps(3);
 
-    assert!(materialcraft_ui_egui::unsaved::held(harness.state()).is_none());
+    assert!(snipematerial_ui_egui::unsaved::held(harness.state()).is_none());
     assert!(harness.state().session.modified);
     assert_eq!(harness.state().session.graph().unwrap().attributes.label, "Pending label");
 }
@@ -298,7 +298,7 @@ fn explorer_save_writes_the_selected_graphs_package_while_a_bundled_one_is_activ
 
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("Local.mcraft");
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
     app.run("file.saveAs", json!({"path": path})).unwrap();
     app.run("graph.rename", json!({"name": "Paint"})).unwrap();
     app.run("file.newPackage", json!({"name": "Bundled"})).unwrap();
@@ -317,8 +317,8 @@ fn explorer_save_writes_the_selected_graphs_package_while_a_bundled_one_is_activ
     button.click();
     harness.run_steps(4);
 
-    let mut reopened = materialcraft_engine::new_session();
-    materialcraft_engine::execute(&mut reopened, "file.open", &json!({"path": path})).unwrap();
+    let mut reopened = snipematerial_engine::new_session();
+    snipematerial_engine::execute(&mut reopened, "file.open", &json!({"path": path})).unwrap();
     assert_eq!(reopened.graph().unwrap().name, "Paint");
 }
 
@@ -326,9 +326,9 @@ fn explorer_save_writes_the_selected_graphs_package_while_a_bundled_one_is_activ
 fn bundled_package_import_menu_explains_why_both_actions_are_disabled() {
     use egui_kittest::kittest::NodeT;
 
-    let mut session = materialcraft_engine::new_session();
+    let mut session = snipematerial_engine::new_session();
     session.path = Some("sbs://functions.sbs".into());
-    let mut harness = app_harness(MaterialCraftApp::headless(session, UiState::default()), false);
+    let mut harness = app_harness(SnipeMaterialApp::headless(session, UiState::default()), false);
 
     harness.get(By::new().role(egui::Role::TreeItem).label("functions.sbs")).click_secondary();
     harness.run_steps(3);
@@ -353,7 +353,7 @@ fn explorer_package_and_output_rows_show_their_own_properties() {
     select(&mut harness, "Source");
 
     let package_name =
-        |harness: &Harness<'_, MaterialCraftApp>| harness.query_all(field("Name")).filter(|field| field.value().as_deref() == Some("Source")).count();
+        |harness: &Harness<'_, SnipeMaterialApp>| harness.query_all(field("Name")).filter(|field| field.value().as_deref() == Some("Source")).count();
 
     assert_eq!(package_name(&harness), 1, "the inspected package's name is shown");
     for label in ["Identifier", "Label", "Author"] {
@@ -378,7 +378,7 @@ fn pin_keeps_the_inspected_package_until_it_closes() {
 
     let mut harness = harness(false);
     let package_name =
-        |harness: &Harness<'_, MaterialCraftApp>| harness.query_all(field("Name")).filter(|field| field.value().as_deref() == Some("Source")).count();
+        |harness: &Harness<'_, SnipeMaterialApp>| harness.query_all(field("Name")).filter(|field| field.value().as_deref() == Some("Source")).count();
     let node = harness.state_mut().run("graph.node.add", json!({"def": "uniform"})).unwrap()["id"].clone();
     harness.state_mut().run("graph.select", json!({"ids": [node]})).unwrap();
     harness.run_steps(5);
@@ -412,10 +412,10 @@ fn explorer_marks_the_bundled_package_read_only_until_save_as() {
     use egui_kittest::kittest::NodeT;
 
     let name = "clouds_3.mcraft";
-    let mut session = materialcraft_engine::new_session();
-    session.path = Some(materialcraft_engine::formats::sbs::library::root().join(name).to_string_lossy().into_owned());
-    let mut harness = app_harness(MaterialCraftApp::headless(session, UiState::default()), false);
-    let read_only = |h: &Harness<'_, MaterialCraftApp>| {
+    let mut session = snipematerial_engine::new_session();
+    session.path = Some(snipematerial_engine::formats::sbs::library::root().join(name).to_string_lossy().into_owned());
+    let mut harness = app_harness(SnipeMaterialApp::headless(session, UiState::default()), false);
+    let read_only = |h: &Harness<'_, SnipeMaterialApp>| {
         let package = h.get(By::new().role(egui::Role::TreeItem).label(name));
         package.accesskit_node().description().is_some_and(|description| description.contains("Read-only"))
     };
@@ -437,7 +437,7 @@ fn activating_an_explorer_output_centers_it_without_changing_zoom() {
     let output = graph.add_node("output", [4000.0, 3000.0]);
     graph.node_mut(output).unwrap().label = "Finish".into();
     package.graphs = vec![Graph::new("Start"), graph];
-    let mut harness = app_harness(MaterialCraftApp::headless(Session::new(package), UiState::default()), false);
+    let mut harness = app_harness(SnipeMaterialApp::headless(Session::new(package), UiState::default()), false);
     harness.state_mut().ui.graph_camera.zoom = 0.45;
     harness.run_steps(3);
     let camera = harness.state().ui.graph_camera;
@@ -446,7 +446,7 @@ fn activating_an_explorer_output_centers_it_without_changing_zoom() {
     assert_eq!(harness.state().ui.graph_camera, camera);
     select(&mut harness, "Finish");
 
-    let centered = |app: &MaterialCraftApp, node| {
+    let centered = |app: &SnipeMaterialApp, node| {
         assert_eq!(app.session.selection, [node]);
         assert_eq!(app.session.view2d.node, Some(node));
         let card = app.graph.rects.iter().find(|(id, _)| *id == node).unwrap().1;
@@ -464,7 +464,7 @@ fn activating_an_explorer_output_centers_it_without_changing_zoom() {
 
 #[test]
 fn quitting_with_unsaved_edits_keeps_the_graph_camera() {
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
     app.run("graph.node.add", json!({"def": "uniform", "at": [0, 0]})).unwrap();
     app.run("graph.node.add", json!({"def": "output", "at": [4000, 0]})).unwrap();
     let mut harness = app_harness(app, false);
@@ -475,10 +475,10 @@ fn quitting_with_unsaved_edits_keeps_the_graph_camera() {
     harness.input_mut().viewports.get_mut(&egui::ViewportId::ROOT).unwrap().events.push(egui::ViewportEvent::Close);
     harness.run_steps(4);
 
-    assert!(materialcraft_ui_egui::unsaved::held(harness.state()).is_some());
+    assert!(snipematerial_ui_egui::unsaved::held(harness.state()).is_some());
     assert_eq!(harness.state().ui.graph_camera, camera);
     harness.get(By::new().role(egui::Role::Button).label("Cancel")).click();
     harness.run_steps(4);
-    assert!(materialcraft_ui_egui::unsaved::held(harness.state()).is_none());
+    assert!(snipematerial_ui_egui::unsaved::held(harness.state()).is_none());
     assert_eq!(harness.state().ui.graph_camera, camera);
 }

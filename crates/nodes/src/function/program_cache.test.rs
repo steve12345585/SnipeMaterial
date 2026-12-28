@@ -1,6 +1,6 @@
 use super::*;
 use crate::function::{EvaluationContext, EvaluationState, FunctionScope, compile, compile::compile_program, compile_with_literal_inputs};
-use materialcraft_core::{FunctionGraph, GraphInstance, GraphPort, Value, ValueType};
+use snipematerial_core::{FunctionGraph, GraphInstance, GraphPort, Value, ValueType};
 use std::collections::BTreeMap;
 
 fn frame(variables: &BTreeMap<String, Value>) -> EvaluationContext<'_> {

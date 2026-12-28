@@ -1,4 +1,4 @@
-use materialcraft_engine::{HistogramChannel, core::BaseParameters};
+use snipematerial_engine::{HistogramChannel, core::BaseParameters};
 
 /// Inspector choices and memoized values that live only while their node exists.
 #[derive(Default)]

@@ -27,7 +27,7 @@ pub(crate) fn evaluate_value(
         variables: variables.graph_values(),
     };
 
-    let reads = program.image_read_counts().unwrap_or([0; materialcraft_nodes::MAX_IMAGE_INPUTS]);
+    let reads = program.image_read_counts().unwrap_or([0; snipematerial_nodes::MAX_IMAGE_INPUTS]);
     let sample = |index, uv, bilinear, repeat| sample(&reads, index, uv, bilinear, repeat);
     let value = program.evaluate_with_image_sampler(&context, &mut EvaluationState::default(), Some(&sample))?;
     Ok(match value {

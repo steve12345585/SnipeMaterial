@@ -353,7 +353,7 @@ fn reusable_functions_cannot_author_context_that_belongs_to_their_caller() {
 
 #[test]
 fn separate_graph_context_requests_have_separate_undo_steps() {
-    use materialcraft_engine::commands::execute_request;
+    use snipematerial_engine::commands::execute_request;
 
     let mut session = new_session();
     let initial = session.graph().unwrap().physical_size;

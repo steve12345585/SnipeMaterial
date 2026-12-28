@@ -17,15 +17,15 @@ use std::cell::{Cell, OnceCell};
 use std::sync::Arc;
 
 use super::{NodePalette, NodeType};
-use crate::{MaterialCraftApp, graph::node_colors::NodeColors, thumbs::NodeThumb};
+use crate::{SnipeMaterialApp, graph::node_colors::NodeColors, thumbs::NodeThumb};
 
 /// The side of a node card: every card of every graph type is this square.
-pub(crate) const NODE_W: f32 = materialcraft_engine::NODE_CARD_SIDE;
+pub(crate) const NODE_W: f32 = snipematerial_engine::NODE_CARD_SIDE;
 pub(crate) const HEADER_HEIGHT: f32 = 18.0;
 /// The height of the resolution caption under a card.
-pub(crate) const FOOTER_HEIGHT: f32 = materialcraft_engine::NODE_CAPTION_HEIGHT;
+pub(crate) const FOOTER_HEIGHT: f32 = snipematerial_engine::NODE_CAPTION_HEIGHT;
 pub(crate) const PORT_GAP: f32 = 18.0;
-pub(crate) const DOT_DIAMETER: f32 = materialcraft_engine::DOT_NODE_DIAMETER;
+pub(crate) const DOT_DIAMETER: f32 = snipematerial_engine::DOT_NODE_DIAMETER;
 
 /// Where port `index` of `count` on one edge of a square card of `side` sits, from the card's top: centred below the
 /// header band, `PORT_GAP` apart, closer when that many do not fit.
@@ -241,7 +241,7 @@ impl MaterialKind {
     }
 
     /// Request a node picture only when the graph builds its visible row.
-    pub(crate) fn prepare_thumbnail(&self, app: &MaterialCraftApp, ctx: &egui::Context, id: NodeId, store: &Thumbnails<NodeThumb>) {
+    pub(crate) fn prepare_thumbnail(&self, app: &SnipeMaterialApp, ctx: &egui::Context, id: NodeId, store: &Thumbnails<NodeThumb>) {
         if self.dot {
             return;
         }
@@ -249,7 +249,7 @@ impl MaterialKind {
         self.texture.get_or_init(|| {
             let result = crate::cook::display_node(app, id)?;
             let output = result.outputs.first()?;
-            if let materialcraft_engine::eval::NodeOutput::DeviceValue(value) = output {
+            if let snipematerial_engine::eval::NodeOutput::DeviceValue(value) = output {
                 if app.graph.inspected_node == Some(id) {
                     let ctx = ctx.clone();
                     value.request_host(move || ctx.request_repaint());

@@ -8,7 +8,7 @@ Two things made surface detail hard to read. The filmic curve included a fixed e
 
 The shipping headless renderer displayed a constant 18% linear gray base-color texture on a sphere with a Lambert material under unit ambient light. At zero exposure the filmic path changed from 141 to 105 in each 8-bit sRGB channel. Plain sRGB and the unlit material each produced 118 before and after. Increasing the corrected exposure by one stop lifted the filmic result to 154. The renderer has separate regressions for the gray card, cube face contrast, background color, unlit color and raw mesh data. [Rendering tests](../../crates/render/tests/view_settings.rs)
 
-The images use MaterialCraft's built-in atomic sample extended with its Directional Blur and Normal branches. Both render the same authored 2048 × 2048 maps on the rounded cube in a 384 × 384 frame. They were generated locally with the shipping CLI. The two sample coordinates are in image pixels, measured from the top left.
+The images use SnipeMaterial's built-in atomic sample extended with its Directional Blur and Normal branches. Both render the same authored 2048 × 2048 maps on the rounded cube in a 384 × 384 frame. They were generated locally with the shipping CLI. The two sample coordinates are in image pixels, measured from the top left.
 
 | Side-face sample | Original RGB | Exposure correction alone | Corrected exposure and default studio angle |
 | --- | --- | --- | --- |

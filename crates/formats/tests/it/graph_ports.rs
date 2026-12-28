@@ -1,6 +1,6 @@
 use craft_sbs::xml::{child_element, child_value, children_named};
-use materialcraft_core::{ComponentUsage, Package, Value};
-use materialcraft_formats::{project, sbs};
+use snipematerial_core::{ComponentUsage, Package, Value};
+use snipematerial_formats::{project, sbs};
 use roxmltree::{Document, Node};
 
 const PORTS: &[u8] = br#"<package><content><graph><identifier v="Channels"/><paraminputs>
@@ -102,7 +102,7 @@ fn port_edits_update_the_correct_declarations() {
 fn exposed_user_data_and_valid_slider_bounds_survive_archive_and_sbs() {
     let xml = br#"<package><content><graph><identifier v="Controls"/><paraminputs><paraminput>
         <identifier v="gain"/><uid v="101"/><type v="256"/><attributes><usertags v="Review &amp; QA"/></attributes>
-        <defaultValue><constantValueFloat1 v="3"/></defaultValue><materialcraftValue><constantValueFloat1 v="-3"/></materialcraftValue>
+        <defaultValue><constantValueFloat1 v="3"/></defaultValue><snipematerialValue><constantValueFloat1 v="-3"/></snipematerialValue>
         <defaultWidget><name v="slider"/><options><option><name v="min"/><value v="1"/></option>
         <option><name v="max"/><value v="0"/></option><option><name v="clamp"/><value v="1"/></option></options></defaultWidget>
         </paraminput></paraminputs></graph></content></package>"#;
@@ -127,7 +127,7 @@ fn exposed_user_data_and_valid_slider_bounds_survive_archive_and_sbs() {
 
 #[test]
 fn archive_retains_a_resource_in_a_metadata_only_dependency() {
-    use materialcraft_core::{Graph, GraphPortMetadata, MetadataEntry, MetadataKind, Resource, ResourceBytes};
+    use snipematerial_core::{Graph, GraphPortMetadata, MetadataEntry, MetadataKind, Resource, ResourceBytes};
     use std::sync::Arc;
 
     let mut dependency = Package::new("Assets");

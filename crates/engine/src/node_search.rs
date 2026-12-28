@@ -1,6 +1,6 @@
 //! The search of a material graph's nodes.
 
-use materialcraft_core::{FunctionGraph, FunctionNode, Graph, Node, NodeId, Package, PatternNode, Value};
+use snipematerial_core::{FunctionGraph, FunctionNode, Graph, Node, NodeId, Package, PatternNode, Value};
 use std::collections::{HashMap, HashSet};
 
 /// How many graphs deep a recursive search looks, which a file that nests its graphs without end cannot pass.
@@ -117,7 +117,7 @@ impl NodeSearch {
     pub fn matches_function_node(&self, node: &FunctionNode) -> bool {
         node.id.to_string() == self.query
             || self.matches_text(&node.op)
-            || self.matches_text(materialcraft_nodes::function::node_label(node))
+            || self.matches_text(snipematerial_nodes::function::node_label(node))
             || matches!(&node.value, Some(Value::Text(name)) if self.matches_text(name))
             || self.recursive && matches!(&node.source, Some(Ok(source)) if self.function(source, 0))
     }
@@ -136,7 +136,7 @@ impl NodeSearch {
 
     fn function(&self, function: &FunctionGraph, depth: usize) -> bool {
         let matches = |node: &FunctionNode| {
-            self.matches_text(materialcraft_nodes::function::node_label(node))
+            self.matches_text(snipematerial_nodes::function::node_label(node))
                 || matches!(&node.value, Some(Value::Text(name)) if self.matches_text(name))
                 || matches!(&node.source, Some(Ok(source)) if self.function(source, depth + 1))
         };
@@ -171,7 +171,7 @@ fn instanced(node: &Node) -> Option<&str> {
 
 /// The names a node goes by: its label, its node type and the graph it instances.
 fn names(node: &Node) -> impl Iterator<Item = &str> {
-    let definition = materialcraft_nodes::find(&node.def).map(|definition| definition.label);
+    let definition = snipematerial_nodes::find(&node.def).map(|definition| definition.label);
     let instance = node.instance.iter().flat_map(|instance| [instance.graph.as_str(), instance.label.as_str()]);
     [node.label.as_str(), node.def.as_str()].into_iter().chain(definition).chain(instance)
 }

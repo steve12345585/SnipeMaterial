@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use materialcraft_engine::geom::Ray;
-use materialcraft_render::Scene;
+use snipematerial_engine::geom::Ray;
+use snipematerial_render::Scene;
 
 /// A selecting click whose ray met the raised bounds of a relief raised on the device before the
 /// relief worker built its host copy: the bounds only rule a ray out, so the click is tested on

@@ -1,4 +1,4 @@
-use materialcraft_engine::{
+use snipematerial_engine::{
     Session,
     core::{FunctionGraph, Graph, Value, ValueType},
     execute, new_session,
@@ -69,7 +69,7 @@ fn a_recursive_search_ends_in_a_graph_that_instances_itself() {
 
 #[test]
 fn graph_find_searches_an_embedded_pattern_and_its_parameter_function_without_selecting_parent_nodes() {
-    use materialcraft_engine::core::{PatternGraph, PatternNodeKind};
+    use snipematerial_engine::core::{PatternGraph, PatternNodeKind};
 
     let mut session = new_session();
     let graph = session.graph_mut().unwrap();
@@ -92,7 +92,7 @@ fn graph_find_searches_an_embedded_pattern_and_its_parameter_function_without_se
 
 #[test]
 fn recursive_search_finds_matches_on_both_sides_of_an_instance_cycle() {
-    fn instance(graph: &mut Graph, name: &str) -> materialcraft_engine::core::NodeId {
+    fn instance(graph: &mut Graph, name: &str) -> snipematerial_engine::core::NodeId {
         let id = graph.add_node("graph_instance", [0.0; 2]);
         graph.node_mut(id).unwrap().params.insert("graph".into(), Value::Text(name.into()));
         id

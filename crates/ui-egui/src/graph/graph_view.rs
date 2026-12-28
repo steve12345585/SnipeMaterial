@@ -60,7 +60,7 @@ pub struct GraphView {
     /// The backdrop resize preview: the frame and its rect
     pub(crate) resizing: Option<(u64, Rect)>,
     /// Center an Explorer output in the next live canvas, including when switching graphs.
-    pub(crate) center_output: Option<(materialcraft_engine::GraphTarget, NodeId)>,
+    pub(crate) center_output: Option<(snipematerial_engine::GraphTarget, NodeId)>,
     /// View commands for the canvas's next pass
     pub(super) pending_views: Vec<ViewRequest>,
     /// The Bitmap (false) or SVG (true) quick button's menu is open: a file or a new resource gives the node its image
@@ -86,8 +86,8 @@ pub struct GraphView {
     pub(crate) shown_graph: Option<(u64, usize)>,
     /// The package and graph `extent` belongs to, and a view export waiting for the canvas to frame the open graph,
     /// with its path
-    pub(crate) extent_graph: Option<(materialcraft_engine::GraphTarget, u64)>,
-    pub(crate) export_pending: Option<((materialcraft_engine::GraphTarget, u64), Option<String>)>,
+    pub(crate) extent_graph: Option<(snipematerial_engine::GraphTarget, u64)>,
+    pub(crate) export_pending: Option<((snipematerial_engine::GraphTarget, u64), Option<String>)>,
     /// Tools > Export layered PSD...'s panel, while it is open
     pub(crate) psd_export: Option<super::psd_exporter::PsdExporter>,
 }

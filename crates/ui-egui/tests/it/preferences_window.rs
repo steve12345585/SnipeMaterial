@@ -272,7 +272,7 @@ fn application_shortcuts_apply_cancel_persist_and_reset() {
     harness.key_press_modifiers(Modifiers::COMMAND, Key::N);
     harness.run_steps(3);
     assert!(!harness.state().ui.windows.new_graph, "Preferences owns the keyboard even between recordings");
-    let record = |harness: &mut Harness<'static, MaterialCraftApp>, key| {
+    let record = |harness: &mut Harness<'static, SnipeMaterialApp>, key| {
         click(harness, Role::Button, "Shortcut for New graph");
         harness.key_press_modifiers(Modifiers::COMMAND | Modifiers::SHIFT, key);
         harness.run_steps(3);
@@ -320,7 +320,7 @@ fn creating_nodes_reuses_a_shortcut_across_graph_types() {
         harness.run_steps(3);
     }
     click(&mut harness, Role::Button, "Apply");
-    let assigned = |harness: &Harness<'static, MaterialCraftApp>| {
+    let assigned = |harness: &Harness<'static, SnipeMaterialApp>| {
         harness.state().ui.shortcut_overrides.iter().filter(|(key, texts)| key.starts_with("node.") && !texts.is_empty()).count()
     };
     assert_eq!(assigned(&harness), 3);
@@ -345,7 +345,7 @@ fn an_unassigned_mouse_gesture_survives_reopening_and_can_be_reset() {
     assert_ne!(harness.state().ui.prefs, original);
 
     let saved = serde_json::to_vec(&harness.state().ui).unwrap();
-    let restored = MaterialCraftApp::headless(materialcraft_engine::new_session(), serde_json::from_slice(&saved).unwrap());
+    let restored = SnipeMaterialApp::headless(snipematerial_engine::new_session(), serde_json::from_slice(&saved).unwrap());
     let mut harness = app_harness(restored);
     open(&mut harness);
     click(&mut harness, Role::Tab, "Mouse");
@@ -380,7 +380,7 @@ fn apply_refuses_a_conflicting_assignment_added_after_recording() {
     h.key_press_modifiers(Modifiers::COMMAND | Modifiers::SHIFT, Key::K);
     h.run_steps(3);
     let patch = serde_json::json!({"shortcutOverrides": {"ui.newFunctionGraph": ["Cmd+Shift+K"]}});
-    let reply = materialcraft_ui_egui::control::handle(h.state_mut(), &egui::Context::default(), "ui.set", &patch);
+    let reply = snipematerial_ui_egui::control::handle(h.state_mut(), &egui::Context::default(), "ui.set", &patch);
     assert!(reply.get("error").is_none(), "{reply}");
     h.run_steps(3);
     // Recording an unrelated key must not absorb the new holder into the draft
@@ -408,7 +408,7 @@ fn a_mouse_conflict_added_by_automation_keeps_the_draft_and_both_committed_store
     }
     let pointer = serde_json::json!({"button": "Left", "key": null, "mods": {"cmd": false, "ctrl": false, "alt": false, "shift": true}});
     let patch = serde_json::json!({"prefs": {"pointerShortcuts": {"ui.newFunctionGraph": [pointer]}}});
-    let reply = materialcraft_ui_egui::control::handle(h.state_mut(), &egui::Context::default(), "ui.set", &patch);
+    let reply = snipematerial_ui_egui::control::handle(h.state_mut(), &egui::Context::default(), "ui.set", &patch);
     assert!(reply.get("error").is_none(), "{reply}");
     h.run_steps(3);
     let saved = h.state().ui.prefs.clone();
@@ -438,7 +438,7 @@ fn deleting_a_displayed_pointer_shortcut_keeps_keys_added_by_automation() {
     }
     click(&mut h, Role::Button, "Apply");
     let patch = serde_json::json!({"shortcutOverrides": {"ui.newGraph": ["Cmd+N", "Cmd+Shift+K"]}});
-    let reply = materialcraft_ui_egui::control::handle(h.state_mut(), &egui::Context::default(), "ui.set", &patch);
+    let reply = snipematerial_ui_egui::control::handle(h.state_mut(), &egui::Context::default(), "ui.set", &patch);
     assert!(reply.get("error").is_none(), "{reply}");
     h.run_steps(3);
     click(&mut h, Role::Button, "Remove shortcut 2 for New graph");
@@ -471,10 +471,10 @@ fn apply_refuses_competing_gestures_until_the_independent_edit_uses_a_different_
         h.run_steps(2);
     }
 
-    let set_zoom = |h: &mut Harness<'static, MaterialCraftApp>, button: &str| {
+    let set_zoom = |h: &mut Harness<'static, SnipeMaterialApp>, button: &str| {
         let input = serde_json::json!({"button": button, "key": null, "mods": {"cmd": false, "ctrl": false, "alt": true, "shift": true}});
         let patch = serde_json::json!({"prefs": {"gestures": {"zoom": [input]}}});
-        let reply = materialcraft_ui_egui::control::handle(h.state_mut(), &egui::Context::default(), "ui.set", &patch);
+        let reply = snipematerial_ui_egui::control::handle(h.state_mut(), &egui::Context::default(), "ui.set", &patch);
         assert!(reply.get("error").is_none(), "{reply}");
         h.run_steps(3);
     };
@@ -527,7 +527,7 @@ fn a_recorded_mouse_alternative_pans_without_clicking_through_preferences() {
     assert_eq!(harness.state().ui.graph_camera.zoom, before.zoom);
 }
 
-fn click_primary(harness: &mut Harness<'static, MaterialCraftApp>, pos: egui::Pos2, modifiers: Modifiers) {
+fn click_primary(harness: &mut Harness<'static, SnipeMaterialApp>, pos: egui::Pos2, modifiers: Modifiers) {
     for pressed in [true, false] {
         harness.event(Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers });
         harness.run_steps(2);
@@ -558,7 +558,7 @@ fn a_saved_plain_click_command_does_not_intercept_the_canvas() {
     let mut harness = app_harness(app());
     let pointer = serde_json::json!({"button": "Left", "key": null, "mods": {"cmd": false, "ctrl": false, "alt": false, "shift": false}});
     let patch = serde_json::json!({"prefs": {"pointerShortcuts": {"ui.newGraph": [pointer]}}});
-    let reply = materialcraft_ui_egui::control::handle(harness.state_mut(), &egui::Context::default(), "ui.set", &patch);
+    let reply = snipematerial_ui_egui::control::handle(harness.state_mut(), &egui::Context::default(), "ui.set", &patch);
     assert!(reply.get("error").is_none(), "{reply}");
 
     let canvas = harness.state().graph.view.center();

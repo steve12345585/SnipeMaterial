@@ -942,8 +942,8 @@ fn sliced_directional_warp_preserves_resampling_and_stored_output() {
         let inputs = [Some(source), Some(map)];
         let context =
             CookContext { input_formats: &[], w, h, seed: 0, format, tile: false, inputs: &inputs, params: &params, resource: &|_| None, vars: &vars };
-        let expected = materialcraft_nodes::output_precision::apply((definition.cook)(&context).unwrap().remove(0), format);
-        let mut cook = std::pin::pin!(materialcraft_nodes::atomic::directional_warp_sliced(&context, || ready(true)));
+        let expected = snipematerial_nodes::output_precision::apply((definition.cook)(&context).unwrap().remove(0), format);
+        let mut cook = std::pin::pin!(snipematerial_nodes::atomic::directional_warp_sliced(&context, || ready(true)));
         let Poll::Ready(Ok(actual)) = cook.as_mut().poll(&mut Context::from_waker(Waker::noop())) else { panic!("warp failed to finish") };
         assert_eq!(actual[0], expected);
         assert_eq!(actual[0].integer_sampling(), expected.integer_sampling());

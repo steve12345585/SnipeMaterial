@@ -3,8 +3,8 @@ use std::task::{Context, Poll, Waker};
 
 use craft_gpu_device::{Preference, Request};
 use eframe::egui_wgpu::{WgpuConfiguration, WgpuSetupExisting};
-use materialcraft_engine::{View3d, core::OutputFormat, geom::view::SceneMaterial, image::Image, nodes::atomic::MaterialImage};
-use materialcraft_render::{DeviceHealth, Lighting, Scene, Settings};
+use snipematerial_engine::{View3d, core::OutputFormat, geom::view::SceneMaterial, image::Image, nodes::atomic::MaterialImage};
+use snipematerial_render::{DeviceHealth, Lighting, Scene, Settings};
 use serde_json::json;
 
 use super::*;
@@ -35,11 +35,11 @@ fn display() -> Option<RenderState> {
 
 fn raised(display: &RenderState, health: DeviceHealth, mesh: &str) -> FrameScene {
     let image = Image::gray(32, 32, |x, y| ((x + y) % 11) as f32 / 10.0);
-    let plane = materialcraft_render::resident_test_plane(&display.device, &display.queue, health, &image);
+    let plane = snipematerial_render::resident_test_plane(&display.device, &display.queue, health, &image);
     let height = MaterialImage::new([32; 2], image.kind(), OutputFormat::U16, plane, || None);
     let base = Arc::new(Scene::builtin(mesh));
     let mut view = View3d::default();
-    let scene = Arc::new(materialcraft_render::raised_height_on_device(&base, &height, false, &view, 4096).unwrap());
+    let scene = Arc::new(snipematerial_render::raised_height_on_device(&base, &height, false, &view, 4096).unwrap());
     view.materials.push(SceneMaterial { name: "Varnish".into(), parts: scene.mesh.materials.clone(), ..Default::default() });
 
     assert!(scene.host_copy_pending());
@@ -50,7 +50,7 @@ fn raised(display: &RenderState, health: DeviceHealth, mesh: &str) -> FrameScene
 fn a_finished_frame_cannot_republish_a_relief_after_its_host_read_failed() {
     let Some((_adapter, display)) = crate::native_adapter_test(display) else { return };
 
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
     app.session.cook_resources.gpu_filters = true;
     let mut gpu = GpuView::new(&display).unwrap();
     let mut viewport = GpuViewport::new(&display.device, &display.queue, gpu.health.clone());
@@ -81,7 +81,7 @@ fn a_finished_frame_cannot_republish_a_relief_after_its_host_read_failed() {
 fn helpers_wait_for_the_raised_mesh_without_starting_a_read() {
     let Some((_adapter, display)) = crate::native_adapter_test(display) else { return };
 
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
     let scene = raised(&display, DeviceHealth::new(), "cube");
     let relief = scene.scene.clone();
     app.view3d.shown_scene = Some(scene);
@@ -104,8 +104,8 @@ fn a_control_export_defers_the_host_read_and_keeps_the_displayed_layers() {
     let Some((_adapter, display)) = crate::native_adapter_test(display) else { return };
 
     let ctx = egui::Context::default();
-    MaterialCraftApp::install_headless_runtime(&ctx, None).unwrap();
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+    SnipeMaterialApp::install_headless_runtime(&ctx, None).unwrap();
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
     let (sender, requests) = mpsc::channel();
     app.control = Some(craft_automation::ControlChannel::new(requests));
     let directory = tempfile::tempdir().unwrap();
@@ -145,7 +145,7 @@ fn deferred_resources_follow_the_shown_mesh_but_never_a_reloaded_package() {
     let Some((_adapter, display)) = crate::native_adapter_test(display) else { return };
 
     let ctx = egui::Context::default();
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
     for (mesh, reload) in [("cube", false), ("torus", true)] {
         let scene = raised(&display, DeviceHealth::new(), mesh);
         let weak = Arc::downgrade(&scene.scene);
@@ -157,7 +157,7 @@ fn deferred_resources_follow_the_shown_mesh_but_never_a_reloaded_package() {
         app.view3d.shown_scene = None;
         if reload {
             let replacement = app.session.pkg.clone();
-            materialcraft_engine::file_cmds::replace_package(&mut app.session, replacement, None);
+            snipematerial_engine::file_cmds::replace_package(&mut app.session, replacement, None);
         }
 
         let start = Instant::now();
@@ -182,7 +182,7 @@ fn a_failed_deferred_mesh_read_answers_without_creating_a_resource() {
     let Some((_adapter, display)) = crate::native_adapter_test(display) else { return };
 
     let ctx = egui::Context::default();
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
     let resources = app.session.pkg.resources.len();
     let (sender, requests) = mpsc::channel();
     app.control = Some(craft_automation::ControlChannel::new(requests));
@@ -216,7 +216,7 @@ fn closing_the_window_drops_undelivered_exports_without_writing() {
     let ctx = egui::Context::default();
     let directory = tempfile::tempdir().unwrap();
     for mesh in ["cube", "torus"] {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let (sender, requests) = mpsc::channel();
         app.control = Some(craft_automation::ControlChannel::new(requests));
         let scene = raised(&display, DeviceHealth::new(), mesh);

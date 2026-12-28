@@ -40,7 +40,7 @@ impl FunctionGraphTarget {
     }
 
     /// The scope this target's functions run in.
-    pub fn scope(&self, session: &Session) -> materialcraft_nodes::function::FunctionScope {
+    pub fn scope(&self, session: &Session) -> snipematerial_nodes::function::FunctionScope {
         crate::function_variables::variable_scope(self, session)
     }
 
@@ -54,7 +54,7 @@ impl FunctionGraphTarget {
     }
 
     /// Resolve the function relative to its owning graph.
-    pub fn in_graph<'a>(&self, document: &'a materialcraft_core::Graph) -> Result<&'a FunctionGraph> {
+    pub fn in_graph<'a>(&self, document: &'a snipematerial_core::Graph) -> Result<&'a FunctionGraph> {
         let value = match self {
             Self::Graph => return document.function.as_ref().ok_or_else(|| bad("graph.function.edit", "no Function Graph is open")),
             Self::Dynamic { node, parameter } => {

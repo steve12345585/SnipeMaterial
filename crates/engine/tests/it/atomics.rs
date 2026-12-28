@@ -8,7 +8,7 @@ use serde_json::json;
 
 #[test]
 fn selecting_any_explicitly_assigns_an_empty_input_usage() {
-    use materialcraft_engine::core::ComponentUsage;
+    use snipematerial_engine::core::ComponentUsage;
 
     let xml = br#"<package><content><graph><identifier v="Images"/><paraminputs><paraminput>
         <identifier v="map"/><uid v="3"/><type v="1"/></paraminput></paraminputs><compNodes><compNode><uid v="4"/>
@@ -24,7 +24,7 @@ fn selecting_any_explicitly_assigns_an_empty_input_usage() {
 
 #[test]
 fn fresh_input_values_keep_their_default_without_changing_legacy_zeroes() {
-    let mut session = materialcraft_engine::new_session();
+    let mut session = snipematerial_engine::new_session();
     session.graph_mut().unwrap().add_node("input_value", [0.0; 2]);
     execute(&mut session, "graph.node.add", &json!({"def": "input_value"})).unwrap();
     execute(&mut session, "graph.node.add", &json!({"def": "input_value", "params": {"default": 0.0}})).unwrap();

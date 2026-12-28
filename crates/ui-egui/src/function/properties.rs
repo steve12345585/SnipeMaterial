@@ -50,7 +50,7 @@ pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) -> bool {
 
         if let Some((settings, source, peers)) = &portal {
             crate::properties::section(ui, "function-dot", tr("Specific parameters"), |ui| {
-                let enabled = document_graph == materialcraft_engine::GraphTarget::active(&app.session);
+                let enabled = document_graph == snipematerial_engine::GraphTarget::active(&app.session);
                 let (name, link) =
                     ui.add_enabled_ui(enabled, |ui| crate::properties::portal::fields(ui, settings.as_deref(), *source, peers.iter().cloned())).inner;
                 if !enabled {
@@ -74,12 +74,12 @@ pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) -> bool {
         }
 
         // Ignore legacy constants on operations without parameters
-        if materialcraft_engine::nodes::function::default_value(&op).is_none() {
+        if snipematerial_engine::nodes::function::default_value(&op).is_none() {
             return;
         }
 
         let Some(value) = &value else { return };
-        if document_graph != materialcraft_engine::GraphTarget::active(&app.session) {
+        if document_graph != snipematerial_engine::GraphTarget::active(&app.session) {
             crate::properties::caption::caption(ui, tr("Value"), false);
             let _ = craft_ui::display::Text::new(crate::graph::value_text::value_text(value)).show(ui);
             return;
@@ -89,8 +89,8 @@ pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) -> bool {
 
         // A standalone function can run inside a processor, so its samplers keep their addressing choice
         let scope = match (&target, target.scope(&app.session)) {
-            (materialcraft_engine::FunctionGraphTarget::Graph, materialcraft_engine::nodes::function::FunctionScope::Node) => {
-                materialcraft_engine::nodes::function::FunctionScope::PixelProcessor
+            (snipematerial_engine::FunctionGraphTarget::Graph, snipematerial_engine::nodes::function::FunctionScope::Node) => {
+                snipematerial_engine::nodes::function::FunctionScope::PixelProcessor
             }
             (_, scope) => scope,
         };
@@ -103,7 +103,7 @@ pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) -> bool {
                     Value::Int2([index, _]) => Some(*index),
                     _ => None,
                 };
-                Some(image_slots(package, graph, owner, matches!(target, materialcraft_engine::FunctionGraphTarget::Pattern { .. }), current))
+                Some(image_slots(package, graph, owner, matches!(target, snipematerial_engine::FunctionGraphTarget::Pattern { .. }), current))
             })
         } else {
             None
@@ -156,14 +156,14 @@ pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) -> bool {
 
 /// Connected image slots in evaluator order, plus a stored selection that lost its wire.
 pub(crate) fn image_slots(
-    package: &materialcraft_engine::core::Package,
-    graph: &materialcraft_engine::core::Graph,
-    owner: &materialcraft_engine::core::Node,
+    package: &snipematerial_engine::core::Package,
+    graph: &snipematerial_engine::core::Graph,
+    owner: &snipematerial_engine::core::Node,
     pattern: bool,
     stored: Option<i32>,
 ) -> Vec<i32> {
     // Image indices exclude value ports and the FX-Map background
-    let ports = materialcraft_engine::eval::ports(package, graph, owner).0;
+    let ports = snipematerial_engine::eval::ports(package, graph, owner).0;
     let mut slots: Vec<_> = ports
         .iter()
         .filter(|port| port.value_type.is_none())
@@ -216,8 +216,8 @@ mod tests {
         harness
     }
 
-    fn standalone(op: &str, value: Value) -> Harness<'static, MaterialCraftApp> {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+    fn standalone(op: &str, value: Value) -> Harness<'static, SnipeMaterialApp> {
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         app.run("file.new", json!({"kind": "function"})).unwrap();
         let mut graph = FunctionGraph::default();
         let id = graph.add(op, &[], Some(value));
@@ -290,8 +290,8 @@ mod tests {
             harness.step();
             harness.key_press(Key::Enter);
             harness.run();
-            let current = |app: &MaterialCraftApp| {
-                materialcraft_engine::FunctionGraphTarget::Graph.current(&app.session).unwrap().node(id).unwrap().value.clone().unwrap()
+            let current = |app: &SnipeMaterialApp| {
+                snipematerial_engine::FunctionGraphTarget::Graph.current(&app.session).unwrap().node(id).unwrap().value.clone().unwrap()
             };
             assert_eq!(current(harness.state()), crate::value_editor::with_component(&initial, count - 1, number), "{op} keeps the typed value");
             harness.state_mut().run("edit.undo", json!({})).unwrap();
@@ -314,7 +314,7 @@ mod tests {
 
     #[test]
     fn sampler_choices_use_image_indices_with_value_inputs_and_sparse_connections() {
-        use materialcraft_engine::core::{Graph, Package, ValueType};
+        use snipematerial_engine::core::{Graph, Package, ValueType};
         let mut graph = Graph::new("Sampler");
         let package = Package::new("Inputs");
         let source = graph.add_node("uniform", [0.0; 2]);
@@ -334,7 +334,7 @@ mod tests {
 
     #[test]
     fn a_parameter_sampler_inherits_addressing_from_its_node() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         let owner = NodeId(app.run("graph.node.add", json!({"def": "blur"})).unwrap()["id"].as_u64().unwrap());
         let mut graph = FunctionGraph::default();
         let id = graph.add("samplelum", &[], Some(Value::Int2([0, 0])));
@@ -352,18 +352,18 @@ mod tests {
 
 #[cfg(test)]
 mod inspector_tests {
-    use crate::{MaterialCraftApp, UiState};
+    use crate::{SnipeMaterialApp, UiState};
     use egui::accesskit::Role;
     use egui_kittest::{
         Harness,
         kittest::{By, Queryable as _},
     };
-    use materialcraft_engine::{FunctionGraphTarget, GraphTarget, nodes::function};
+    use snipematerial_engine::{FunctionGraphTarget, GraphTarget, nodes::function};
 
     #[test]
     fn function_atomics_show_only_their_authored_controls() {
         for def in function::FUNCTIONS {
-            let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+            let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
             let target = GraphTarget::active(&app.session);
             let graph = app.session.graph_mut().unwrap().function.get_or_insert_with(Default::default);
             let initial = function::default_value(def.id);
@@ -372,7 +372,7 @@ mod inspector_tests {
                 graph.output = Some(id);
             }
             let mut harness = Harness::builder().with_size(egui::vec2(340.0, 600.0)).build_ui_state(
-                move |ui, app: &mut MaterialCraftApp| {
+                move |ui, app: &mut SnipeMaterialApp| {
                     super::show_at(app, ui, target, &FunctionGraphTarget::Graph, id);
                 },
                 app,

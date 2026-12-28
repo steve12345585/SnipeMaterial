@@ -14,7 +14,7 @@ pub(super) struct Geometry {
 
 /// The vertex's RGB color as red + 256 green + 65536 blue in 8 bits each, a whole number a float holds exactly; white
 /// when the mesh has no colors
-fn vertex_color(mesh: &materialcraft_geom::Mesh, index: usize) -> f32 {
+fn vertex_color(mesh: &snipematerial_geom::Mesh, index: usize) -> f32 {
     let Some(color) = mesh.colors.get(index).filter(|_| mesh.colors.len() == mesh.positions.len()) else { return 16_777_215.0 };
     let byte = |value: f32| (value.clamp(0.0, 1.0) * 255.0).round() as u32;
     (byte(color.x) | (byte(color.y) << 8) | (byte(color.z) << 16)) as f32
@@ -88,12 +88,12 @@ thread_local! {
 
 /// The tree's nodes as the shader reads them: in depth-first order, each its box, its leaf range
 /// (or an empty one), the index after its subtree, and on the root whether the nearer-first walk fits
-pub(super) fn node_rows(bvh: &materialcraft_geom::Bvh) -> Vec<[[u32; 4]; 3]> {
+pub(super) fn node_rows(bvh: &snipematerial_geom::Bvh) -> Vec<[[u32; 4]; 3]> {
     let mut nodes: Vec<[[u32; 4]; 3]> = bvh
         .depth_first_nodes()
         .into_iter()
         .map(|(lo, hi, range, escape)| {
-            let row = |v: materialcraft_geom::glam::Vec3| v.extend(0.0).to_array().map(f32::to_bits);
+            let row = |v: snipematerial_geom::glam::Vec3| v.extend(0.0).to_array().map(f32::to_bits);
             [row(lo), row(hi), [range.start, range.end, escape, 0]]
         })
         .collect();
@@ -102,7 +102,7 @@ pub(super) fn node_rows(bvh: &materialcraft_geom::Bvh) -> Vec<[[u32; 4]; 3]> {
 }
 
 /// Each vertex as the shader reads it: position, normal, tangent, and UV with the packed color
-pub(super) fn vertex_rows(mesh: &materialcraft_geom::Mesh) -> Vec<[[f32; 4]; 4]> {
+pub(super) fn vertex_rows(mesh: &snipematerial_geom::Mesh) -> Vec<[[f32; 4]; 4]> {
     mesh.positions
         .iter()
         .enumerate()
@@ -118,7 +118,7 @@ pub(super) fn vertex_rows(mesh: &materialcraft_geom::Mesh) -> Vec<[[f32; 4]; 4]>
 }
 
 /// The triangles in the tree's `order`: their corners, and their original index with their material group
-pub(super) fn triangle_rows(mesh: &materialcraft_geom::Mesh, order: &[u32]) -> Option<Vec<[u32; 4]>> {
+pub(super) fn triangle_rows(mesh: &snipematerial_geom::Mesh, order: &[u32]) -> Option<Vec<[u32; 4]>> {
     let groups = material_groups(mesh);
 
     // Primitive colors use the original triangle index in the low bits
@@ -132,7 +132,7 @@ pub(super) fn triangle_rows(mesh: &materialcraft_geom::Mesh, order: &[u32]) -> O
         .collect()
 }
 
-fn material_groups(mesh: &materialcraft_geom::Mesh) -> Vec<u32> {
+fn material_groups(mesh: &snipematerial_geom::Mesh) -> Vec<u32> {
     let mut groups = vec![MAX_GROUP as u32; mesh.triangle_count()];
 
     // Reverse order gives overlapping ranges the first-match behavior of Mesh::material_of
@@ -183,7 +183,7 @@ fn fits_held_boxes(nodes: &[[[u32; 4]; 3]]) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use materialcraft_geom::{SubMesh, primitives};
+    use snipematerial_geom::{SubMesh, primitives};
 
     use super::*;
 

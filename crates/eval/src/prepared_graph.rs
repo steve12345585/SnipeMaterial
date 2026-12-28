@@ -26,7 +26,7 @@ impl<'a> PreparedGraph<'a> {
         package: &Package,
         graph: &'a Graph,
         options: &crate::Options<'_>,
-        variables: &BTreeMap<String, materialcraft_core::Value>,
+        variables: &BTreeMap<String, snipematerial_core::Value>,
         order: Vec<NodeId>,
     ) -> Self {
         Self::prepare(package, graph, options, variables, GraphIndex::new(graph), order, true)
@@ -36,7 +36,7 @@ impl<'a> PreparedGraph<'a> {
         package: &Package,
         graph: &'a Graph,
         options: &crate::Options<'_>,
-        variables: &BTreeMap<String, materialcraft_core::Value>,
+        variables: &BTreeMap<String, snipematerial_core::Value>,
         index: GraphIndex<'a>,
         order: Vec<NodeId>,
         incremental: bool,
@@ -64,7 +64,7 @@ impl<'a> PreparedGraph<'a> {
         Self { index, order, ports, parent_base, base_error, probed_switches: false, inactive: BTreeMap::new() }
     }
 
-    pub fn use_device(&self, package: &Package, graph: &Graph, options: &crate::Options<'_>, executor: &dyn materialcraft_nodes::atomic::BlurExecutor) -> bool {
+    pub fn use_device(&self, package: &Package, graph: &Graph, options: &crate::Options<'_>, executor: &dyn snipematerial_nodes::atomic::BlurExecutor) -> bool {
         let (w, h) = crate::node_size::limit(self.parent_base.size, options.max_size);
         let pixels = u64::from(w) * u64::from(h);
 

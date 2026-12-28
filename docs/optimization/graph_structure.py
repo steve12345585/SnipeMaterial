@@ -48,7 +48,7 @@ def generate(work):
         for i in range(1001):
             out.write(f'<compNode><uid v="{i+2}"/><connections>')
             out.write(inputs if i < 1000 else connections[0])
-            out.write('</connections><compImplementation><compInstance><path v="pkg:///Source"/><materialcraftInterface/></compInstance></compImplementation></compNode>')
+            out.write('</connections><compImplementation><compInstance><path v="pkg:///Source"/><snipematerialInterface/></compInstance></compImplementation></compNode>')
         out.write('</compNodes></graph>' + close)
 
     with (work / 'placeholders.sbs').open('w') as out:
@@ -164,7 +164,7 @@ def main():
         generate(work)
     with cli.open('rb') as executable:
         print(json.dumps({'cli_sha256': hashlib.file_digest(executable, 'sha256').hexdigest()}), flush=True)
-    env = {**os.environ, 'MATERIALCRAFT_NO_PREFS': '1', 'MATERIALCRAFT_COMPUTE': 'cpu'}
+    env = {**os.environ, 'SNIPEMATERIAL_NO_PREFS': '1', 'SNIPEMATERIAL_COMPUTE': 'cpu'}
     for filename, command, params in [('graphs', 'graph.open', {'graph': 4096}), ('nodes', 'graph.select', {'ids': [100001]}),
                                       ('wires', 'graph.open', {'graph': 0}), ('interfaces', 'graph.open', {'graph': 0}),
                                       ('placeholders', 'graph.open', {'graph': 0})]:

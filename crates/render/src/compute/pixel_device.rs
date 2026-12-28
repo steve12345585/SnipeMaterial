@@ -1,6 +1,6 @@
 use super::blur_device::{BlurDevice, WORKGROUP_SIDE};
 use craft_texture::Kind;
-use materialcraft_nodes::{
+use snipematerial_nodes::{
     atomic::{BlurExecution, MaterialPlane},
     function::PixelShader,
 };

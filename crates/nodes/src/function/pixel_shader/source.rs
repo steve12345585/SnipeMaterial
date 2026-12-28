@@ -1,5 +1,5 @@
 use craft_material_graph::graph::Node;
-use materialcraft_core::Value;
+use snipematerial_core::Value;
 
 pub(super) enum Source {
     Constant(Value),

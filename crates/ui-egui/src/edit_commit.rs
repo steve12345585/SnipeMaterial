@@ -60,7 +60,7 @@ pub(crate) fn send<T>(
 
 /// Runs a gesture's `Update` and remembers it when it edited the document, for [`GestureRun::repeats`]. A run that
 /// failed or left the revision alone (a view setting) is not remembered, so its `Commit` runs as before.
-fn run_in_gesture(app: &mut MaterialCraftApp, gesture: GestureId, command: &str, params: serde_json::Value) -> Option<serde_json::Value> {
+fn run_in_gesture(app: &mut SnipeMaterialApp, gesture: GestureId, command: &str, params: serde_json::Value) -> Option<serde_json::Value> {
     let before = app.session.revision();
     let result = app.run(command, params.clone());
     let revision = app.session.revision();
@@ -242,22 +242,22 @@ mod tests {
     }
 
     /// Adds a Levels node and returns its id.
-    fn levels_node(app: &mut MaterialCraftApp) -> u64 {
+    fn levels_node(app: &mut SnipeMaterialApp) -> u64 {
         app.run("graph.node.add", json!({"def": "levels"})).unwrap()["id"].as_u64().unwrap()
     }
 
     /// Sends the events of the node's Input low slider.
-    fn slide(app: &mut MaterialCraftApp, node: u64, events: &EditEvents<f64>) {
+    fn slide(app: &mut SnipeMaterialApp, node: u64, events: &EditEvents<f64>) {
         let _ = send(app, events, "graph.node.param", |v| json!({"id": node, "param": "in_low", "value": [v, v, v, v]}));
     }
 
-    fn in_low(app: &MaterialCraftApp, node: u64) -> Option<materialcraft_engine::core::Value> {
-        app.session.graph().unwrap().node(materialcraft_engine::core::NodeId(node)).unwrap().params.get("in_low").cloned()
+    fn in_low(app: &SnipeMaterialApp, node: u64) -> Option<snipematerial_engine::core::Value> {
+        app.session.graph().unwrap().node(snipematerial_engine::core::NodeId(node)).unwrap().params.get("in_low").cloned()
     }
 
     /// Begins a drag of the node's slider and moves it to `value` in the first pass, then marks the cook for that
     /// value as started. Returns the value shown.
-    fn drag(app: &mut MaterialCraftApp, node: u64, gesture: GestureId, value: f64) -> Option<materialcraft_engine::core::Value> {
+    fn drag(app: &mut SnipeMaterialApp, node: u64, gesture: GestureId, value: f64) -> Option<snipematerial_engine::core::Value> {
         let mut events = EditEvents::new();
         events.push(EditEvent::begin(gesture, Mixed::Same(0.0), "Input low".into(), None));
         events.push(EditEvent::update(gesture, value));
@@ -270,7 +270,7 @@ mod tests {
     /// running (a dirty session is what makes `cook::drive` cancel it), and the gesture is still one undo step.
     #[test]
     fn releasing_a_slider_at_the_value_shown_keeps_its_cook_and_one_undo_step() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let node = levels_node(&mut app);
         let steps = app.session.history().len();
         let gesture = GestureId::new(1);
@@ -296,7 +296,7 @@ mod tests {
     /// A move in the release's own pass folds into the `Commit` and never ran, so the release runs it.
     #[test]
     fn a_release_that_carries_a_new_value_runs_it_in_the_gestures_undo_step() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let node = levels_node(&mut app);
         let steps = app.session.history().len();
         let gesture = GestureId::new(1);
@@ -317,7 +317,7 @@ mod tests {
     /// released value, so the release sets it again.
     #[test]
     fn a_release_after_another_edit_sets_its_value_again() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let node = levels_node(&mut app);
         let gesture = GestureId::new(1);
         let shown = drag(&mut app, node, gesture, 0.3);

@@ -57,15 +57,15 @@ fn rest_pause(quick_full: bool, change: FrameChange, frame_seconds: f32) -> f64 
 
 /// Whether the view's full-quality frame draws on the GPU within a moving frame's budget
 #[cfg(not(target_arch = "wasm32"))]
-fn quick_full_frame(app: &MaterialCraftApp, ctx: &egui::Context, key: u64) -> bool {
+fn quick_full_frame(app: &SnipeMaterialApp, ctx: &egui::Context, key: u64) -> bool {
     app.view3d.full_ms.is_some_and(|ms| ms <= MOVE_BUDGET_MS)
         && app.viewport_gpu_available()
         && app.view3d.gpu.as_ref().is_some_and(|gpu| gpu.can_draw(key, ctx))
-        && materialcraft_render::gpu_viewport::GpuViewport::supports(&frame_settings(&super::pinned_material::rendered_view(app), 1, true))
+        && snipematerial_render::gpu_viewport::GpuViewport::supports(&frame_settings(&super::pinned_material::rendered_view(app), 1, true))
 }
 
 #[cfg(target_arch = "wasm32")]
-fn quick_full_frame(_app: &MaterialCraftApp, _ctx: &egui::Context, _key: u64) -> bool {
+fn quick_full_frame(_app: &SnipeMaterialApp, _ctx: &egui::Context, _key: u64) -> bool {
     false
 }
 
@@ -346,7 +346,7 @@ pub(super) fn base_scene(app: &mut SnipeMaterialApp) -> (String, Arc<Scene>) {
 }
 
 /// What the current view's plain scene is built from: its id and, for `custom`, the loaded mesh
-fn scene_source(app: &MaterialCraftApp) -> (String, Option<Arc<Mesh>>) {
+fn scene_source(app: &SnipeMaterialApp) -> (String, Option<Arc<Mesh>>) {
     let id = app.session.view3d.scene.clone();
     let mesh = app.session.custom_mesh.as_ref().filter(|_| id == "custom").map(|(_, mesh)| mesh.clone());
     (id, mesh)
@@ -368,12 +368,12 @@ fn build_lighting(environment: &str) -> Lighting {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn scene_ready(app: &MaterialCraftApp, scene_key: &str) -> bool {
+fn scene_ready(app: &SnipeMaterialApp, scene_key: &str) -> bool {
     app.view3d.scene.as_ref().is_some_and(|(key, _)| key == scene_key)
 }
 
 /// The plain scene of the current view and its cache key, building it here when the scene changed.
-pub(super) fn base_scene(app: &mut MaterialCraftApp) -> (String, Arc<Scene>) {
+pub(super) fn base_scene(app: &mut SnipeMaterialApp) -> (String, Arc<Scene>) {
     let scene_key = scene_key(app);
     if let Some((key, scene)) = &app.view3d.scene
         && *key == scene_key
@@ -389,7 +389,7 @@ pub(super) fn base_scene(app: &mut MaterialCraftApp) -> (String, Arc<Scene>) {
 
 /// The plain scene of the current view: none while a worker builds it ([`prepared`]), built here
 /// in a view that builds in place
-fn current_base(app: &mut MaterialCraftApp) -> Option<Arc<Scene>> {
+fn current_base(app: &mut SnipeMaterialApp) -> Option<Arc<Scene>> {
     #[cfg(not(target_arch = "wasm32"))]
     if app.view3d.background_builds {
         let ready = scene_ready(app, &scene_key(app));
@@ -401,7 +401,7 @@ fn current_base(app: &mut MaterialCraftApp) -> Option<Arc<Scene>> {
 
 /// The lighting of `environment`, kept per environment so switching back does not prefilter it
 /// again; built here when no worker built it
-fn lighting(app: &mut MaterialCraftApp, environment: &str) -> Arc<Lighting> {
+fn lighting(app: &mut SnipeMaterialApp, environment: &str) -> Arc<Lighting> {
     if let Some(light) = app.view3d.lights.get(environment) {
         return light.clone();
     }
@@ -413,7 +413,7 @@ fn lighting(app: &mut MaterialCraftApp, environment: &str) -> Arc<Lighting> {
 
 /// Collect completed scene, lighting and relief work even when the view is hidden.
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn collect_builds(app: &mut MaterialCraftApp) {
+pub(crate) fn collect_builds(app: &mut SnipeMaterialApp) {
     if let Some(job) = app.view3d.scene_job.take() {
         let scene_key = scene_key(app);
         match job.rx.try_recv() {
@@ -450,7 +450,7 @@ pub(crate) fn collect_builds(app: &mut MaterialCraftApp) {
 /// missing builds on a worker thread, one scene and one lighting at a time, while the frame on
 /// screen stays up; a headless view builds them in place when a frame needs them.
 #[cfg(not(target_arch = "wasm32"))]
-fn prepared(app: &mut MaterialCraftApp, ctx: &egui::Context) -> bool {
+fn prepared(app: &mut SnipeMaterialApp, ctx: &egui::Context) -> bool {
     if !app.view3d.background_builds {
         return true;
     }
@@ -481,7 +481,7 @@ fn prepared(app: &mut MaterialCraftApp, ctx: &egui::Context) -> bool {
 
 /// The browser has no threads: the scene and lighting build in place when a frame needs them.
 #[cfg(target_arch = "wasm32")]
-fn prepared(_app: &mut MaterialCraftApp, _ctx: &egui::Context) -> bool {
+fn prepared(_app: &mut SnipeMaterialApp, _ctx: &egui::Context) -> bool {
     true
 }
 
@@ -490,7 +490,7 @@ fn prepared(_app: &mut MaterialCraftApp, _ctx: &egui::Context) -> bool {
 fn spawn_build<T: Send + Sync + 'static>(ctx: &egui::Context, key: String, build: impl FnOnce() -> T + Send + 'static) -> Option<BuildJob<T>> {
     let (tx, rx) = std::sync::mpsc::channel();
     let (repaint, viewport) = (ctx.clone(), ctx.viewport_id());
-    let spawned = std::thread::Builder::new().name("materialcraft-view3d-scene".into()).spawn(move || {
+    let spawned = std::thread::Builder::new().name("snipematerial-view3d-scene".into()).spawn(move || {
         let _ = tx.send(Arc::new(build()));
         repaint.request_repaint_of(viewport);
     });
@@ -585,7 +585,7 @@ fn update_relief(app: &mut SnipeMaterialApp, ctx: &egui::Context) -> Option<u64>
 }
 
 /// Drain finished relief work without starting a replacement, even while the panel is hidden.
-fn collect_relief(app: &mut MaterialCraftApp) {
+fn collect_relief(app: &mut SnipeMaterialApp) {
     let Some(job) = app.view3d.relief_job.take() else { return };
     let result = match job.rx.try_recv() {
         Err(TryRecvError::Empty) => {
@@ -616,12 +616,12 @@ fn collect_relief(app: &mut MaterialCraftApp) {
     }
 }
 
-fn relief_off(app: &MaterialCraftApp) -> bool {
-    materialcraft_render::relief_of(&app.session.view3d).is_none_or(|relief| relief.depth <= 0.0)
+fn relief_off(app: &SnipeMaterialApp) -> bool {
+    snipematerial_render::relief_of(&app.session.view3d).is_none_or(|relief| relief.depth <= 0.0)
 }
 
 /// Drop the displaced scene; the plain scene keeps the subdivided mesh only for the next height edit
-fn release_relief(app: &mut MaterialCraftApp) {
+fn release_relief(app: &mut SnipeMaterialApp) {
     app.view3d.displaced = None;
     app.view3d.relief_on_host = None;
     if let Some((_, scene)) = &app.view3d.scene {
@@ -638,12 +638,12 @@ fn height_unreadable(height: &NodeOutput) -> bool {
 }
 
 /// The height a relief samples. A resident plane without a host copy is reduced on the device to
-/// [`materialcraft_render::RELIEF_HEIGHT_SIDE`], so only that much comes back; the full plane is
+/// [`snipematerial_render::RELIEF_HEIGHT_SIDE`], so only that much comes back; the full plane is
 /// read when the device cannot reduce it or it is already within that side.
 fn relief_height(height: &NodeOutput) -> Option<Image> {
     if let NodeOutput::Device(image) = height
         && image.host_pending()
-        && let Some(reduced) = image.plane.reduced_gray(materialcraft_render::RELIEF_HEIGHT_SIDE)
+        && let Some(reduced) = image.plane.reduced_gray(snipematerial_render::RELIEF_HEIGHT_SIDE)
     {
         return Some(reduced);
     }
@@ -657,7 +657,7 @@ fn build_relief(base: &Arc<Scene>, height: NodeOutput, has_normal: bool, view: &
     #[cfg(not(target_arch = "wasm32"))]
     if on_device
         && let NodeOutput::Device(image) = &height
-        && let Some(raised) = materialcraft_render::raised_height_on_device(base, image, has_normal, view, relief_triangles(view))
+        && let Some(raised) = snipematerial_render::raised_height_on_device(base, image, has_normal, view, relief_triangles(view))
     {
         return Some(raised);
     }
@@ -669,7 +669,7 @@ fn build_relief(base: &Arc<Scene>, height: NodeOutput, has_normal: bool, view: &
 
     // Release the cooked plane before the mesh work
     drop(height);
-    materialcraft_render::raised_height(base, &image?, has_normal, view, relief_triangles(view))
+    snipematerial_render::raised_height(base, &image?, has_normal, view, relief_triangles(view))
 }
 
 /// Run `build` on the relief worker; the scene it gives becomes the displaced scene of `key` while that is still wanted
@@ -696,7 +696,7 @@ fn start_relief(app: &mut SnipeMaterialApp, ctx: &egui::Context, key: u64, base:
 /// It replaces the displaced scene under the same key, so the relief does not flash, and the
 /// frame that shows the device scene finds it there too ([`Scene::on_host_if_built`])
 #[cfg(not(target_arch = "wasm32"))]
-fn start_host_copy(app: &mut MaterialCraftApp, ctx: &egui::Context) {
+fn start_host_copy(app: &mut SnipeMaterialApp, ctx: &egui::Context) {
     if app.view3d.relief_job.is_some() {
         return;
     }
@@ -711,7 +711,7 @@ fn start_host_copy(app: &mut MaterialCraftApp, ctx: &egui::Context) {
 
 /// The browser raises no relief on the device
 #[cfg(target_arch = "wasm32")]
-fn start_host_copy(_app: &mut MaterialCraftApp, _ctx: &egui::Context) {}
+fn start_host_copy(_app: &mut SnipeMaterialApp, _ctx: &egui::Context) {}
 
 /// The browser has no threads: the displaced scene builds here (the page pauses).
 #[cfg(target_arch = "wasm32")]
@@ -757,7 +757,7 @@ fn inputs(app: &mut SnipeMaterialApp, supersample: u32, resting: bool) -> Option
     let light = lighting(app, &view.environment);
 
     let mut settings = frame_settings(&view, supersample, resting);
-    settings.materials = materialcraft_render::MeshMaterials::of(&view, &scene.mesh);
+    settings.materials = snipematerial_render::MeshMaterials::of(&view, &scene.mesh);
 
     // The frame keeps the rays per pixel it renders with: a moving frame takes fewer than the view's resting count
     let view = View3d { samples: settings.supersample, ..view };
@@ -783,8 +783,8 @@ fn frame_maps(settings: &Settings, outputs: &[(&str, &NodeOutput)]) -> [(&'stati
 }
 
 /// The map channels one material's look reads, in the GPU viewport's binding order
-fn look_maps(settings: &Settings, look: &materialcraft_render::Look, outputs: &[(&str, &NodeOutput)]) -> [(&'static str, bool); 10] {
-    use materialcraft_engine::geom::view::Shader;
+fn look_maps(settings: &Settings, look: &snipematerial_render::Look, outputs: &[(&str, &NodeOutput)]) -> [(&'static str, bool); 10] {
+    use snipematerial_engine::geom::view::Shader;
     let look = *look;
     let surface = !settings.alpha_view && look.shader != Shader::MeshInfo;
     let lit = surface && look.shader != Shader::Unlit;
@@ -797,7 +797,7 @@ fn look_maps(settings: &Settings, look: &materialcraft_render::Look, outputs: &[
         && look.base_color_map
         && outputs
             .iter()
-            .any(|(usage, output)| *usage == "baseColor" && output.image_info().is_some_and(|(_, kind)| kind == materialcraft_engine::image::Kind::Color));
+            .any(|(usage, output)| *usage == "baseColor" && output.image_info().is_some_and(|(_, kind)| kind == snipematerial_engine::image::Kind::Color));
     let shift = look.parallax && settings.relief.depth > 0.0 && (surface || opacity || base_alpha);
     [
         ("baseColor", (surface && look.base_color_map) || base_alpha),
@@ -825,7 +825,7 @@ fn request_host(output: &NodeOutput, ctx: &egui::Context) -> bool {
     true
 }
 
-fn report_map_error(app: &mut MaterialCraftApp) {
+fn report_map_error(app: &mut SnipeMaterialApp) {
     if !app.view3d.map_error {
         app.view3d.map_error = true;
         app.toast(crate::i18n::tr("The 3D view could not read a material image from the GPU"), true);
@@ -833,11 +833,11 @@ fn report_map_error(app: &mut MaterialCraftApp) {
 }
 
 /// The CPU renderer requests host copies without waiting for any GPU queue on the UI thread.
-fn inputs(app: &mut MaterialCraftApp, ctx: &egui::Context, supersample: u32, resting: bool) -> Option<(FrameScene, Arc<Lighting>, Maps, Settings)> {
+fn inputs(app: &mut SnipeMaterialApp, ctx: &egui::Context, supersample: u32, resting: bool) -> Option<(FrameScene, Arc<Lighting>, Maps, Settings)> {
     let (scene, light, settings) = scene_inputs(app, supersample, resting)?;
     let mut outputs = super::pinned_material::outputs(&app.view3d.pinned, &app.session);
     let channels = frame_maps(&settings, &outputs);
-    let relief = materialcraft_render::relief_of(&scene.view).is_some_and(|value| value.depth > 0.0);
+    let relief = snipematerial_render::relief_of(&scene.view).is_some_and(|value| value.depth > 0.0);
     if relief && outputs.iter().any(|(usage, output)| *usage == "height" && height_unreadable(output)) {
         report_map_error(app);
         return None;
@@ -880,7 +880,7 @@ fn inputs(app: &mut MaterialCraftApp, ctx: &egui::Context, supersample: u32, res
 
 #[cfg(not(target_arch = "wasm32"))]
 fn start_gpu(
-    app: &mut MaterialCraftApp,
+    app: &mut SnipeMaterialApp,
     ctx: &egui::Context,
     pixels: (u32, u32),
     samples: u32,
@@ -893,7 +893,7 @@ fn start_gpu(
     }
 
     let Some((mut scene, light, mut settings)) = scene_inputs(app, samples, full) else { return false };
-    if !materialcraft_render::gpu_viewport::GpuViewport::supports(&settings) {
+    if !snipematerial_render::gpu_viewport::GpuViewport::supports(&settings) {
         return false;
     }
 
@@ -903,7 +903,7 @@ fn start_gpu(
     scene.view.path_tracer = false;
     if full && view.path_tracer && app.view3d.gpu.as_ref().is_some_and(|gpu| gpu.supports_path_size(pixels)) {
         let done = app.view3d.path_progress.filter(|(shown, ..)| *shown == key).map_or(0, |(_, summed, _)| summed);
-        settings.path = Some(materialcraft_render::PathPass {
+        settings.path = Some(snipematerial_render::PathPass {
             done,
             target: view.path_samples,
             reflections: if view.ground_reflections { view.reflections_opacity } else { 0.0 },
@@ -933,7 +933,7 @@ fn start_gpu(
 
 /// While the camera rests on a path tracer frame that has fewer rays than it gathers, start its next pass
 #[cfg(not(target_arch = "wasm32"))]
-fn continue_path(app: &mut MaterialCraftApp, ctx: &egui::Context, rect: Rect, (key, content): (u64, u64), size: (u32, u32)) {
+fn continue_path(app: &mut SnipeMaterialApp, ctx: &egui::Context, rect: Rect, (key, content): (u64, u64), size: (u32, u32)) {
     let view = &app.session.view3d;
     let shown_path = app.view3d.shown_scene.as_ref().is_some_and(|scene| scene.view.path_tracer);
 
@@ -1076,7 +1076,7 @@ mod tests {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn draw(app: &mut MaterialCraftApp, ctx: &egui::Context) {
+    fn draw(app: &mut SnipeMaterialApp, ctx: &egui::Context) {
         ctx.begin_pass(egui::RawInput::default());
         render(app, ctx, Rect::from_min_size(pos2(0.0, 0.0), vec2(16.0, 16.0)), false, false);
         ctx.end_pass().textures_delta.clear();
@@ -1085,14 +1085,14 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn a_new_mesh_or_environment_builds_on_a_worker_and_each_lighting_is_kept() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         app.view3d.background_builds = true;
         app.session.view3d.displacement = false;
         app.session.view3d.samples = 1;
         let ctx = egui::Context::default();
         let built_before = BUILT_HERE.with(std::cell::Cell::get);
         let mut lighting_builds = 0;
-        let mut built = |app: &mut MaterialCraftApp| {
+        let mut built = |app: &mut SnipeMaterialApp| {
             finish(&mut app.view3d.scene_job);
             lighting_builds += usize::from(finish(&mut app.view3d.light_job));
         };
@@ -1139,7 +1139,7 @@ mod tests {
     #[test]
     fn a_frame_after_a_switch_equals_the_frame_built_in_place() {
         let switched = |background: bool| {
-            let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+            let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
             app.view3d.background_builds = background;
             app.session.view3d.displacement = false;
             let ctx = egui::Context::default();
@@ -1165,7 +1165,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn scene_and_lighting_jobs_finish_while_the_view_is_hidden() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         app.view3d.background_builds = true;
         app.session.view3d.displacement = false;
         let ctx = egui::Context::default();
@@ -1184,8 +1184,8 @@ mod tests {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn hidden_relief_app() -> (MaterialCraftApp, u64) {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::sample_session(), crate::UiState::default());
+    fn hidden_relief_app() -> (SnipeMaterialApp, u64) {
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), crate::UiState::default());
         app.session.view3d.displacement = true;
         app.session.graph_mut().unwrap().size = [4; 2];
         app.session.cook();
@@ -1195,7 +1195,7 @@ mod tests {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn step_hidden(app: &mut MaterialCraftApp, ctx: &egui::Context) {
+    fn step_hidden(app: &mut SnipeMaterialApp, ctx: &egui::Context) {
         ctx.begin_pass(egui::RawInput::default());
         app.step(ctx);
         ctx.end_pass().textures_delta.clear();
@@ -1228,7 +1228,7 @@ mod tests {
         app.view3d.relief_job = Some(ReliefJob { key, rx: receiver });
         let scene = Arc::new(Scene::builtin("sphere"));
         let scene_weak = Arc::downgrade(&scene);
-        let vertex_bytes = scene.mesh.positions.capacity() * std::mem::size_of::<materialcraft_engine::geom::glam::Vec3>();
+        let vertex_bytes = scene.mesh.positions.capacity() * std::mem::size_of::<snipematerial_engine::geom::glam::Vec3>();
         app.session.view3d.height_scale += 0.001;
 
         sender.send(Some(scene)).unwrap();
@@ -1248,7 +1248,7 @@ mod tests {
         let (_, base) = base_scene(&mut app);
         let view = super::super::pinned_material::rendered_view(&app);
         let height = Image::gray(4, 4, |_, _| 0.75);
-        let scene = Arc::new(materialcraft_render::raised_height(&base, &height, false, &view, relief_triangles(&view)).unwrap());
+        let scene = Arc::new(snipematerial_render::raised_height(&base, &height, false, &view, relief_triangles(&view)).unwrap());
         let scene_weak = Arc::downgrade(&scene);
         let (sender, receiver) = std::sync::mpsc::channel();
         app.view3d.relief_job = Some(ReliefJob { key, rx: receiver });
@@ -1269,12 +1269,12 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn a_content_change_on_the_cpu_renderer_waits_for_the_full_frame_only_while_a_value_is_dragged() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         app.session.view3d.displacement = false;
         app.session.view3d.samples = 1;
         let ctx = egui::Context::default();
         let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(16.0, 16.0));
-        let render_at = |app: &mut MaterialCraftApp, time: f64, events: Vec<egui::Event>| {
+        let render_at = |app: &mut SnipeMaterialApp, time: f64, events: Vec<egui::Event>| {
             ctx.begin_pass(egui::RawInput { time: Some(time), events, ..Default::default() });
             render(app, &ctx, rect, false, false);
             ctx.end_pass().textures_delta.clear();
@@ -1326,7 +1326,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn a_partial_path_frame_can_fall_back_after_losing_gpu_progress() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         app.session.view3d.path_tracer = true;
         app.session.view3d.displacement = false;
         let ctx = egui::Context::default();
@@ -1346,10 +1346,10 @@ mod tests {
     #[test]
     fn an_unreadable_assigned_map_prevents_an_incomplete_cpu_frame() {
         use crate::lost_plane::LostPlane;
-        use materialcraft_engine::{core::OutputFormat, image::Kind, nodes::atomic::MaterialImage};
+        use snipematerial_engine::{core::OutputFormat, image::Kind, nodes::atomic::MaterialImage};
 
         for height in [false, true] {
-            let mut app = MaterialCraftApp::headless(materialcraft_engine::sample_session(), crate::UiState::default());
+            let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), crate::UiState::default());
             app.session.view3d.displacement = true;
             app.session.graph_mut().unwrap().size = [4; 2];
             app.session.cook();
@@ -1385,7 +1385,7 @@ mod tests {
             assert!(inputs(&mut app, &ctx, 1, true).is_some());
             assert!(!app.view3d.map_error);
             app.session.view3d.displacement = true;
-            app.session.view3d.technique = materialcraft_engine::geom::view::HeightTechnique::Parallax;
+            app.session.view3d.technique = snipematerial_engine::geom::view::HeightTechnique::Parallax;
             app.session.view3d.height_scale = 0.0;
             assert!(inputs(&mut app, &ctx, 1, true).is_some());
             app.session.view3d.height_scale = 0.04;
@@ -1399,11 +1399,11 @@ mod tests {
     #[test]
     fn a_resident_height_raises_the_relief_from_its_device_reduction() {
         use super::reducing_plane::ReducingPlane;
-        use materialcraft_engine::{core::OutputFormat, image::Kind, nodes::atomic::MaterialImage};
+        use snipematerial_engine::{core::OutputFormat, image::Kind, nodes::atomic::MaterialImage};
         use std::sync::atomic::{AtomicUsize, Ordering};
 
         for ([width, height], full_reads) in [([1024, 2048], 0), ([256, 256], 1)] {
-            let mut app = MaterialCraftApp::headless(materialcraft_engine::sample_session(), crate::UiState::default());
+            let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), crate::UiState::default());
             app.session.view3d.displacement = true;
             app.session.graph_mut().unwrap().size = [4; 2];
             app.session.cook();
@@ -1432,7 +1432,7 @@ mod tests {
             let (_, base) = base_scene(&mut app);
             let view = super::super::pinned_material::rendered_view(&app);
             let has_normal = app.session.material_outputs().iter().any(|(usage, _)| *usage == "normal");
-            let expected = materialcraft_render::raised_height(&base, &full, has_normal, &view, relief_triangles(&view)).unwrap();
+            let expected = snipematerial_render::raised_height(&base, &full, has_normal, &view, relief_triangles(&view)).unwrap();
             assert_eq!(raised.mesh.positions, expected.mesh.positions, "{case}: the relief differs from the one the full plane raises");
 
             // The CPU frame samples the raised mesh, so tessellation does not need the full height again
@@ -1444,14 +1444,14 @@ mod tests {
 
     #[test]
     fn turning_the_relief_off_releases_the_kept_relief_mesh() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::sample_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), crate::UiState::default());
         app.session.view3d.displacement = true;
         app.session.graph_mut().unwrap().size = [4; 2];
         app.session.cook();
         let (_, base) = base_scene(&mut app);
         let view = super::super::pinned_material::rendered_view(&app);
         let height = Image::gray(64, 64, |x, y| ((x * 7 + y * 13) % 101) as f32 / 100.0);
-        materialcraft_render::raised_height(&base, &height, false, &view, relief_triangles(&view)).unwrap();
+        snipematerial_render::raised_height(&base, &height, false, &view, relief_triangles(&view)).unwrap();
         assert!(base.keeps_relief());
 
         app.session.view3d.displacement = false;
@@ -1461,7 +1461,7 @@ mod tests {
 
         // Turned off while the worker runs: the call that collects the worker releases it
         app.session.view3d.displacement = true;
-        materialcraft_render::raised_height(&base, &height, false, &view, relief_triangles(&view)).unwrap();
+        snipematerial_render::raised_height(&base, &height, false, &view, relief_triangles(&view)).unwrap();
         let (sender, receiver) = std::sync::mpsc::channel();
         app.view3d.relief_job = Some(ReliefJob { key: 0, rx: receiver });
         app.session.view3d.displacement = false;
@@ -1475,14 +1475,14 @@ mod tests {
 
     #[test]
     fn removing_the_height_output_releases_the_kept_relief() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::sample_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), crate::UiState::default());
         app.session.view3d.displacement = true;
         app.session.graph_mut().unwrap().size = [4; 2];
         app.session.cook();
         let (_, base) = base_scene(&mut app);
         let view = super::super::pinned_material::rendered_view(&app);
         let height = Image::gray(64, 64, |x, y| ((x * 7 + y * 13) % 101) as f32 / 100.0);
-        materialcraft_render::raised_height(&base, &height, false, &view, relief_triangles(&view)).unwrap();
+        snipematerial_render::raised_height(&base, &height, false, &view, relief_triangles(&view)).unwrap();
         assert!(base.keeps_relief());
         assert!(app.session.material_outputs().iter().any(|(usage, _)| *usage == "height"));
 
@@ -1495,7 +1495,7 @@ mod tests {
 
     #[test]
     fn alpha_only_view_uses_height_only_when_sampling_an_alpha_channel() {
-        use materialcraft_engine::{geom::view::HeightTechnique, image::Kind};
+        use snipematerial_engine::{geom::view::HeightTechnique, image::Kind};
         let view = View3d { alpha_view: true, displacement: true, technique: HeightTechnique::Parallax, height_scale: 0.1, ..Default::default() };
         let settings = Settings::for_view(&view);
         let gray = NodeOutput::Image(Image::filled(1, 1, Kind::Gray, [0.5; 4]));
@@ -1531,17 +1531,17 @@ mod tests {
 
     #[test]
     fn default_preview_skips_relief_until_enabled_and_restores_a_saved_choice() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::sample_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), crate::UiState::default());
         app.session.graph_mut().unwrap().size = [4; 2];
         app.session.cook();
         let (scene, _) = base_scene(&mut app);
-        let relief = |app: &MaterialCraftApp| relief_key(app, &scene, &Maps::from_usages(app.session.material_maps()));
+        let relief = |app: &SnipeMaterialApp| relief_key(app, &scene, &Maps::from_usages(app.session.material_maps()));
         assert!(relief(&app).is_none());
         app.run("view.3d", serde_json::json!({"displacement": true})).unwrap();
         app.apply_prefs();
         assert!(relief(&app).is_some());
         app.run("view.3d.saveDefault", serde_json::json!({})).unwrap();
-        let mut reopened = MaterialCraftApp::headless(materialcraft_engine::sample_session(), app.ui);
+        let mut reopened = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), app.ui);
         reopened.session.graph_mut().unwrap().size = [4; 2];
         reopened.session.cook();
         assert!(relief(&reopened).is_some());
@@ -1720,7 +1720,7 @@ mod resolution_tests {
     use egui::pos2;
 
     fn check_framing_uses_capped_dimensions(viewport: bool) {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let context = egui::Context::default();
         let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(1200.0, 3000.0));
         app.view3d.viewport = Some(rect);
@@ -1860,7 +1860,7 @@ mod resolution_tests {
 
     #[test]
     fn moving_frames_can_lag_camera_but_not_scene_changes() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::sample_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), crate::UiState::default());
         let size = (64, 48);
         let (frame, content) = content_key(&app, size, size, None);
 

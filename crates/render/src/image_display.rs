@@ -7,7 +7,7 @@ mod picture;
 use std::{sync::Arc, time::Duration};
 
 use craft_texture::{Image, ImageBacking};
-use materialcraft_nodes::atomic::MaterialImage;
+use snipematerial_nodes::atomic::MaterialImage;
 use wgpu::util::DeviceExt;
 
 use crate::compute::material_device::resident_plane;
@@ -298,7 +298,7 @@ mod tests {
         // The white pixel distinguishes NaN handling from a completely black picture
         let values = [f32::NAN, f32::from_bits(0xffc0_0001), f32::from_bits(0x7f80_0001), 1.0];
         let plane = crate::compute::material_device::gray_plane(&opened.device, &opened.queue, opened.health.clone(), [2, 2], &values);
-        let image = MaterialImage::new([2, 2], craft_texture::Kind::Gray, materialcraft_core::OutputFormat::F32, plane, || None);
+        let image = MaterialImage::new([2, 2], craft_texture::Kind::Gray, snipematerial_core::OutputFormat::F32, plane, || None);
         let mut display = ImageDisplay::new(&opened.device, &opened.queue, opened.health.clone()).expect("a compute adapter writes storage textures");
 
         for srgb in [true, false] {

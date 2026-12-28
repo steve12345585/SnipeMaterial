@@ -1,5 +1,5 @@
-use crate::{MaterialCraftApp, function::FunctionTarget, i18n::tr};
-use materialcraft_engine::core::{Graph, NodeId, Package, Value};
+use crate::{SnipeMaterialApp, function::FunctionTarget, i18n::tr};
+use snipematerial_engine::core::{Graph, NodeId, Package, Value};
 use serde_json::json;
 
 /// One editor reachable from a graph header segment.
@@ -43,7 +43,7 @@ impl GraphDestination {
                     && let Some(Value::PatternGraph(pattern)) = node.params.get("pattern")
                     && let Some(child) = pattern.nodes.iter().find(|child| child.id == *id)
                 {
-                    let parameter = materialcraft_engine::nodes::pattern::definition(child.kind)
+                    let parameter = snipematerial_engine::nodes::pattern::definition(child.kind)
                         .and_then(|def| def.params.iter().find(|p| p.id == parameter))
                         .map_or(parameter.as_str(), |p| p.label);
                     return format!("{} [{}]", tr(parameter), tr(child.kind.label()));
@@ -52,9 +52,9 @@ impl GraphDestination {
                 let parameter = match target {
                     FunctionTarget::Base(base) => tr(base.label()).to_owned(),
                     FunctionTarget::Dynamic(id) => {
-                        materialcraft_engine::nodes::ParameterDescriptor::for_node(package, node, id).map_or_else(|| id.clone(), |p| tr(&p.label).to_owned())
+                        snipematerial_engine::nodes::ParameterDescriptor::for_node(package, node, id).map_or_else(|| id.clone(), |p| tr(&p.label).to_owned())
                     }
-                    _ => materialcraft_engine::nodes::find(&node.def)
+                    _ => snipematerial_engine::nodes::find(&node.def)
                         .and_then(|def| def.param(target.parameter()))
                         .map_or_else(|| target.parameter().to_owned(), |p| tr(p.label).to_owned()),
                 };
@@ -63,7 +63,7 @@ impl GraphDestination {
         }
     }
 
-    fn function<'a>(&self, graph: &'a Graph) -> Option<&'a materialcraft_engine::core::FunctionGraph> {
+    fn function<'a>(&self, graph: &'a Graph) -> Option<&'a snipematerial_engine::core::FunctionGraph> {
         match self {
             Self::Root => graph.function.as_ref(),
             Self::Function { owner, target } => target.command_target(Some(*owner)).and_then(|target| target.in_graph(graph).ok()),
@@ -89,7 +89,7 @@ impl GraphDestination {
             Self::Function { owner, target: FunctionTarget::Pattern { node, .. } } => Some(OwnerProperties::Pattern { owner: *owner, node: *node }),
             Self::Reference(id) if parent.function(graph).is_some() => {
                 let target = match parent {
-                    Self::Root => materialcraft_engine::FunctionGraphTarget::Graph,
+                    Self::Root => snipematerial_engine::FunctionGraphTarget::Graph,
                     Self::Function { owner, target } => target.command_target(Some(*owner))?,
                     _ => return None,
                 };
@@ -115,7 +115,7 @@ impl GraphDestination {
         }
     }
 
-    pub(super) fn open(&self, app: &mut MaterialCraftApp, ctx: &egui::Context) {
+    pub(super) fn open(&self, app: &mut SnipeMaterialApp, ctx: &egui::Context) {
         match self {
             Self::Root => {}
             Self::Pattern(owner) => {

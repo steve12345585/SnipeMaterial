@@ -21,7 +21,7 @@ const LIGHT_1: &str = "projects.light1";
 const LIGHT_2: &str = "projects.light2";
 const BUILT_IN: &str = "projects.builtIn";
 
-fn default_view(prefs: &Prefs) -> std::borrow::Cow<'_, materialcraft_engine::View3d> {
+fn default_view(prefs: &Prefs) -> std::borrow::Cow<'_, snipematerial_engine::View3d> {
     match &prefs.default_view3d {
         Some(view) => std::borrow::Cow::Borrowed(view),
         None => std::borrow::Cow::Owned(prefs.initial_view3d()),

@@ -114,8 +114,8 @@ fn bitmap_resource_picker_opens_a_bitmap_file_dialog() {
 }
 
 /// The Properties panel for a node of `def` in a material graph.
-fn node_of(def: &str) -> Harness<'static, MaterialCraftApp> {
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+fn node_of(def: &str) -> Harness<'static, SnipeMaterialApp> {
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
     let id = app.run("graph.node.add", json!({"def": def})).unwrap()["id"].as_u64().unwrap();
     app.run("graph.select", json!({"ids": [id]})).unwrap();
     panel(app, def)
@@ -123,8 +123,8 @@ fn node_of(def: &str) -> Harness<'static, MaterialCraftApp> {
 
 #[test]
 fn curve_drag_through_a_rounded_level_updates_live_and_undoes_once() {
-    use materialcraft_engine::core::{Curve, CurvePoint, NodeId, Value};
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+    use snipematerial_engine::core::{Curve, CurvePoint, NodeId, Value};
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
     let id = NodeId(app.run("graph.node.add", json!({"def": "curve"})).unwrap()["id"].as_u64().unwrap());
     let middle = CurvePoint { right: Some([0.7, 0.55]), ..CurvePoint::new(0.5, 0.5) };
     let initial = Value::Curve(Curve { points: vec![CurvePoint::new(0.0, 0.0), middle, CurvePoint::new(1.0, 1.0)] });
@@ -173,7 +173,7 @@ fn the_value_input_shows_its_default_in_a_group_without_an_image_usage() {
 
 #[test]
 fn the_value_input_track_uses_its_authored_range() {
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
     app.run("graph.exposed.add", json!({"id": "amount", "label": "Amount", "default": 0.25, "min": -7.0, "max": 42.0})).unwrap();
     app.run("graph.node.add", json!({"def": "input_value", "params": {"identifier": "amount"}})).unwrap();
     let harness = panel(app, "input_value");
@@ -201,7 +201,7 @@ fn a_directional_filter_can_measure_its_dial_in_a_docked_panel() {
     assert!(harness.query_by_role_and_label(Role::Slider, "Intensity").is_some());
 }
 
-fn input_with_widget(code: u32, default: &str, name: &str, options: &[(&str, &str)]) -> Harness<'static, MaterialCraftApp> {
+fn input_with_widget(code: u32, default: &str, name: &str, options: &[(&str, &str)]) -> Harness<'static, SnipeMaterialApp> {
     let options: String = options.iter().map(|(key, value)| format!(r#"<option><name v="{key}"/><value v="{value}"/></option>"#)).collect();
     let xml = format!(
         r#"<package><content><graph><identifier v="Controls"/><paraminputs><paraminput>
@@ -210,9 +210,9 @@ fn input_with_widget(code: u32, default: &str, name: &str, options: &[(&str, &st
         <compNodes><compNode><uid v="32"/><compImplementation><compInputBridge><entry v="31"/></compInputBridge></compImplementation>
         </compNode></compNodes></graph></content></package>"#
     );
-    let package = materialcraft_engine::formats::sbs::read_sbs(xml.as_bytes(), "controls.sbs", &|_| None).unwrap().pkg;
+    let package = snipematerial_engine::formats::sbs::read_sbs(xml.as_bytes(), "controls.sbs", &|_| None).unwrap().pkg;
     let id = package.graphs[0].nodes[0].id;
-    let mut app = MaterialCraftApp::headless(materialcraft_engine::Session::new(package), UiState::default());
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::Session::new(package), UiState::default());
     app.run("graph.select", json!({"ids": [id.0]})).unwrap();
     panel(app, name)
 }
@@ -337,7 +337,7 @@ fn output_properties_edit_ordered_channel_assignments_and_visibility() {
 
     assert_eq!(h.state().session.graph().unwrap().node(id).unwrap().port_metadata.as_ref().unwrap().visible_if, "true");
     assert!(h.query_all_by_label(warning).next().is_none());
-    let bindings = |h: &Harness<'_, MaterialCraftApp>| h.state().session.graph().unwrap().node(id).unwrap().usage_bindings();
+    let bindings = |h: &Harness<'_, SnipeMaterialApp>| h.state().session.graph().unwrap().node(id).unwrap().usage_bindings();
 
     let start = h.get_by_role_and_label(Role::ComboBox, "Components 2").rect();
     let end = h.get_by_role_and_label(Role::ComboBox, "Components").rect();
@@ -388,7 +388,7 @@ fn levels_switches_between_histogram_channels_and_the_numeric_parameters() {
 
 #[test]
 fn atomic_material_inspectors_show_the_groups_their_node_uses() {
-    for def in materialcraft_engine::nodes::catalog().iter().filter(|d| d.atomic) {
+    for def in snipematerial_engine::nodes::catalog().iter().filter(|d| d.atomic) {
         let h = node_of(def.id);
         let shown = |label: &str| h.query_all_by_label(label).next().is_some();
         let port = matches!(def.id, "output" | "input_value" | "input_color" | "input_grayscale");

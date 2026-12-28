@@ -1,8 +1,8 @@
 //! The variables a graph's nodes can read, for the suggestions of the graph search.
 
 use crate::{SelectionTarget, Session};
-use materialcraft_core::{FunctionGraph, Value};
-use materialcraft_nodes::function::{FunctionScope, SystemVariable};
+use snipematerial_core::{FunctionGraph, Value};
+use snipematerial_nodes::function::{FunctionScope, SystemVariable};
 
 /// The names of the system variables every node can read and of the open graph's inputs, in alphabetical order.
 pub fn graph_variables(session: &Session) -> Vec<String> {

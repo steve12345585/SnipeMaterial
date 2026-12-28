@@ -3,8 +3,8 @@ use super::{
     initialized_buffer, upload_plane,
 };
 use craft_texture::Kind;
-use materialcraft_core::OutputFormat;
-use materialcraft_nodes::{
+use snipematerial_core::OutputFormat;
+use snipematerial_nodes::{
     MAX_IMAGE_INPUTS,
     atomic::{BlurExecution, MaterialInput},
     pattern::{BLOCK_STATUS_BYTES, GpuTraversal, TILE_SIDE, TRAVERSAL_WORDS},

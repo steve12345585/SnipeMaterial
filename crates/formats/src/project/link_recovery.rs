@@ -1,5 +1,5 @@
 //! Recover graph references by identifier within a known source package.
-use materialcraft_core::{Graph, GraphInstance, Package};
+use snipematerial_core::{Graph, GraphInstance, Package};
 use std::collections::BTreeMap;
 
 fn instances(graph: &Graph) -> impl Iterator<Item = (&GraphInstance, bool)> {

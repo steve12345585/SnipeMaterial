@@ -1,7 +1,7 @@
 use super::{TestPlane, test_value::TestValue, unreadable_plane::UnreadablePlane};
 use craft_texture::{Image, Kind};
-use materialcraft_core::OutputFormat;
-use materialcraft_nodes::atomic::{BlurAxis, BlurExecution, BlurExecutor, MaterialInput, MaterialPass, MaterialPlane};
+use snipematerial_core::OutputFormat;
+use snipematerial_nodes::atomic::{BlurAxis, BlurExecution, BlurExecutor, MaterialInput, MaterialPass, MaterialPlane};
 use std::sync::{Arc, atomic::AtomicBool};
 
 #[derive(Default)]
@@ -44,12 +44,12 @@ impl BlurExecutor for TestExecutor {
 
     fn gpu_function(
         &self,
-        _: &materialcraft_nodes::function::GpuFunction,
+        _: &snipematerial_nodes::function::GpuFunction,
         inputs: &[&dyn MaterialPlane],
-        output: materialcraft_nodes::function::GpuFunctionOutput,
+        output: snipematerial_nodes::function::GpuFunctionOutput,
         _: Option<&AtomicBool>,
     ) -> Option<(Arc<dyn MaterialPlane>, BlurExecution)> {
-        use materialcraft_nodes::function::GpuFunctionOutput;
+        use snipematerial_nodes::function::GpuFunctionOutput;
         if !self.functions {
             return None;
         }
@@ -109,12 +109,12 @@ impl BlurExecutor for TestExecutor {
                 MaterialInput::Device(input) => (&input.plane.as_any().downcast_ref::<TestPlane>()?.0, input.format),
                 MaterialInput::Host(input) => (input, format),
             };
-            let image = materialcraft_nodes::resize_connected_image(pixels.clone(), (width, height), kind, source_format, format, *tile);
+            let image = snipematerial_nodes::resize_connected_image(pixels.clone(), (width, height), kind, source_format, format, *tile);
             return Some((Arc::new(TestPlane(image, false)), device_stats()));
         }
 
         let MaterialPass::Uniform { color } = pass else { return None };
-        let image = materialcraft_nodes::output_precision::apply(Image::filled(width, height, kind, *color), format);
+        let image = snipematerial_nodes::output_precision::apply(Image::filled(width, height, kind, *color), format);
         Some((Arc::new(TestPlane(image, self.block_uniform_compaction)), device_stats()))
     }
 }

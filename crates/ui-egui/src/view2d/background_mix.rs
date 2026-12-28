@@ -1,7 +1,7 @@
 use std::cell::OnceCell;
 use std::sync::Arc;
 
-use materialcraft_engine::image::Image;
+use snipematerial_engine::image::Image;
 
 /// The background that contributed to the last displayed picture
 pub(super) struct BackgroundMix {
@@ -51,7 +51,7 @@ mod tests {
     use super::*;
     use craft_ui::canvas::{PixelRect, RasterSource};
     use craft_ui::primitives::Revision;
-    use materialcraft_engine::image::Kind;
+    use snipematerial_engine::image::Kind;
 
     #[test]
     fn the_composite_uses_the_display_grid_and_preserves_alpha() {

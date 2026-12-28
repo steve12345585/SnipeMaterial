@@ -301,7 +301,7 @@ fn material_search_places_a_library_graph_and_wires_it() {
 
 fn material_canvas_with_generator() -> (Frames, NodeId) {
     let mut session = new_session();
-    let mut generator = materialcraft_engine::core::Graph::new("LocalGenerator");
+    let mut generator = snipematerial_engine::core::Graph::new("LocalGenerator");
 
     // A reverse drag from an image input must skip the first, scalar output
     let scalar = generator.add_node("value_processor", [0.0; 2]);
@@ -394,7 +394,7 @@ fn material_wire_from_input_connects_a_current_package_generator() {
 
 #[test]
 fn material_wire_search_excludes_direct_and_transitive_graph_dependents() {
-    use materialcraft_engine::{core::Graph, execute};
+    use snipematerial_engine::{core::Graph, execute};
 
     let mut session = new_session();
     let active = session.graph_mut().unwrap();

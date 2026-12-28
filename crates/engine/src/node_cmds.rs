@@ -172,7 +172,7 @@ fn add(session: &mut Session, parameters: &J) -> Result<J> {
     })
 }
 
-fn set_node_parameter(node: &mut materialcraft_core::Node, key: String, value: Value) {
+fn set_node_parameter(node: &mut snipematerial_core::Node, key: String, value: Value) {
     if key == "usage"
         && let Value::Enum(index) = &value
         && let Some(metadata) = &mut node.port_metadata
@@ -245,7 +245,7 @@ fn invert_levels(s: &mut Session, p: &J) -> Result<J> {
         return Err(bad("graph.node.levels.invert", "an output level is driven by an input or a function"));
     }
 
-    let definition = materialcraft_nodes::find("levels").ok_or_else(|| bad("graph.node.levels.invert", "no Levels definition"))?;
+    let definition = snipematerial_nodes::find("levels").ok_or_else(|| bad("graph.node.levels.invert", "no Levels definition"))?;
     let value = |name: &str| node.params.get(name).cloned().or_else(|| definition.param(name).map(|parameter| parameter.default.clone()));
     let (low, high) = (value("out_low"), value("out_high"));
     s.edit("Invert output levels", |s| {
@@ -294,7 +294,7 @@ fn auto_levels(s: &mut Session, p: &J) -> Result<J> {
         return Err(bad(NAME, "an input level is driven by an input or a function"));
     }
 
-    let definition = materialcraft_nodes::find("levels").ok_or_else(|| bad(NAME, "no Levels definition"))?;
+    let definition = snipematerial_nodes::find("levels").ok_or_else(|| bad(NAME, "no Levels definition"))?;
     let current =
         |name: &str| node.params.get(name).or_else(|| definition.param(name).map(|parameter| &parameter.default)).and_then(Value::as_vec4).unwrap_or([0.0; 4]);
     let (low, high) = (current("in_low"), current("in_high"));
@@ -303,7 +303,7 @@ fn auto_levels(s: &mut Session, p: &J) -> Result<J> {
         s.output_ports(connection.from).iter().position(|port| *port == connection.from_port).ok_or_else(|| bad(NAME, "the input port was not found"))?;
 
     // Cook here: a background cook may have cleared `dirty` before it published the current image
-    let dependencies = materialcraft_core::GraphIndex::new(s.graph()?).required_nodes(&[connection.from]);
+    let dependencies = snipematerial_core::GraphIndex::new(s.graph()?).required_nodes(&[connection.from]);
     let cooked = s.cook();
     if let Some(error) = dependencies.iter().find_map(|id| cooked.nodes.get(id).and_then(|result| result.error.as_deref())) {
         return Err(bad(NAME, format!("the input failed to cook: {error}")));
@@ -334,7 +334,7 @@ fn auto_pattern_opacity(s: &mut Session, p: &J) -> Result<J> {
     }
 
     let opacity = node.params.get("opacity").and_then(Value::as_f32).unwrap_or(1.0);
-    let required = materialcraft_core::GraphIndex::new(s.graph()?).required_nodes(&[id]);
+    let required = snipematerial_core::GraphIndex::new(s.graph()?).required_nodes(&[id]);
     let cooked = s.cook();
     if let Some(error) = required.iter().find_map(|id| cooked.nodes.get(id).and_then(|n| n.error.as_ref())) {
         return Err(bad(CMD, error.clone()));
@@ -420,7 +420,7 @@ fn edit_port_settings(session: &mut Session, parameters: &J, command: &'static s
     let usages = parameters
         .get("usages")
         .map(|rows| {
-            serde_json::from_value::<Vec<materialcraft_core::UsageBinding>>(rows.clone())
+            serde_json::from_value::<Vec<snipematerial_core::UsageBinding>>(rows.clone())
                 .map_err(|_| bad(command, "expected ordered usage records with a name and optional components and colorSpace"))
         })
         .transpose()?;
@@ -428,7 +428,7 @@ fn edit_port_settings(session: &mut Session, parameters: &J, command: &'static s
     let entries = parameters
         .get("metadata")
         .map(|v| {
-            serde_json::from_value::<Vec<materialcraft_core::MetadataEntry>>(v.clone())
+            serde_json::from_value::<Vec<snipematerial_core::MetadataEntry>>(v.clone())
                 .map_err(|_| bad(command, "expected metadata entries with type, key and value"))
         })
         .transpose()?;
@@ -460,15 +460,15 @@ fn edit_port_settings(session: &mut Session, parameters: &J, command: &'static s
 
 /// Older packages can keep a value port's editor on the matching graph input.
 fn inherited_value_input<'a>(
-    graph: &'a materialcraft_core::Graph,
-    node: &materialcraft_core::Node,
+    graph: &'a snipematerial_core::Graph,
+    node: &snipematerial_core::Node,
     value: &Value,
-) -> Option<&'a materialcraft_core::ExposedParameter> {
+) -> Option<&'a snipematerial_core::ExposedParameter> {
     if node.port_metadata.as_ref().is_some_and(|data| data.widget.is_some()) {
         return None;
     }
 
-    let identifier = materialcraft_eval::identifier(node);
+    let identifier = snipematerial_eval::identifier(node);
     graph.exposed.iter().find(|input| input.id == identifier && ValueType::of(&input.default) == ValueType::of(value))
 }
 
@@ -485,7 +485,7 @@ fn input_setting(session: &mut Session, parameters: &J) -> Result<J> {
     let default = node.params.get("default").cloned().unwrap_or(Value::Float(0.0));
     let inherited = inherited_value_input(target.get(session)?, node, &default);
     let inherited_widget = inherited.and_then(|input| {
-        let mut widget = input.widget.as_deref().cloned().unwrap_or(materialcraft_core::GraphInputWidget::for_type(ValueType::of(&default)?));
+        let mut widget = input.widget.as_deref().cloned().unwrap_or(snipematerial_core::GraphInputWidget::for_type(ValueType::of(&default)?));
         if matches!(setting, "min" | "max" | "clamp" | "step") {
             widget.set_option("min", input.min.to_string());
             widget.set_option("max", input.max.to_string());
@@ -545,12 +545,12 @@ fn input_setting(session: &mut Session, parameters: &J) -> Result<J> {
         } else {
             let value = node.params.entry("default".into()).or_insert(Value::Float(0.0));
             let kind = ValueType::of(value).ok_or_else(|| bad(COMMAND, "unsupported input type"))?;
-            let widget = metadata.widget.get_or_insert_with(|| inherited_widget.unwrap_or_else(|| materialcraft_core::GraphInputWidget::for_type(kind)));
+            let widget = metadata.widget.get_or_insert_with(|| inherited_widget.unwrap_or_else(|| snipematerial_core::GraphInputWidget::for_type(kind)));
             if widget.value_type != kind {
-                *widget = materialcraft_core::GraphInputWidget::for_type(kind);
+                *widget = snipematerial_core::GraphInputWidget::for_type(kind);
             }
             if setting == "editor" {
-                if !materialcraft_core::GraphInputWidget::editors(kind).iter().any(|(name, _)| *name == text) {
+                if !snipematerial_core::GraphInputWidget::editors(kind).iter().any(|(name, _)| *name == text) {
                     return Err(bad(COMMAND, "editor is unavailable for this input type"));
                 }
 
@@ -774,7 +774,7 @@ mod levels_invert_tests {
     fn inverting_swaps_the_output_ends_in_one_undo_step() {
         let mut session = crate::new_session();
         let id = crate::commands::execute(&mut session, "graph.node.add", &json!({"def": "levels"})).unwrap()["id"].as_u64().unwrap();
-        let out = |session: &crate::Session, name: &str| session.graph().unwrap().node(materialcraft_core::NodeId(id)).unwrap().params.get(name).cloned();
+        let out = |session: &crate::Session, name: &str| session.graph().unwrap().node(snipematerial_core::NodeId(id)).unwrap().params.get(name).cloned();
 
         // The Properties panel keeps a node after it is deselected; its id alone is enough
         crate::commands::execute(&mut session, "edit.selectNone", &json!({})).unwrap();
@@ -805,7 +805,7 @@ mod levels_invert_tests {
         run(&mut session, "edit.selectNone", json!({}));
         run(&mut session, "graph.node.levels.auto", json!({"id": levels}));
         let get = |session: &crate::Session, name: &str| {
-            session.graph().unwrap().node(materialcraft_core::NodeId(levels)).unwrap().params.get(name).and_then(|value| value.as_vec4())
+            session.graph().unwrap().node(snipematerial_core::NodeId(levels)).unwrap().params.get(name).and_then(|value| value.as_vec4())
         };
         let (low, high) = (get(&session, "in_low").unwrap(), get(&session, "in_high").unwrap());
 
@@ -824,13 +824,13 @@ mod levels_invert_tests {
             .unwrap();
         let levels = crate::commands::execute(&mut session, "graph.node.add", &json!({"def": "levels"})).unwrap()["id"].as_u64().unwrap();
         crate::commands::execute(&mut session, "graph.connect", &json!({"from": source, "to": levels, "toPort": "input"})).unwrap();
-        let id = materialcraft_core::NodeId(levels);
+        let id = snipematerial_core::NodeId(levels);
         let previous = session.graph().unwrap().node(id).unwrap().params.clone();
         session.reset_history();
 
         let result = crate::commands::execute(&mut session, "graph.node.levels.auto", &json!({"id": levels}));
 
-        assert!(session.cooked.nodes[&materialcraft_core::NodeId(source.as_u64().unwrap())].error.is_some());
+        assert!(session.cooked.nodes[&snipematerial_core::NodeId(source.as_u64().unwrap())].error.is_some());
         assert!(result.is_err(), "a diagnostic image is not a valid input for auto level");
         assert_eq!(session.graph().unwrap().node(id).unwrap().params, previous);
         assert!(!session.can_undo());
@@ -846,14 +846,14 @@ mod levels_invert_tests {
         let uniform = run(&mut session, "graph.node.add", json!({"def": "uniform"}))["id"].clone();
         run(&mut session, "graph.connect", json!({"from": bitmap, "to": dot, "toPort": "input"}));
         run(&mut session, "graph.connect", json!({"from": dot, "to": levels, "toPort": "input"}));
-        let id = materialcraft_core::NodeId(levels);
+        let id = snipematerial_core::NodeId(levels);
         let previous = session.graph().unwrap().node(id).unwrap().params.clone();
         session.reset_history();
 
         let result = crate::commands::execute(&mut session, "graph.node.levels.auto", &json!({"id": levels}));
 
-        assert!(session.cooked.nodes[&materialcraft_core::NodeId(bitmap.as_u64().unwrap())].error.is_some());
-        assert!(session.cooked.nodes[&materialcraft_core::NodeId(dot.as_u64().unwrap())].error.is_none());
+        assert!(session.cooked.nodes[&snipematerial_core::NodeId(bitmap.as_u64().unwrap())].error.is_some());
+        assert!(session.cooked.nodes[&snipematerial_core::NodeId(dot.as_u64().unwrap())].error.is_none());
         assert!(result.is_err());
         assert_eq!(session.graph().unwrap().node(id).unwrap().params, previous);
         assert!(!session.can_undo());

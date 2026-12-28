@@ -87,7 +87,7 @@ fn save_copy(session: &mut Session, parameters: &Value) -> Result<Value> {
     let bytes = if crate::file_cmds::is_mcraft(&path) && session.linked_sources.contains_key(&path) {
         crate::file_cmds::check_save_path(&path)?;
         let files = crate::file_cmds::save_files_at(session, &path)?;
-        let read = materialcraft_formats::project::read_files(&files, &path, None, &crate::file_cmds::linked_files(&path))?;
+        let read = snipematerial_formats::project::read_files(&files, &path, None, &crate::file_cmds::linked_files(&path))?;
         let bytes = files.write_archive(std::path::Path::new(&path))?;
 
         session.record_saved_copy(&path, Some(read.pkg));

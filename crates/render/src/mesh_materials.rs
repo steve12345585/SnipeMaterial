@@ -1,5 +1,5 @@
-use materialcraft_geom::Mesh;
-use materialcraft_geom::view::View3d;
+use snipematerial_geom::Mesh;
+use snipematerial_geom::view::View3d;
 
 use crate::Look;
 

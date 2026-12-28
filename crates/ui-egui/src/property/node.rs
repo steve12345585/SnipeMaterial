@@ -142,7 +142,7 @@ pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, node: &snipematerial
                     let active = match (node.def.as_str(), parameter.id) {
                         ("sharpen", "keep_alpha") => app.session.graph().is_ok_and(|g| {
                             g.input_of(node.id, "input")
-                                .is_none_or(|wire| materialcraft_engine::nodes::graph_interface::output_type(g, wire.from, &wire.from_port) != 2)
+                                .is_none_or(|wire| snipematerial_engine::nodes::graph_interface::output_type(g, wire.from, &wire.from_port) != 2)
                         }),
                         _ => applies(&node.def, parameter.id, value, connected),
                     };
@@ -162,10 +162,10 @@ pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, node: &snipematerial
                     let graph = app.session.graph().ok();
                     let color = graph
                         .and_then(|g| {
-                            g.input_of(node.id, "input").map(|w| materialcraft_engine::nodes::graph_interface::output_type(g, w.from, &w.from_port) == 1)
+                            g.input_of(node.id, "input").map(|w| snipematerial_engine::nodes::graph_interface::output_type(g, w.from, &w.from_port) == 1)
                         })
                         .unwrap_or(false);
-                    let channels = materialcraft_engine::nodes::atomic::CURVE_CHANNELS;
+                    let channels = snipematerial_engine::nodes::atomic::CURVE_CHANNELS;
                     let choices: Vec<_> = if color {
                         channels.iter().enumerate().map(|(i, (_, label))| craft_ui::contract::Entry::new(i, tr(label))).collect()
                     } else {
@@ -194,7 +194,7 @@ pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, node: &snipematerial
 }
 
 /// Presentation order for composite inspectors. The catalog still owns the parameter types, ranges and editors.
-fn inspector_parameters(def: &materialcraft_engine::nodes::NodeDefinition) -> Vec<&materialcraft_engine::nodes::ParameterDefinition> {
+fn inspector_parameters(def: &snipematerial_engine::nodes::NodeDefinition) -> Vec<&snipematerial_engine::nodes::ParameterDefinition> {
     let order: &[&str] = match def.id {
         "bitmap" => &["color_mode", "resource", "resize_mode", "resize_method", "alignment", "padding"],
         "blend" => &["opacity", "mode", "color_blending", "crop"],
@@ -217,10 +217,10 @@ fn inspector_parameters(def: &materialcraft_engine::nodes::NodeDefinition) -> Ve
 
 /// One node parameter's row; a parameter that accepts a function is drawn with its function control.
 pub(super) fn specific_row(
-    app: &mut MaterialCraftApp,
+    app: &mut SnipeMaterialApp,
     ui: &mut Ui,
-    node: &materialcraft_engine::core::Node,
-    parameter: &materialcraft_engine::nodes::ParameterDefinition,
+    node: &snipematerial_engine::core::Node,
+    parameter: &snipematerial_engine::nodes::ParameterDefinition,
     changed: bool,
 ) {
     let current = node.params.get(parameter.id).cloned().unwrap_or_else(|| parameter.default.clone());
@@ -388,7 +388,7 @@ fn instance_params(app: &mut SnipeMaterialApp, ui: &mut Ui, node: &snipematerial
         condition_number(subgraph.inputs.get(id).unwrap_or(&entry.default))
     };
     let exposed: Vec<&ExposedParameter> =
-        subgraph.exposed.iter().filter(|entry| materialcraft_engine::core::visibility::visible(&entry.visible_if, value)).collect();
+        subgraph.exposed.iter().filter(|entry| snipematerial_engine::core::visibility::visible(&entry.visible_if, value)).collect();
     drop(indexed);
 
     if Button::new(tr("Open graph")).icon(IconSpec::svg(IconId::new("open"))).show(ui).clicked() {
@@ -438,16 +438,16 @@ fn instance_params(app: &mut SnipeMaterialApp, ui: &mut Ui, node: &snipematerial
 
 /// One exposed input of an instance, with its function actions when the input accepts a function.
 fn instance_param(
-    app: &mut MaterialCraftApp,
+    app: &mut SnipeMaterialApp,
     ui: &mut Ui,
-    node: &materialcraft_engine::core::Node,
+    node: &snipematerial_engine::core::Node,
     entry: &ExposedParameter,
     saved: Option<&std::collections::BTreeMap<String, Value>>,
 ) {
     let unsaved = saved.is_some_and(|saved| saved.get(&entry.id) != node.params.get(&entry.id));
     let descriptor = ParameterDescriptor::for_node(&app.session.pkg, node, &entry.id);
     let current = node.params.get(&entry.id).unwrap_or_else(|| descriptor.as_ref().map_or(&entry.default, |descriptor| &descriptor.default)).clone();
-    let literal = |app: &mut MaterialCraftApp, ui: &mut Ui, actions: super::parameter::Actions<'_>| {
+    let literal = |app: &mut SnipeMaterialApp, ui: &mut Ui, actions: super::parameter::Actions<'_>| {
         ui.push_id(node.id, |ui| {
             input_editor(app, ui, entry, &current, unsaved, actions, |app, events| {
                 let _ = edit_commit::send(app, events, "graph.node.param", |value| json!({"id": node.id.0, "param": entry.id, "value": value}));
@@ -594,13 +594,13 @@ mod tests {
         app.run("file.new", json!({"name": "Target", "template": "empty"})).unwrap();
         let instance = NodeId(app.run("graph.instance.add", json!({"document": 0, "graph": "Source"})).unwrap()["id"].as_u64().unwrap());
         let mut harness = Harness::builder().with_size(egui::vec2(420.0, 200.0)).with_context_setup(install_decimal_point_runtime).build_ui_state(
-            move |ui, app: &mut MaterialCraftApp| {
+            move |ui, app: &mut SnipeMaterialApp| {
                 let node = app.session.graph().unwrap().node(instance).unwrap().clone();
                 instance_params(app, ui, &node, None);
             },
             app,
         );
-        let shown_amount = |harness: &Harness<'_, MaterialCraftApp>| {
+        let shown_amount = |harness: &Harness<'_, SnipeMaterialApp>| {
             let field = harness.get(By::new().role(egui::accesskit::Role::SpinButton).label("Amount"));
             field.value().and_then(|text| text.parse::<f64>().ok())
         };
@@ -619,7 +619,7 @@ mod tests {
     /// different groups stay apart, and ungrouped inputs stay outside any group.
     #[test]
     fn instance_inputs_appear_under_their_graph_groups() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         app.session.graph_mut().unwrap().name = "Source".into();
         app.run("graph.node.add", json!({"def": "output"})).unwrap();
         app.run("graph.exposed.add", json!({"id": "mix", "label": "Mix", "default": 0.5})).unwrap();
@@ -659,7 +659,7 @@ mod tests {
     /// controlling input changes.
     #[test]
     fn instance_inputs_follow_their_visibility_conditions() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         app.session.graph_mut().unwrap().name = "Source".into();
         app.run("graph.node.add", json!({"def": "output"})).unwrap();
         app.run("graph.exposed.add", json!({"id": "mode", "label": "Mode", "default": 0})).unwrap();
@@ -673,10 +673,10 @@ mod tests {
         let mut harness = Harness::builder()
             .with_size(egui::vec2(420.0, 400.0))
             .with_context_setup(|ctx| {
-                MaterialCraftApp::install_headless_runtime(ctx, None).expect("runtime");
+                SnipeMaterialApp::install_headless_runtime(ctx, None).expect("runtime");
             })
             .build_ui_state(
-                move |ui, app: &mut MaterialCraftApp| {
+                move |ui, app: &mut SnipeMaterialApp| {
                     let node = app.session.graph().unwrap().node(instance).unwrap().clone();
                     instance_params(app, ui, &node, None);
                 },
@@ -684,7 +684,7 @@ mod tests {
             );
 
         harness.run();
-        let shown = |harness: &Harness<'_, MaterialCraftApp>| harness.query_all(By::new().label("Amount")).count() > 0;
+        let shown = |harness: &Harness<'_, SnipeMaterialApp>| harness.query_all(By::new().label("Amount")).count() > 0;
 
         assert!(!shown(&harness), "hidden while mode is 0");
 
@@ -696,7 +696,7 @@ mod tests {
 
     #[test]
     fn instance_visibility_reads_a_wired_value_and_keeps_literal_priority() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         app.session.graph_mut().unwrap().name = "Source".into();
         app.run("graph.node.add", json!({"def": "output"})).unwrap();
         app.run("graph.exposed.add", json!({"id": "mode", "label": "Mode", "default": {"t": "int", "v": 0}})).unwrap();
@@ -706,17 +706,17 @@ mod tests {
         app.run("file.new", json!({"name": "Target", "template": "empty", "size": 16})).unwrap();
         let instance = NodeId(app.run("graph.instance.add", json!({"document": 0, "graph": "Source"})).unwrap()["id"].as_u64().unwrap());
         let source = NodeId(app.run("graph.node.add", json!({"def": "value_processor"})).unwrap()["id"].as_u64().unwrap());
-        let function = materialcraft_engine::core::FunctionGraph::constant(Value::Int(1));
+        let function = snipematerial_engine::core::FunctionGraph::constant(Value::Int(1));
         app.run("graph.function.set", json!({"target": {"kind": "parameter", "node": source, "parameter": "function"}, "function": function})).unwrap();
         app.run("graph.connect", json!({"from": source, "to": instance, "toPort": "mode"})).unwrap();
         app.session.cook();
         let mut harness = Harness::builder()
             .with_size(egui::vec2(420.0, 400.0))
             .with_context_setup(|ctx| {
-                MaterialCraftApp::install_headless_runtime(ctx, None).expect("runtime");
+                SnipeMaterialApp::install_headless_runtime(ctx, None).expect("runtime");
             })
             .build_ui_state(
-                move |ui, app: &mut MaterialCraftApp| {
+                move |ui, app: &mut SnipeMaterialApp| {
                     let node = app.session.graph().unwrap().node(instance).unwrap().clone();
                     instance_params(app, ui, &node, None);
                 },
@@ -732,7 +732,7 @@ mod tests {
         assert_eq!(harness.state().session.cooked.value(source, 0), Some(&Value::Int(1)));
         assert!(shown(&harness), "mode is supplied by the cooked wire");
 
-        harness.state_mut().run("graph.function.set", json!({"target": {"kind": "parameter", "node": source, "parameter": "function"}, "function": materialcraft_engine::core::FunctionGraph::constant(Value::Int(0))})).unwrap();
+        harness.state_mut().run("graph.function.set", json!({"target": {"kind": "parameter", "node": source, "parameter": "function"}, "function": snipematerial_engine::core::FunctionGraph::constant(Value::Int(0))})).unwrap();
         harness.state_mut().session.cook();
         harness.run();
 
@@ -743,7 +743,7 @@ mod tests {
 
         assert!(shown(&harness), "an unavailable cooked value leaves the input visible");
 
-        let function = materialcraft_engine::core::FunctionGraph::constant(Value::Int(1));
+        let function = snipematerial_engine::core::FunctionGraph::constant(Value::Int(1));
         harness
             .state_mut()
             .run("graph.function.set", json!({"target": {"kind": "parameter", "node": source, "parameter": "function"}, "function": function}))
@@ -776,7 +776,7 @@ mod tests {
             );
 
         harness.run();
-        let check = |harness: &Harness<'_, MaterialCraftApp>, disabled: bool| {
+        let check = |harness: &Harness<'_, SnipeMaterialApp>, disabled: bool| {
             use egui::accesskit::Role;
             for (role, label) in [(Role::ColorWell, "Matte level"), (Role::Slider, "Grayscale"), (Role::SpinButton, "Grayscale")] {
                 let control = harness.get_by_role_and_label(role, label);
@@ -791,13 +791,13 @@ mod tests {
     }
 
     /// The node properties of a fresh Blur in a harness.
-    fn blur_harness() -> Harness<'static, MaterialCraftApp> {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+    fn blur_harness() -> Harness<'static, SnipeMaterialApp> {
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let id = NodeId(app.run("graph.node.add", json!({"def": "blur"})).unwrap()["id"].as_u64().unwrap());
         app.session.modified = false;
 
         Harness::builder().with_size(egui::vec2(320.0, 1200.0)).with_context_setup(install_decimal_point_runtime).build_ui_state(
-            move |ui, app: &mut MaterialCraftApp| {
+            move |ui, app: &mut SnipeMaterialApp| {
                 let node = app.session.graph().unwrap().node(id).unwrap().clone();
                 show(app, ui, &node);
             },
@@ -809,7 +809,7 @@ mod tests {
     fn size_captions_include_the_smallest_absolute_size() {
         let mut harness = blur_harness();
         let graph = harness.state_mut().session.graph_mut().unwrap();
-        graph.nodes[0].base.size_mode = materialcraft_engine::core::SizeMode::Absolute;
+        graph.nodes[0].base.size_mode = snipematerial_engine::core::SizeMode::Absolute;
         graph.nodes[0].base.size = [0, 1];
 
         harness.run();
@@ -822,7 +822,7 @@ mod tests {
     fn size_captions_include_the_largest_relative_offset() {
         let mut harness = blur_harness();
         let graph = harness.state_mut().session.graph_mut().unwrap();
-        graph.nodes[0].base.size_mode = materialcraft_engine::core::SizeMode::RelativeToInput;
+        graph.nodes[0].base.size_mode = snipematerial_engine::core::SizeMode::RelativeToInput;
         graph.nodes[0].base.size = [13, 0];
 
         harness.run();

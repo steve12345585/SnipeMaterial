@@ -91,7 +91,7 @@ SBS library reference resolution is outside this change.
 - Node IDs, ports and types are mapped. The [catalog status](node-catalog-parity.md) records
   remaining numerical and interoperability gaps; broad rendering parity is unestablished
 - Text draws with a resolved package font. An empty font reference leaves the background untouched.
-  Select the built-in stroke font to use MaterialCraft's own lettering. SVG supports vector geometry,
+  Select the built-in stroke font to use SnipeMaterial's own lettering. SVG supports vector geometry,
   without external images or font loading
 - Older readers may discard the labels and value mappings of integer input choice lists on resave.
   Preserve an intact copy when exchanging materials with older builds

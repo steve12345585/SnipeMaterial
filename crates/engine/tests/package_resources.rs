@@ -308,7 +308,7 @@ fn unreadable_resource_errors_name_the_requested_import_command() {
 
         let error = execute(&mut session, command, &json!({"path": path})).unwrap_err();
 
-        assert!(matches!(&error, materialcraft_engine::EngineError::BadParams { cmd, .. } if cmd == command), "{error}");
+        assert!(matches!(&error, snipematerial_engine::EngineError::BadParams { cmd, .. } if cmd == command), "{error}");
         assert!(session.pkg.resources.is_empty());
     }
 }

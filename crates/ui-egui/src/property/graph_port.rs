@@ -3,7 +3,7 @@ mod metadata_field_edit;
 use metadata_field_edit::MetadataFieldEdit;
 
 use super::{caption, node::specific_row, section};
-use crate::{MaterialCraftApp, edit_commit, i18n::tr};
+use crate::{SnipeMaterialApp, edit_commit, i18n::tr};
 use craft_behavior::value::EditEvents;
 use craft_behavior::{ColumnKey, ColumnWidth, IconId};
 use craft_ui::buttons::{Button, IconButton};
@@ -17,19 +17,19 @@ use craft_ui::primitives::IconSpec;
 use craft_ui::table::Table;
 use craft_ui::text::TextField;
 use egui::Ui;
-use materialcraft_engine::core::{ComponentUsage, Node, NodeId, UsageBinding};
+use snipematerial_engine::core::{ComponentUsage, Node, NodeId, UsageBinding};
 use serde_json::json;
 use std::cell::RefCell;
 
 const COMMAND: &str = "graph.node.port_settings";
 
 /// Read the latest rows so a button click also sees a number or text edit committed on focus loss.
-fn current(app: &MaterialCraftApp, id: NodeId) -> Vec<UsageBinding> {
+fn current(app: &SnipeMaterialApp, id: NodeId) -> Vec<UsageBinding> {
     app.session.graph().ok().and_then(|graph| graph.node(id).ok()).map(Node::usage_bindings).unwrap_or_default()
 }
 
 fn edit_row<R: Clone + serde::Serialize, T>(
-    app: &mut MaterialCraftApp,
+    app: &mut SnipeMaterialApp,
     id: NodeId,
     field: &str,
     rows: &[R],
@@ -48,7 +48,7 @@ fn edit_row<R: Clone + serde::Serialize, T>(
     });
 }
 
-fn replace(app: &mut MaterialCraftApp, id: NodeId, rows: &[UsageBinding]) {
+fn replace(app: &mut SnipeMaterialApp, id: NodeId, rows: &[UsageBinding]) {
     edit_commit::run_alone(app, COMMAND, json!({"id":id.0,"usages":rows}));
 }
 
@@ -56,14 +56,14 @@ fn label(text: &str, index: usize) -> String {
     if index == 0 { tr(text).into() } else { format!("{} {}", tr(text), index + 1) }
 }
 
-pub(super) fn name(app: &mut MaterialCraftApp, ui: &mut Ui, node: &Node, label: &str) {
+pub(super) fn name(app: &mut SnipeMaterialApp, ui: &mut Ui, node: &Node, label: &str) {
     caption::caption(ui, label, caption::saved_node(app, node.id).is_some_and(|s| s.label != node.label));
     let edits = TextField::new(label.to_owned(), Bind::given(node.label.clone())).sizing(Sizing::FillWidth).show(ui).events;
     let _ = edit_commit::send(app, &edits, "graph.node.rename", |label| json!({"id":node.id.0,"label":label}));
 }
 
-pub(super) fn show(app: &mut MaterialCraftApp, ui: &mut Ui, node: &Node) {
-    let Some(definition) = materialcraft_engine::nodes::find(&node.def) else { return };
+pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, node: &Node) {
+    let Some(definition) = snipematerial_engine::nodes::find(&node.def) else { return };
     let saved = caption::saved_node(app, node.id).cloned();
     let changed = |key: &str| saved.as_ref().is_some_and(|s| s.params.get(key) != node.params.get(key));
     if node.def != "output" {
@@ -72,9 +72,9 @@ pub(super) fn show(app: &mut MaterialCraftApp, ui: &mut Ui, node: &Node) {
                 caption::caption(ui, tr("Default value"), changed("default"));
                 crate::value_input_editor::default_value(app, ui, node);
             } else if let Some(parameter) = definition.param("default") {
-                let id = materialcraft_engine::eval::identifier(node);
+                let id = snipematerial_engine::eval::identifier(node);
                 let image = app.session.graph().ok().and_then(|g| g.input_images.get(&id)).cloned();
-                super::graph::input_preview(app, ui, materialcraft_engine::GraphTarget::active(&app.session), &id, image.as_ref(), tr("Path"));
+                super::graph::input_preview(app, ui, snipematerial_engine::GraphTarget::active(&app.session), &id, image.as_ref(), tr("Path"));
                 specific_row(app, ui, node, parameter, changed("default"));
             }
         });
@@ -157,7 +157,7 @@ fn property_table(name: &str, columns: Vec<ColumnSpec>) -> Table<'static, usize>
     table
 }
 
-fn usages(app: &mut MaterialCraftApp, ui: &mut Ui, node: &Node, rows: &[UsageBinding]) {
+fn usages(app: &mut SnipeMaterialApp, ui: &mut Ui, node: &Node, rows: &[UsageBinding]) {
     let id = node.id;
     let value_port = node.def == "input_value";
     let mut columns = vec![
@@ -259,8 +259,8 @@ fn usages(app: &mut MaterialCraftApp, ui: &mut Ui, node: &Node, rows: &[UsageBin
     });
 }
 
-fn metadata_resources(package: &materialcraft_engine::core::Package, rows: &[materialcraft_engine::core::MetadataEntry]) -> Vec<Entry<(String, String)>> {
-    use materialcraft_engine::core::MetadataKind;
+fn metadata_resources(package: &snipematerial_engine::core::Package, rows: &[snipematerial_engine::core::MetadataEntry]) -> Vec<Entry<(String, String)>> {
+    use snipematerial_engine::core::MetadataKind;
 
     if !rows.iter().any(|row| row.kind == MetadataKind::Url) {
         return Vec::new();
@@ -283,8 +283,8 @@ fn metadata_resources(package: &materialcraft_engine::core::Package, rows: &[mat
     resources
 }
 
-fn metadata(app: &mut MaterialCraftApp, ui: &mut Ui, node: &Node) {
-    use materialcraft_engine::core::MetadataKind;
+fn metadata(app: &mut SnipeMaterialApp, ui: &mut Ui, node: &Node) {
+    use snipematerial_engine::core::MetadataKind;
     const KIND: ColumnKey = ColumnKey::new("type");
     const KEY: ColumnKey = ColumnKey::new("key");
     const VALUE: ColumnKey = ColumnKey::new("value");
@@ -371,24 +371,24 @@ fn metadata(app: &mut MaterialCraftApp, ui: &mut Ui, node: &Node) {
     app.controls_for(id).metadata_keys = keys;
 }
 
-fn add_metadata(app: &mut MaterialCraftApp, id: NodeId) {
-    use materialcraft_engine::core::{MetadataEntry, MetadataKind};
+fn add_metadata(app: &mut SnipeMaterialApp, id: NodeId) {
+    use snipematerial_engine::core::{MetadataEntry, MetadataKind};
     let mut entries = live_metadata(app, id);
     let key = (1..).map(|n| format!("metadata_{n}")).find(|k| entries.iter().all(|e| &e.key != k)).unwrap_or_default();
     entries.push(MetadataEntry { key, kind: MetadataKind::String, value: String::new(), package: String::new() });
     edit_commit::run_alone(app, COMMAND, json!({"id":id.0,"metadata":entries}));
 }
 
-fn live_metadata(app: &MaterialCraftApp, id: NodeId) -> Vec<materialcraft_engine::core::MetadataEntry> {
+fn live_metadata(app: &SnipeMaterialApp, id: NodeId) -> Vec<snipematerial_engine::core::MetadataEntry> {
     app.session.graph().ok().and_then(|g| g.node(id).ok()).and_then(|n| n.port_metadata.as_deref()).map(|p| p.entries.clone()).unwrap_or_default()
 }
 
 fn edit_metadata<T>(
-    app: &mut MaterialCraftApp,
+    app: &mut SnipeMaterialApp,
     id: NodeId,
     index: usize,
     events: &EditEvents<T>,
-    change: impl Fn(&mut materialcraft_engine::core::MetadataEntry, &T),
+    change: impl Fn(&mut snipematerial_engine::core::MetadataEntry, &T),
 ) {
     let rows = live_metadata(app, id);
     edit_row(app, id, "metadata", &rows, index, events, change);

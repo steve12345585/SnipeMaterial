@@ -4037,7 +4037,7 @@ fn explicit_gpu_mode_reports_a_declined_traversal_without_replaying_on_cpu() {
         w: 8,
         h: 8,
         seed: 1,
-        format: materialcraft_core::OutputFormat::U16,
+        format: snipematerial_core::OutputFormat::U16,
         tile: false,
         inputs: &[],
         input_formats: &[],
@@ -4056,7 +4056,7 @@ fn explicit_gpu_mode_reports_a_declined_traversal_without_replaying_on_cpu() {
 fn unused_device_inputs_do_not_block_cpu_rendering() {
     use crate::atomic::MaterialImage;
     use craft_texture::{Image, Kind};
-    use materialcraft_core::OutputFormat;
+    use snipematerial_core::OutputFormat;
     use unreadable::Unreadable;
 
     let format = OutputFormat::F32;
@@ -4104,7 +4104,7 @@ fn unused_device_inputs_do_not_block_cpu_rendering() {
 fn bound_draw_analysis_only_probes_texels_and_keeps_unknown_dependencies() {
     use crate::atomic::MaterialImage;
     use craft_texture::Kind;
-    use materialcraft_core::{OutputFormat, ValueType};
+    use snipematerial_core::{OutputFormat, ValueType};
     use probe::Probe;
     use std::sync::{Arc, atomic::Ordering};
 

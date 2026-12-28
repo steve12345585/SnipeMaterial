@@ -178,7 +178,7 @@ pub(crate) fn updated(session: &Session, parameters: &J) -> Result<View3d> {
         view.scene = scene.into();
     }
     if let Some(environment) = strp(parameters, "environment") {
-        let (id, _) = materialcraft_geom::view::environment_asset(environment).ok_or_else(|| rejected(format!("unknown environment `{environment}`")))?;
+        let (id, _) = snipematerial_geom::view::environment_asset(environment).ok_or_else(|| rejected(format!("unknown environment `{environment}`")))?;
         view.environment = id.into();
     }
     if parameters.get("target").is_some() {

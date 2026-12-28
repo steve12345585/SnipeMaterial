@@ -110,7 +110,7 @@ pub(crate) fn resource_parameter(node: &Node) -> &'static str {
 }
 
 /// The compiler consumes one reference marker on getters. Is Defined uses the literal name.
-pub(crate) fn variable_read(node: &materialcraft_core::FunctionNode) -> Option<&str> {
+pub(crate) fn variable_read(node: &snipematerial_core::FunctionNode) -> Option<&str> {
     let Some(Value::Text(name)) = &node.value else { return None };
     if node.op.starts_with("get_") { Some(name.strip_prefix('%').unwrap_or(name)) } else { (node.op == "isdefined").then_some(name) }
 }

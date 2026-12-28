@@ -1,6 +1,6 @@
 //! Straight-line GPU functions have no writes. Reuse a register only for the
 //! same typed expression over the same operands, including its rounding rules.
-use materialcraft_core::ValueType;
+use snipematerial_core::ValueType;
 use std::{collections::BTreeMap, fmt::Write};
 
 #[derive(Default)]

@@ -1,5 +1,5 @@
-use materialcraft_core::{Value, ValueType};
-use materialcraft_nodes::{atomic::MaterialPlane, function::value_type};
+use snipematerial_core::{Value, ValueType};
+use snipematerial_nodes::{atomic::MaterialPlane, function::value_type};
 use std::{
     fmt,
     sync::{

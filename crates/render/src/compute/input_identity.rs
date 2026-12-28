@@ -1,6 +1,6 @@
 use craft_texture::ImageBacking;
-use materialcraft_core::OutputFormat;
-use materialcraft_nodes::atomic::{MaterialInput, MaterialPlane};
+use snipematerial_core::OutputFormat;
+use snipematerial_nodes::atomic::{MaterialInput, MaterialPlane};
 use std::sync::{Arc, Weak};
 
 /// A weak identity keeps stale allocations from matching a recycled address

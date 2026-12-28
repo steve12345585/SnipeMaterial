@@ -1,5 +1,5 @@
 use crate::NodeResult;
-use materialcraft_core::NodeId;
+use snipematerial_core::NodeId;
 use std::collections::BTreeMap;
 
 /// What the editor is viewing and the measured costs from its previous cook.

@@ -5,7 +5,7 @@ impl crate::atomic::BlurExecutor for Unavailable {
         &self,
         _: &craft_texture::Image,
         _: &[crate::atomic::BlurAxis],
-        _: materialcraft_core::OutputFormat,
+        _: snipematerial_core::OutputFormat,
         _: Option<&std::sync::atomic::AtomicBool>,
     ) -> Option<(craft_texture::Image, crate::atomic::BlurExecution)> {
         None

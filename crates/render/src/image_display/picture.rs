@@ -1,7 +1,7 @@
 use std::sync::{Arc, Weak};
 
 use craft_texture::{Image, ImageBacking};
-use materialcraft_nodes::atomic::{MaterialImage, MaterialPlane};
+use snipematerial_nodes::atomic::{MaterialImage, MaterialPlane};
 
 use super::DisplaySettings;
 

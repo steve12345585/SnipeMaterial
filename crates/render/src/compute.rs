@@ -32,8 +32,8 @@ use filter_device_state::FilterDeviceState;
 use filter_gpu::FilterGpu;
 pub use large_plane::configure_material_device;
 pub(crate) use large_plane::{headroom, ordinary_limit};
-use materialcraft_core::OutputFormat;
-use materialcraft_nodes::{
+use snipematerial_core::OutputFormat;
+use snipematerial_nodes::{
     atomic::{BlurAxis, BlurExecution, BlurExecutor, GrayFilter, MaterialInput, MaterialPass, MaterialPlane, WarpSampling},
     function::{GpuFunction, GpuFunctionOutput, PixelShader},
     pattern::{GpuRaster, GpuTraversal, TRAVERSAL_WORDS},
@@ -85,7 +85,7 @@ pub fn presentation_executor(device: wgpu::Device, queue: wgpu::Queue, info: wgp
 }
 
 fn new_executor(gpu: Option<FilterGpu>) -> Option<Arc<dyn BlurExecutor>> {
-    let preference = std::env::var("MATERIALCRAFT_COMPUTE").unwrap_or_default();
+    let preference = std::env::var("SNIPEMATERIAL_COMPUTE").unwrap_or_default();
     (preference != "cpu").then(|| {
         let force = preference == "gpu";
 
@@ -203,7 +203,7 @@ impl BlurExecutor for NativeFilters {
     fn fx_map_resident(
         &self,
         job: &GpuTraversal<'_>,
-        params: &materialcraft_nodes::pattern::ResidentQuadrants,
+        params: &snipematerial_nodes::pattern::ResidentQuadrants,
         format: OutputFormat,
         cancel: Option<&AtomicBool>,
     ) -> Option<(Arc<dyn MaterialPlane>, BlurExecution)> {
@@ -217,7 +217,7 @@ impl BlurExecutor for NativeFilters {
 
     fn fx_map(&self, batch: &GpuRaster<'_>, format: OutputFormat, cancel: Option<&AtomicBool>) -> Option<(Arc<dyn MaterialPlane>, BlurExecution)> {
         let maximum = fx_map_device::precision(format);
-        let [cols, rows] = batch.size.map(|side| side.div_ceil(materialcraft_nodes::pattern::TILE_SIDE));
+        let [cols, rows] = batch.size.map(|side| side.div_ceil(snipematerial_nodes::pattern::TILE_SIDE));
         let tile_count = cols.checked_mul(rows)? as usize;
         if *batch.tiles.get(tile_count)? as usize <= tile_count {
             return None;

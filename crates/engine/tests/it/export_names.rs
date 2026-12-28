@@ -19,7 +19,7 @@ fn session() -> (Session, Vec<u64>) {
 
 #[test]
 fn automatic_png_depth_uses_each_outputs_resolved_format_and_respects_an_override() {
-    use materialcraft_engine::core::{OutputFormat, png_sample_format};
+    use snipematerial_engine::core::{OutputFormat, png_sample_format};
     let (mut session, outputs) = session();
     for (graph, source, expected, depth) in [("u8", "u16", OutputFormat::U16, formats::Depth::U16), ("u16", "u8", OutputFormat::U8, formats::Depth::U8)] {
         execute(&mut session, "graph.format", &json!({"format": graph})).unwrap();
@@ -165,7 +165,7 @@ fn explicit_exports_reject_a_disconnected_map_before_emitting_any_file() {
         let request = json!({"outputs": ["first", "second"], "profile": profile});
         let mut emitted = Vec::new();
 
-        let result = materialcraft_engine::material_bake::export_to(&s, &request, |_| Ok(Vec::new()), &mut |file| {
+        let result = snipematerial_engine::material_bake::export_to(&s, &request, |_| Ok(Vec::new()), &mut |file| {
             emitted.push(file.file);
             Ok(())
         });
@@ -218,7 +218,7 @@ fn selecting_a_map_skips_failed_or_scalar_siblings_but_not_selected_errors() {
         node.def = def.into();
         node.params.clear();
         for profile in [None, Some("maps")] {
-            let export = |id: &str| materialcraft_engine::material_bake::export(&s, &json!({"profile":profile, "outputs":[id]}), |_| Ok(Vec::new()));
+            let export = |id: &str| snipematerial_engine::material_bake::export(&s, &json!({"profile":profile, "outputs":[id]}), |_| Ok(Vec::new()));
 
             let (files, report) = export("map?").unwrap();
 
@@ -245,7 +245,7 @@ fn normal_encoding_uses_the_values_after_the_y_flip() {
     // The small negative component rounds to 1.0 after inversion in f32
     for (orientation, extension) in [("directx", ".png"), ("opengl", ".exr")] {
         let request = json!({"profile":"maps", "outputs":["first"], "normalFormat":orientation});
-        let (files, _) = materialcraft_engine::material_bake::export(&s, &request, |_| Ok(Vec::new())).unwrap();
+        let (files, _) = snipematerial_engine::material_bake::export(&s, &request, |_| Ok(Vec::new())).unwrap();
 
         assert!(files[0].file.ends_with(extension), "{orientation}: {}", files[0].file);
     }
@@ -261,7 +261,7 @@ fn named_profiles_check_the_extension_before_emitting_any_texture() {
     for profile in ["maps", "materialx"] {
         let request = json!({"profile":profile, "outputs":["map?", "map*"]});
         let mut emitted = Vec::new();
-        let result = materialcraft_engine::material_bake::export_to(&s, &request, |_| Ok(Vec::new()), &mut |file| {
+        let result = snipematerial_engine::material_bake::export_to(&s, &request, |_| Ok(Vec::new()), &mut |file| {
             emitted.push(file.file);
             Ok(())
         });
@@ -278,14 +278,14 @@ fn named_profiles_check_the_extension_before_emitting_any_texture() {
     execute(&mut s, "graph.node.param", &json!({"id": source, "param":"color", "value":[2.0, 0.5, 0.5, 1.0]})).unwrap();
     for profile in ["maps", "materialx"] {
         let request = json!({"profile":profile, "outputs":["map?", "map*"]});
-        let (files, _) = materialcraft_engine::material_bake::export(&s, &request, |_| Ok(Vec::new())).unwrap();
+        let (files, _) = snipematerial_engine::material_bake::export(&s, &request, |_| Ok(Vec::new())).unwrap();
 
         assert!(files.iter().any(|file| file.file.ends_with(".png")));
         assert!(files.iter().any(|file| file.file.ends_with(".exr")));
     }
     for (id, expected) in [("map?", "map_.png"), ("map*", "map_.exr")] {
         let request = json!({"profile":"maps", "outputs":[id]});
-        let (files, _) = materialcraft_engine::material_bake::export(&s, &request, |_| Ok(Vec::new())).unwrap();
+        let (files, _) = snipematerial_engine::material_bake::export(&s, &request, |_| Ok(Vec::new())).unwrap();
 
         assert_eq!(files.len(), 1);
         assert_eq!(files[0].file, expected);

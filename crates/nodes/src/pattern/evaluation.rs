@@ -11,7 +11,7 @@ use crate::{
     CookContext, CookResult,
     atomic::{BlurExecution, BlurExecutor, ComputedImage, MaterialImage},
 };
-use materialcraft_core::OutputFormat;
+use snipematerial_core::OutputFormat;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 

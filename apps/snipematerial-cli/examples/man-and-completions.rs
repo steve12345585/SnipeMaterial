@@ -1,10 +1,10 @@
-//! Writes materialcraft-cli's shell completions ([`clap_complete`]: bash, zsh, fish, elvish,
-//! PowerShell) and man pages ([`clap_mangen`]: `materialcraft-cli.1` and one per subcommand, such as
-//! `materialcraft-cli-info.1`) into a directory. The Linux and FreeBSD packages ship them
+//! Writes snipematerial-cli's shell completions ([`clap_complete`]: bash, zsh, fish, elvish,
+//! PowerShell) and man pages ([`clap_mangen`]: `snipematerial-cli.1` and one per subcommand, such as
+//! `snipematerial-cli-info.1`) into a directory. The Linux and FreeBSD packages ship them
 //! (`packaging/linux/package.sh`, `packaging/freebsd/package.sh`):
 //!
 //! ```sh
-//! cargo run -p materialcraft-cli --example man-and-completions -- <out-dir>
+//! cargo run -p snipematerial-cli --example man-and-completions -- <out-dir>
 //! ```
 
 use std::path::Path;
@@ -33,11 +33,11 @@ fn main() -> ExitCode {
 /// Also run by `tests/it/man_and_completions.rs`.
 pub(crate) fn generate(dir: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
-    let mut cmd = materialcraft_cli::command();
+    let mut cmd = snipematerial_cli::command();
     for &shell in Shell::value_variants() {
-        clap_complete::generate_to(shell, &mut cmd, "materialcraft-cli", dir)?;
+        clap_complete::generate_to(shell, &mut cmd, "snipematerial-cli", dir)?;
     }
 
     // A fresh command keeps completion-generated help subcommands out of the manual
-    clap_mangen::generate_to(materialcraft_cli::command(), dir)
+    clap_mangen::generate_to(snipematerial_cli::command(), dir)
 }

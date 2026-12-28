@@ -5,7 +5,7 @@ use super::{
     host_view::{HostFallback, HostView},
 };
 use craft_texture::{Image, Kind};
-use materialcraft_core::OutputFormat;
+use snipematerial_core::OutputFormat;
 use std::{
     fmt,
     sync::{

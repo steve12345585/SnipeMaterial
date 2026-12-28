@@ -1,6 +1,6 @@
 use super::*;
-use materialcraft_core::Value;
-use materialcraft_nodes::atomic::MaterialImage;
+use snipematerial_core::Value;
+use snipematerial_nodes::atomic::MaterialImage;
 
 #[test]
 #[ignore = "requires an admitted compute adapter"]

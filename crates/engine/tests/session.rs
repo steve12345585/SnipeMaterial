@@ -222,14 +222,14 @@ fn saving_a_library_graph_preserves_verified_dependency_trees() {
     // Model a local caller that links to installed packages by file path
     let dependent = library::root().join("non_uniform_blur.mcraft").canonicalize().unwrap();
     let source = directory.file("bevel.sbs");
-    let archive = materialcraft_engine::formats::project::unpack(&library::read("sbs://bevel.sbs").unwrap()).unwrap();
-    let mut caller = materialcraft_engine::formats::sbs::read_sbs(archive.xml().unwrap(), "bevel.sbs", &|_| None).unwrap().pkg;
+    let archive = snipematerial_engine::formats::project::unpack(&library::read("sbs://bevel.sbs").unwrap()).unwrap();
+    let mut caller = snipematerial_engine::formats::sbs::read_sbs(archive.xml().unwrap(), "bevel.sbs", &|_| None).unwrap().pkg;
     for instance in caller.graphs.iter_mut().flat_map(|graph| graph.instances_mut()) {
         if instance.package == "sbs://non_uniform_blur.sbs" {
             instance.package = dependent.to_str().unwrap().into();
         }
     }
-    std::fs::write(&source, materialcraft_engine::formats::sbs::write_sbs(&caller).unwrap()).unwrap();
+    std::fs::write(&source, snipematerial_engine::formats::sbs::write_sbs(&caller).unwrap()).unwrap();
 
     let mut session = sample_session();
     run(&mut session, "file.open", json!({ "path": source }));

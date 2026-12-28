@@ -1,7 +1,7 @@
 use super::{graph_header_segment::GraphHeaderSegment, graph_parent::GraphParent};
-use crate::{MaterialCraftApp, docking::Panel, function::FunctionEditor, pattern::PatternEditor, state::GraphCamera};
+use crate::{SnipeMaterialApp, docking::Panel, function::FunctionEditor, pattern::PatternEditor, state::GraphCamera};
 use craft_behavior::Selection;
-use materialcraft_engine::{AnnotationSelection, AnnotationTarget, GraphTab, GraphTarget, Session, core::NodeId};
+use snipematerial_engine::{AnnotationSelection, AnnotationTarget, GraphTab, GraphTarget, Session, core::NodeId};
 use std::collections::HashMap;
 
 #[derive(Clone)]
@@ -30,7 +30,7 @@ pub(super) fn root(graph: GraphTarget, parents: &[GraphParent]) -> GraphTarget {
 }
 
 impl SavedGraphView {
-    pub(super) fn capture(app: &MaterialCraftApp) -> Self {
+    pub(super) fn capture(app: &SnipeMaterialApp) -> Self {
         let graph = GraphTarget::active(&app.session);
         let mut targets = vec![graph];
         targets.extend(app.graph_parents.iter().map(|p| GraphTarget { document: p.document, graph: p.graph }));
@@ -134,7 +134,7 @@ impl SavedGraphView {
         true
     }
 
-    pub(super) fn restore(self, app: &mut MaterialCraftApp) {
+    pub(super) fn restore(self, app: &mut SnipeMaterialApp) {
         app.graph_parents = self.parents;
         app.function_editor = self.function;
         app.pattern_editor = self.pattern;

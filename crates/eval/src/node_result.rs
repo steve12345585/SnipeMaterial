@@ -18,7 +18,7 @@ pub struct NodeResult {
     pub key: u64,
     pub cached: bool,
     /// Adapter which completed this node during this cook. Cache hits have no dispatch.
-    pub gpu: Option<Arc<materialcraft_nodes::atomic::BlurExecution>>,
+    pub gpu: Option<Arc<snipematerial_nodes::atomic::BlurExecution>>,
 }
 
 impl NodeResult {

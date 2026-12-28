@@ -384,7 +384,7 @@ fn value_input_settings_drive_the_default_and_survive_a_native_save() {
     let param = widget.parameter("value", default).unwrap();
 
     assert_eq!(settings.visible_if, "show_angle");
-    assert_eq!(param.editor(), materialcraft_engine::core::ParameterEditor::Angle);
+    assert_eq!(param.editor(), snipematerial_engine::core::ParameterEditor::Angle);
     assert_eq!(default.as_f32(), Some(param.max));
     assert!(param.clamp);
     assert!(widget.options.iter().any(|(key, val)| key == "default" && val.parse::<f32>().ok() == default.as_f32()));
@@ -453,7 +453,7 @@ fn output_edits_keep_order_visibility_and_the_primary_preview_usage_in_sync() {
     execute(&mut session, "graph.node.output_settings", &json!({"id":id.0,"usages":rows,"visibleIf":"gate"})).unwrap();
     let live = session.graph().unwrap().node(id).unwrap();
 
-    assert_eq!(materialcraft_engine::eval::output_usage(live), "height");
+    assert_eq!(snipematerial_engine::eval::output_usage(live), "height");
     let restored = read_sbs(&write_sbs(&session.pkg).unwrap(), "output.sbs", &|_| None).unwrap().pkg;
     let metadata = restored.graphs[0]
         .nodes
@@ -480,7 +480,7 @@ fn output_edits_keep_order_visibility_and_the_primary_preview_usage_in_sync() {
 
 #[test]
 fn curve_mode_and_channel_edits_survive_sbs_and_cook_in_channel_order() {
-    use materialcraft_engine::core::{Curve, CurvePoint};
+    use snipematerial_engine::core::{Curve, CurvePoint};
     let mut s = new_session();
     execute(&mut s, "graph.size", &json!({"width":16})).unwrap();
     let id = add(&mut s, "curve");

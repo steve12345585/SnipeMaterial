@@ -47,13 +47,13 @@ fn add_windows_install_roots(roots: &mut Vec<PathBuf>, env: &impl Fn(&str) -> Op
     // Keep the legacy machine folder fenced when it is still in use
     for key in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
         if let Some(program_files) = non_empty_abs(env, key) {
-            roots.push(program_files.join("MaterialCraft"));
-            roots.push(program_files.join("ArtCraft").join("MaterialCraft"));
+            roots.push(program_files.join("SnipeMaterial"));
+            roots.push(program_files.join("ArtCraft").join("SnipeMaterial"));
         }
     }
 
     if let Some(local_app_data) = non_empty_abs(env, "LOCALAPPDATA") {
-        roots.push(local_app_data.join("Programs").join("ArtCraft").join("MaterialCraft"));
+        roots.push(local_app_data.join("Programs").join("ArtCraft").join("SnipeMaterial"));
     }
 }
 

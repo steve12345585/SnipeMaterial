@@ -1,6 +1,6 @@
 //! In-memory projects authored here to exercise the archive reader and writer together.
-use materialcraft_core::{FunctionGraph, Graph, GraphInstance, GraphKind, Package, ResourceBytes, Value};
-use materialcraft_formats::{
+use snipematerial_core::{FunctionGraph, Graph, GraphInstance, GraphKind, Package, ResourceBytes, Value};
+use snipematerial_formats::{
     project::{self, ProjectFiles},
     sbs,
 };

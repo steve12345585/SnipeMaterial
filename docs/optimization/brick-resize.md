@@ -41,7 +41,7 @@ The following runs used one executable on the same eight pinned cores. Each chan
 | 4 | 20.67 s | 7.06 GiB | 8 |
 | 8 | 17.99 s | 7.53 GiB | 6 |
 
-The automatic scheduler estimates useful concurrency from total work divided by the longest input chain, then budgets simultaneous large images and leaves CPU capacity for parallel pixel kernels. On this material, eight branches gained about one second over three at a cost of 2.20 GiB. A busy GPU can decline a simultaneous dispatch and the requesting branch continues on CPU. Set `MATERIALCRAFT_BRANCH_WORKERS` to a positive integer to reproduce a width in the table. Browser evaluation remains single-threaded.
+The automatic scheduler estimates useful concurrency from total work divided by the longest input chain, then budgets simultaneous large images and leaves CPU capacity for parallel pixel kernels. On this material, eight branches gained about one second over three at a cost of 2.20 GiB. A busy GPU can decline a simultaneous dispatch and the requesting branch continues on CPU. Set `SNIPEMATERIAL_BRANCH_WORKERS` to a positive integer to reproduce a width in the table. Browser evaluation remains single-threaded.
 
 ## What appeared in the editor
 
@@ -116,7 +116,7 @@ The updated editor draw replay showed the resized image at 74 ms, exact Base Col
 
 Counting each shared allocation just once, the 2048² root graph kept 135 distinct host images totalling 3.04 GiB. The nine published outputs accounted for 336 MiB of those images. The cache figure in the status bar covered 208 MiB of history in the window replay. Active graph results have their own owners. A 2048² grayscale plane currently occupies 16 MiB as floats, even with an authored depth of eight bits. Eight-bit storage for that plane would use 4 MiB. [Active results](../../crates/eval/src/node_result.rs) · [History cache ownership](../../crates/eval/src/cache.rs) · [Measurements](brick-resize-results.json)
 
-In a separate CPU-oracle replay, every sample of all 135 buffers survived an encode to its 8- or 16-bit unsigned level and a decode to float with identical bits. Those specific buffers would occupy 1.13 GiB in packed form, a potential saving of 1.91 GiB at 2048². This measures the pixel payload. The implementation still stores floats, and a packed path would also need to measure conversion costs at CPU consumers. MaterialCraft already returns only the output ports of nested graph instances to their callers. [Precision handling](../../crates/nodes/src/output_precision.rs) · [Graph instance outputs](../../crates/eval/src/graph_instance.rs)
+In a separate CPU-oracle replay, every sample of all 135 buffers survived an encode to its 8- or 16-bit unsigned level and a decode to float with identical bits. Those specific buffers would occupy 1.13 GiB in packed form, a potential saving of 1.91 GiB at 2048². This measures the pixel payload. The implementation still stores floats, and a packed path would also need to measure conversion costs at CPU consumers. SnipeMaterial already returns only the output ports of nested graph instances to their callers. [Precision handling](../../crates/nodes/src/output_precision.rs) · [Graph instance outputs](../../crates/eval/src/graph_instance.rs)
 
 Adobe documents a GPU graph engine with grayscale and RGBA evaluation at 8 and 16 bits, and says a parent-resolution change recomputes the graph and its thumbnails. Its preferences describe separate GPU and system image caches and releasing the internal images of a graph instance once its outputs are computed. Those details help explain how working-set size and processing time can differ across applications. Timing an individual resize also depends on the graph, its cache state and which output finishes first. [Adobe's performance guidelines](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/best-practices/performance-optimization-guidelines) · [Adobe's cache documentation](https://experienceleague.adobe.com/en/docs/substance-3d-designer/using/workspace/preferences/preferences-window)
 
@@ -201,8 +201,8 @@ The parallel editor cook now collects the focused node's ancestors once for read
 
 ## Upstream recommendations
 
-- Give the shared canvas a cached display-resize operation keyed by source revision, target pixel dimensions and sampling filter. MaterialCraft can already draw integer enlargements from the compact source and match screenshots and pixel picking to the target grid. Generalizing the shared operation would extend that saving to fractional resizing and custom backgrounds. The integration test exercises a square resize from Fit and successive rectangular resizes before the cook completes. [2D viewport](../../crates/ui-egui/src/view2d/viewport.rs) · [Rendering regression](../../crates/ui-egui/tests/it/view2d.rs)
-- Give the shared GPU layer a bounded cache of immutable input buffers keyed by backing identity and device generation. Exercise two-input fan-out, shared masks, close/reopen, cancellation and device loss. Track uploaded, reused and read-back bytes on the same graph. MaterialCraft currently manages the input pair locally. [Warp submission](../../crates/render/src/compute/warp_device.rs)
+- Give the shared canvas a cached display-resize operation keyed by source revision, target pixel dimensions and sampling filter. SnipeMaterial can already draw integer enlargements from the compact source and match screenshots and pixel picking to the target grid. Generalizing the shared operation would extend that saving to fractional resizing and custom backgrounds. The integration test exercises a square resize from Fit and successive rectangular resizes before the cook completes. [2D viewport](../../crates/ui-egui/src/view2d/viewport.rs) · [Rendering regression](../../crates/ui-egui/tests/it/view2d.rs)
+- Give the shared GPU layer a bounded cache of immutable input buffers keyed by backing identity and device generation. Exercise two-input fan-out, shared masks, close/reopen, cancellation and device loss. Track uploaded, reused and read-back bytes on the same graph. SnipeMaterial currently manages the input pair locally. [Warp submission](../../crates/render/src/compute/warp_device.rs)
 - Give the shared texture type compact storage for quantized grayscale and color planes. Keep float precision for HDR and unquantized operations. Measure the editor's settled resident set, device memory, first exact selected output and CPU/GPU export agreement together. The active graph already shares identical allocations between output ports. [Host image inventory](brick-resize-results.json)
 - Let a caller request a serial or buffered row from the shared resampler, preserving its bilinear and area filters. A 96² thumbnail requested during the first frame of a resize should be able to finish while the full-resolution graph occupies the parallel pool. [First-frame sampling](../../crates/ui-egui/src/thumbs.rs)
 - Expose the normalized grayscale sampler and precision fixtures in the shared texture library, including signed coordinates, half-texel ties, independent tiling and weighted Switch blends. For a shared filter scheduler, include a four-direction accumulation test that measures peak live planes while preserving operand order. Also test fan-out, last-reader buffer reuse, cancellation and recovery on the next submission. [CPU sampler](../../crates/nodes/src/texture_sampler.rs) · [Working-plane regression](../../crates/eval/src/gray_filter_graph.rs) · [Device regressions](../../crates/render/src/compute/tests.rs)
@@ -217,7 +217,7 @@ python3 docs/optimization/brick_resize.py original /tmp/bricks-original --export
 python3 docs/optimization/brick_resize.py release /tmp/bricks-current --reference /tmp/bricks-original
 ```
 
-Omit the export option to time consecutive editor-sized cooks. Set `MATERIALCRAFT_COMPUTE=cpu` for CPU-only evaluation. [Replay](brick_resize.py)
+Omit the export option to time consecutive editor-sized cooks. Set `SNIPEMATERIAL_COMPUTE=cpu` for CPU-only evaluation. [Replay](brick_resize.py)
 
 Pass `--sizes 2 4096` to run the small-source 4K case. The script reports node errors even when the CLI batch completes and checks all nine PNG16 maps at each requested size when exports are enabled.
 
@@ -225,6 +225,6 @@ The warp replay builds a separate two-input graph, runs repeated uncached MCP co
 
 ```sh
 python3 docs/optimization/warp_replay.py release /tmp/warp-native --expect gpu
-MATERIALCRAFT_COMPUTE=cpu python3 docs/optimization/warp_replay.py release /tmp/warp-cpu --expect cpu
+SNIPEMATERIAL_COMPUTE=cpu python3 docs/optimization/warp_replay.py release /tmp/warp-cpu --expect cpu
 VK_DRIVER_FILES=/nonexistent/vulkan.json python3 docs/optimization/warp_replay.py release /tmp/warp-no-device --expect cpu
 ```

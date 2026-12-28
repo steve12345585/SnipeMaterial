@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
 
 pub const EXT: &str = "snipematerial";
-/// MaterialCraft-era archive extension, still accepted on open.
+/// SnipeMaterial-era archive extension, still accepted on open.
 pub const LEGACY_EXT: &str = "mcraft";
 pub const SBS_ENTRY: &str = "package.sbs";
 /// Most bytes all members may expand to together. Without a total, many individually allowed
@@ -30,13 +30,13 @@ pub fn is_archive(bytes: &[u8]) -> bool {
     bytes.starts_with(b"PK\x03\x04") || bytes.starts_with(b"PK\x05\x06")
 }
 
-fn graph_references(graph: &materialcraft_core::Graph) -> impl Iterator<Item = &str> {
+fn graph_references(graph: &snipematerial_core::Graph) -> impl Iterator<Item = &str> {
     let instances = graph.instances().map(|instance| instance.package.as_str());
     let legacy = graph.nodes.iter().filter_map(|node| match node.params.get("sbs_package") {
         Some(Value::Text(path)) => Some(path.as_str()),
         _ => None,
     });
-    let metadata = graph.nodes.iter().flat_map(materialcraft_core::Node::metadata_dependencies);
+    let metadata = graph.nodes.iter().flat_map(snipematerial_core::Node::metadata_dependencies);
 
     instances.chain(legacy).chain(metadata).filter(|path| !path.is_empty())
 }
@@ -320,7 +320,7 @@ fn ensure_directory(root: &std::path::Path, relative: &str) -> Result<()> {
 #[test]
 fn remapping_without_links_preserves_shared_graphs() {
     let mut document = Package::new("Material");
-    let mut graph = materialcraft_core::Graph::new("Surface");
+    let mut graph = snipematerial_core::Graph::new("Surface");
     graph.add_node("uniform", [0.0; 2]);
     document.graphs.push(graph);
     let mut snapshot = document.clone();

@@ -77,7 +77,7 @@ fn a_queued_image_export_finishes_its_submitted_document_after_the_editor_closes
     let directory = tempfile::tempdir().unwrap();
     let settings = ExportSettings { destination: directory.path().display().to_string(), pattern: "$(identifier)".into(), ..Default::default() };
     let mut harness = Harness::builder().with_size(egui::vec2(1600.0, 960.0)).build_eframe(|cc| {
-        MaterialCraftApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
+        SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
         let mut app = app();
         app.material_export = PublishJobs::new(jobs.clone(), craft_host::Wake::new(|| {}));
         app.ui.export = settings.clone();
@@ -282,7 +282,7 @@ fn material_export_recovers_when_its_worker_cannot_start() {
     app.material_export = PublishJobs::new(jobs.clone(), craft_host::Wake::new(|| {}));
     app.toasts.clear();
     app.material_export.submit(&app.session, |session| {
-        materialcraft_engine::execute(session, "file.exportMaterial", &json!({})).map(|report| material_export_message(&report)).map_err(|e| e.to_string())
+        snipematerial_engine::execute(session, "file.exportMaterial", &json!({})).map(|report| material_export_message(&report)).map_err(|e| e.to_string())
     });
 
     assert!(app.material_export.busy(), "the refused export is still queued");
@@ -304,7 +304,7 @@ fn refused_workers_warn_once_per_export_and_keep_the_close_request() {
     let mut app = app();
     let jobs = Arc::new(ExportHost { ready: AtomicBool::new(false) });
     app.material_export = PublishJobs::new(jobs.clone(), craft_host::Wake::new(|| {}));
-    let first = materialcraft_engine::new_session();
+    let first = snipematerial_engine::new_session();
     let failed_cache = Arc::downgrade(&first.cache);
     app.material_export.submit(&first, |_| Err("Write failed".into()));
     drop(first);
@@ -333,7 +333,7 @@ fn refused_workers_warn_once_per_export_and_keep_the_close_request() {
     assert!(!app.material_export.quit_after_export);
 
     jobs.ready.store(false, Ordering::Relaxed);
-    let second = materialcraft_engine::new_session();
+    let second = snipematerial_engine::new_session();
     let successful_cache = Arc::downgrade(&second.cache);
     app.material_export.submit(&second, |_| Ok("Exported".into()));
     drop(second);

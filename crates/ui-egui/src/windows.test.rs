@@ -54,9 +54,9 @@ mod open_guard_tests {
 
     #[test]
     fn startup_shows_import_warnings_even_when_the_project_has_no_writable_path() {
-        let mut session = materialcraft_engine::new_session();
+        let mut session = snipematerial_engine::new_session();
         session.load_warnings.push("Missing linked graph".into());
-        let app = MaterialCraftApp::headless(session, UiState::default());
+        let app = SnipeMaterialApp::headless(session, UiState::default());
 
         assert!(app.ui.dock.is_open(crate::docking::Panel::Console));
         assert!(app.toasts.iter().any(|toast| !toast.error));
@@ -64,7 +64,7 @@ mod open_guard_tests {
 
     #[test]
     fn only_real_import_warnings_bring_the_console_forward() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         let count = app.toasts.len();
 
         crate::windows::after_open(&mut app);

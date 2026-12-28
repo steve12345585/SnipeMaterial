@@ -1,7 +1,7 @@
 //! Run independent root nodes concurrently. A nested graph keeps its heap-driven evaluator;
 //! pixel kernels in either branch continue to use the shared Rayon pool.
 use crate::{Cooked, NodeResult, Options, PreviewSampling, prepared_graph::PreparedGraph};
-use materialcraft_core::NodeId;
+use snipematerial_core::NodeId;
 use std::{
     cmp::Reverse,
     collections::{BTreeMap, BinaryHeap},
@@ -19,7 +19,7 @@ pub(crate) fn workers(graph: &PreparedGraph<'_>, options: &Options<'_>) -> usize
         return 1;
     }
     let available = std::thread::available_parallelism().map_or(1, |n| n.get());
-    let requested = std::env::var("MATERIALCRAFT_BRANCH_WORKERS").ok().and_then(|s| s.parse::<std::num::NonZeroUsize>().ok());
+    let requested = std::env::var("SNIPEMATERIAL_BRANCH_WORKERS").ok().and_then(|s| s.parse::<std::num::NonZeroUsize>().ok());
     if let Some(requested) = requested {
         return requested.get().min(available).min(graph.order.len());
     }
@@ -181,7 +181,7 @@ pub(crate) fn run(
     };
     std::thread::scope(|scope| {
         for _ in 1..workers {
-            if std::thread::Builder::new().name("materialcraft-branch".into()).spawn_scoped(scope, guarded).is_err() {
+            if std::thread::Builder::new().name("snipematerial-branch".into()).spawn_scoped(scope, guarded).is_err() {
                 break;
             }
         }
@@ -195,7 +195,7 @@ pub(crate) fn run(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use materialcraft_core::{Graph, Package};
+    use snipematerial_core::{Graph, Package};
 
     #[test]
     fn independent_nodes_with_identical_content_share_one_evaluation() {

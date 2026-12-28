@@ -1,5 +1,5 @@
 use crate::GraphTarget;
-use materialcraft_core::{Graph, Package};
+use snipematerial_core::{Graph, Package};
 
 /// One tab: the graph it shows, with what the graph looked like when the tabs were last brought up to date, so a tab
 /// follows its graph when graphs before it are removed, restored by undo, or renamed.

@@ -1,5 +1,5 @@
 use super::{EvaluationContext, SystemVariable};
-use materialcraft_core::{FunctionGraph, Value};
+use snipematerial_core::{FunctionGraph, Value};
 use std::collections::BTreeMap;
 
 /// Process-local structural identity. Compare all bytes after hashing. JSON omits
@@ -98,7 +98,7 @@ impl ProgramKey {
 
     /// Key the straight-line lowering passes by the instructions they consume.
     /// Constant values are rebound each cook. Swizzles and sampler settings affect code.
-    pub(super) fn shader(program: &super::Program, pixel: bool, resident: &BTreeMap<&str, (materialcraft_core::ValueType, f32)>) -> Option<Self> {
+    pub(super) fn shader(program: &super::Program, pixel: bool, resident: &BTreeMap<&str, (snipematerial_core::ValueType, f32)>) -> Option<Self> {
         let mut slots = BTreeMap::new();
         let mut key = Self::default();
         key.length(program.output)?;
@@ -186,7 +186,7 @@ impl ProgramKey {
         Some(key)
     }
 
-    pub(super) fn expression(&mut self, node: &materialcraft_core::FunctionNode) -> Option<()> {
+    pub(super) fn expression(&mut self, node: &snipematerial_core::FunctionNode) -> Option<()> {
         self.index(node.type_code)?;
         self.text(&node.op)?;
         self.links(&node.inputs)?;

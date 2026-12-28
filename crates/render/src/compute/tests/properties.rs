@@ -1,6 +1,6 @@
 use super::*;
-use materialcraft_core::{FunctionGraph, Value, ValueType};
-use materialcraft_nodes::function::{EvaluationContext, FunctionScope, compile_with_literal_inputs, gpu_parameter};
+use snipematerial_core::{FunctionGraph, Value, ValueType};
+use snipematerial_nodes::function::{EvaluationContext, FunctionScope, compile_with_literal_inputs, gpu_parameter};
 
 #[test]
 #[cfg_attr(not(feature = "compute-adapter-tests"), ignore = "requires an admitted compute adapter")]
@@ -73,7 +73,7 @@ fn resident_filter_properties_match_host_without_readback() {
 #[test]
 #[cfg_attr(not(feature = "compute-adapter-tests"), ignore = "requires an admitted compute adapter")]
 fn resident_filter_random_range_uses_current_seed_and_preserves_shared_draws() {
-    use materialcraft_nodes::function::{EvaluationState, GpuFunctionOutput};
+    use snipematerial_nodes::function::{EvaluationState, GpuFunctionOutput};
 
     let executor = NativeFilters::new(true, None);
     let mut graph = FunctionGraph::input("range", ValueType::Float);

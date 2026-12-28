@@ -299,7 +299,7 @@ fn device_picture<'a>(
     let ShownImage::Device(image) = &shown.image else { return None };
     let gpu = gpu?;
     let black_backdrop = all_channels && !settings.checkerboard;
-    let settings = materialcraft_render::image_display::DisplaySettings {
+    let settings = snipematerial_render::image_display::DisplaySettings {
         channel: super::display::isolated_channel(&settings.channel).map(|channel| channel as u32),
         srgb: settings.srgb,
         premultiplied: settings.premultiplied,
@@ -595,16 +595,16 @@ pub(super) fn background_share(view: &View2d) -> u32 {
 
 /// Selecting the same path again reloads it through the window command
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn pick_background(app: &mut MaterialCraftApp, path: &str) {
+pub(crate) fn pick_background(app: &mut SnipeMaterialApp, path: &str) {
     app.run("view.2d", json!({"background": path}));
 }
 
 /// Decode before changing the session and install only after all command parameters have been accepted.
 pub(crate) fn with_background(
-    app: &mut MaterialCraftApp,
+    app: &mut SnipeMaterialApp,
     id: &str,
     params: &serde_json::Value,
-    execute: impl FnOnce(&mut materialcraft_engine::Session) -> Result<serde_json::Value, String>,
+    execute: impl FnOnce(&mut snipematerial_engine::Session) -> Result<serde_json::Value, String>,
 ) -> Result<serde_json::Value, String> {
     if id != "view.2d" || params.get("background").is_none() {
         return execute(&mut app.session);
@@ -701,7 +701,7 @@ mod tests {
     fn picking_backgrounds_reloads_the_same_path_and_releases_replaced_images() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("background.png");
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let path_str = path.to_str().unwrap();
         let mut released = Vec::new();
 
@@ -746,13 +746,13 @@ mod tests {
         });
     }
 
-    fn rejected_background(run: impl Fn(&mut MaterialCraftApp, serde_json::Value) -> bool) {
+    fn rejected_background(run: impl Fn(&mut SnipeMaterialApp, serde_json::Value) -> bool) {
         let directory = tempfile::tempdir().unwrap();
         let good = directory.path().join("good.png");
         let bad = directory.path().join("bad.png");
         image::RgbaImage::from_pixel(8, 8, image::Rgba([255, 0, 0, 255])).save(&good).unwrap();
         std::fs::write(&bad, b"corrupt").unwrap();
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         assert!(run(&mut app, json!({"background": good})));
         let previous = background(&mut app).unwrap();
         let settings = app.session.view2d.clone();
@@ -773,12 +773,12 @@ mod tests {
 
     #[test]
     fn background_clear_releases_the_last_composite_without_another_draw() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
-        let background = Arc::new(Image::filled(8, 8, materialcraft_engine::image::Kind::Color, [1.0; 4]));
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
+        let background = Arc::new(Image::filled(8, 8, snipematerial_engine::image::Kind::Color, [1.0; 4]));
         let weak = Arc::downgrade(&background);
         app.session.view2d.background = Some("generated".into());
         app.view2d.background = Some(("generated".into(), Some(background)));
-        let image = Image::filled(2, 2, materialcraft_engine::image::Kind::Color, [0.5; 4]);
+        let image = Image::filled(2, 2, snipematerial_engine::image::Kind::Color, [0.5; 4]);
         let shown = Shown { node: NodeId(0), image: ShownImage::Host(image), size: [2; 2], key: 1, levels: None, bits: "32", refining_to: None, draft: false };
         display_source(&mut app, &shown, Revision::new(1));
         assert!(app.view2d.screenshot_pixels().is_some());
@@ -791,8 +791,8 @@ mod tests {
 
     #[test]
     fn enlarging_a_two_pixel_preview_to_8k_keeps_only_its_source_allocation() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
-        let image = Image::filled(2, 2, materialcraft_engine::image::Kind::Color, [0.5; 4]);
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
+        let image = Image::filled(2, 2, snipematerial_engine::image::Kind::Color, [0.5; 4]);
         let mut shown =
             Shown { node: NodeId(0), image: ShownImage::Host(image), size: [2; 2], key: 1, levels: None, bits: "32", refining_to: None, draft: false };
         let revision = revision(&shown, &app.session.view2d, app.view2d.background_generation);
@@ -807,15 +807,15 @@ mod tests {
 
     #[test]
     fn changing_the_background_mix_reuses_the_foreground_pixel_buffer() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let size = [1024, 1024];
-        let background = Arc::new(Image::filled(16, 16, materialcraft_engine::image::Kind::Color, [0.8; 4]));
+        let background = Arc::new(Image::filled(16, 16, snipematerial_engine::image::Kind::Color, [0.8; 4]));
         app.session.view2d.background = Some("generated".into());
         app.view2d.background = Some(("generated".into(), Some(background)));
         let mut conversions = 0;
 
         for key in 1..=3 {
-            let image = Image::filled(size[0], size[1], materialcraft_engine::image::Kind::Color, [key as f32 / 4.0; 4]);
+            let image = Image::filled(size[0], size[1], snipematerial_engine::image::Kind::Color, [key as f32 / 4.0; 4]);
             let shown = Shown { node: NodeId(0), image: ShownImage::Host(image), size, key, levels: None, bits: "32", refining_to: None, draft: false };
             app.session.view2d.background_mix = 0.0;
             let initial_revision = revision(&shown, &app.session.view2d, app.view2d.background_generation);
@@ -880,7 +880,7 @@ mod tests {
         use egui_kittest::kittest::Queryable;
 
         const SIDE: u32 = 256;
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         app.run("file.new", json!({"template": "empty", "size": SIDE})).unwrap();
         let node = app.run("graph.node.add", json!({"def": "uniform", "params": {"color_mode": false}})).unwrap()["id"].as_u64().unwrap();
         app.run("view.2d", json!({"node": node})).unwrap();
@@ -888,10 +888,10 @@ mod tests {
         let mut harness = egui_kittest::Harness::builder()
             .with_size(vec2(900.0, 640.0))
             .with_context_setup(|ctx| {
-                MaterialCraftApp::install_headless_runtime(ctx, None).expect("runtime");
+                SnipeMaterialApp::install_headless_runtime(ctx, None).expect("runtime");
             })
             .build_ui_state(
-                |ui, (app, surround): &mut (MaterialCraftApp, Option<Color32>)| {
+                |ui, (app, surround): &mut (SnipeMaterialApp, Option<Color32>)| {
                     *surround = pasteboard(ui).fill().map(|fill| fill.0);
                     super::super::show(app, ui);
                 },

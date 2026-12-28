@@ -1,6 +1,6 @@
 use super::*;
 use craft_texture::{Image, Kind};
-use materialcraft_core::FunctionGraph;
+use snipematerial_core::FunctionGraph;
 
 #[test]
 fn repeated_traversal_rebinds_seed_image_and_format_and_refreshes_folded_values() {

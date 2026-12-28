@@ -3,7 +3,7 @@
 use craft_behavior::PixelSize;
 use craft_ui::primitives::thumb_image;
 use egui::{Color32, ColorImage};
-use materialcraft_engine::image::Image;
+use snipematerial_engine::image::Image;
 
 use crate::graph_pixels::stored_byte;
 
@@ -22,7 +22,7 @@ pub(super) fn native_size(image: &Image) -> ColorImage {
 
 /// The graph image in its stored display space, stretched to a square face.
 pub fn color_image(image: &Image, side: u32) -> ColorImage {
-    let (side, _) = materialcraft_engine::image::clamp_size(side, side);
+    let (side, _) = snipematerial_engine::image::clamp_size(side, side);
     let (width, height) = (image.width(), image.height());
     // Magnification uses the same wrapped bilinear samples as the graph preview
     if width.min(height) < side && width.max(height) < side.saturating_mul(2) {
@@ -37,6 +37,6 @@ pub(super) fn render(image: &Image, side: u32, cancelled: &(dyn Fn() -> bool + S
 }
 
 fn reduce(image: &Image, size: [u32; 2], cancelled: &(dyn Fn() -> bool + Sync)) -> Option<ColorImage> {
-    let pixels = materialcraft_engine::nodes::thumbnail::rgba8(image, size, cancelled)?;
+    let pixels = snipematerial_engine::nodes::thumbnail::rgba8(image, size, cancelled)?;
     Some(ColorImage::from_rgba_unmultiplied(size.map(|n| n as usize), &pixels))
 }

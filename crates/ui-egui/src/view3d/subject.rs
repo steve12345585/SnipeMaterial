@@ -10,7 +10,7 @@ pub enum Subject {
 }
 
 impl Subject {
-    pub(crate) fn properties_label(self, app: &crate::MaterialCraftApp) -> &'static str {
+    pub(crate) fn properties_label(self, app: &crate::SnipeMaterialApp) -> &'static str {
         if self == Subject::Renderer { super::selected_renderer(app) } else { self.label() }
     }
 

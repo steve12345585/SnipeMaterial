@@ -3,7 +3,7 @@
 
 use serde_json::{Value as J, json};
 
-use materialcraft_core::{FunctionGraph, Node, NodeId};
+use snipematerial_core::{FunctionGraph, Node, NodeId};
 
 use crate::commands::{CommandSpec, bad, has_graph, strp};
 use crate::{NodeSearch, Result, SelectionTarget, Session, cmd};
@@ -104,7 +104,7 @@ pub(crate) fn node_name(node: &Node) -> String {
     node.instance
         .as_ref()
         .map(|instance| instance.graph.clone())
-        .or_else(|| materialcraft_nodes::find(&node.def).map(|definition| definition.label.to_string()))
+        .or_else(|| snipematerial_nodes::find(&node.def).map(|definition| definition.label.to_string()))
         .unwrap_or_else(|| node.def.clone())
 }
 
@@ -120,7 +120,7 @@ fn remove_unused(session: &mut Session, parameters: &J) -> Result<J> {
         return Err(bad("graph.removeUnused", "the graph has no output node, so every node would count as unused"));
     }
 
-    let index = materialcraft_core::GraphIndex::new(graph);
+    let index = snipematerial_core::GraphIndex::new(graph);
     let used: std::collections::HashSet<NodeId> = outputs.iter().flat_map(|output| index.upstream(*output)).chain(outputs.iter().copied()).collect();
     let unused: std::collections::HashSet<NodeId> = graph.nodes.iter().map(|node| node.id).filter(|id| !used.contains(id)).collect();
     let function_nodes = if functions { graph.functions().map(unused_function_nodes).map(|ids| ids.len()).sum() } else { 0 };

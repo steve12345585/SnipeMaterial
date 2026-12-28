@@ -1,5 +1,5 @@
 use crate::{Cooked, NodeOutput, Options, cook_reuse::CookReuse, prepared_graph::PreparedGraph};
-use materialcraft_core::NodeId;
+use snipematerial_core::NodeId;
 use std::collections::BTreeMap;
 
 /// Consumers are counted after pruning. With parallel branches only a completed

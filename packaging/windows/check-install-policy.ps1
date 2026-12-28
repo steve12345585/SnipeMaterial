@@ -84,8 +84,8 @@ try {
   if ($template -match '^(x64|Arm64)') {
     $components = @{}
     foreach ($row in (Read-Rows $database 'SELECT `Component`, `ComponentId` FROM `Component`' 2)) { $components[$row[0]] = $row[1] }
-    if ($components['MaterialCraftApp'] -ne '{8B577EC5-2CD5-5CDE-9D8D-24FB1FABB2A7}' -or
-        $components['MaterialCraftCli'] -ne '{16C48BE4-7183-5A92-853B-72A4C2DD92DE}') {
+    if ($components['SnipeMaterialApp'] -ne '{8B577EC5-2CD5-5CDE-9D8D-24FB1FABB2A7}' -or
+        $components['SnipeMaterialCli'] -ne '{16C48BE4-7183-5A92-853B-72A4C2DD92DE}') {
       throw 'The published machine-scope executable component identities must not change.'
     }
   }

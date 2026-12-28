@@ -1,4 +1,4 @@
-use materialcraft_core::{PatternGraph, PatternNodeKind, Value};
+use snipematerial_core::{PatternGraph, PatternNodeKind, Value};
 
 use super::{
     raster, shape,
@@ -14,7 +14,7 @@ pub struct ResidentQuadrants<'a> {
     /// A switch adds routing visits and can suppress draws, so the root count cannot size the dispatch.
     pub switched_iterations: bool,
     /// One repeated bitmap leaf, its source precision and whether sampling is restricted to the base level.
-    pub bitmap: Option<(crate::atomic::MaterialInput<'a>, materialcraft_core::OutputFormat, bool)>,
+    pub bitmap: Option<(crate::atomic::MaterialInput<'a>, snipematerial_core::OutputFormat, bool)>,
     pub size: [u32; 2],
     pub background: f32,
     /// Full-size grayscale input already in the accumulator's sampling grid.
@@ -101,7 +101,7 @@ pub(super) fn copy_order(graph: &PatternGraph, depth: u32) -> CopyOrder {
 
 // Small irregular trees use the serial GPU traversal. Validate one definition per
 // (node, depth) even when several paths reference it, without expanding visits.
-fn drawing_levels(graph: &PatternGraph, depth: u32) -> Option<Vec<(u32, &materialcraft_core::PatternNode)>> {
+fn drawing_levels(graph: &PatternGraph, depth: u32) -> Option<Vec<(u32, &snipematerial_core::PatternNode)>> {
     let by_id: std::collections::BTreeMap<_, _> = graph.nodes.iter().map(|n| (n.id, n)).collect();
     let mut pending = vec![(0, graph.root?)];
     let mut visited = std::collections::BTreeSet::new();

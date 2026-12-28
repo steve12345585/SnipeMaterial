@@ -1,7 +1,7 @@
 //! Lower linked value functions before computing the shader cache key. A changed
 //! body changes the instruction stream even when the caller's ports stay fixed.
 use crate::function::{Program, ProgramCode, SystemVariable, instruction::Instruction};
-use materialcraft_core::Value;
+use snipematerial_core::Value;
 use std::{collections::BTreeMap, sync::Arc};
 
 pub(super) fn expand(program: &Program) -> Option<Program> {

@@ -162,12 +162,12 @@ pub fn dropped(app: &mut SnipeMaterialApp, files: &craft_ui::contract::OsFiles) 
 /// Assemble a browser download as maps finish encoding. One plain map keeps its original filename.
 #[cfg(any(target_arch = "wasm32", test))]
 pub(crate) fn export_download(
-    session: &materialcraft_engine::Session,
+    session: &snipematerial_engine::Session,
     params: &serde_json::Value,
     archive_name: String,
     always_zip: bool,
 ) -> Result<(String, Vec<u8>, serde_json::Value), String> {
-    use materialcraft_engine::{EngineError, Exported, material_bake};
+    use snipematerial_engine::{EngineError, Exported, material_bake};
     let mut first: Option<Exported> = None;
     let mut archive = always_zip.then(craft_zip::Writer::new);
     let report = material_bake::export_to(session, params, material_bake::read_input, &mut |file| {
@@ -265,7 +265,7 @@ mod tests {
 
     #[test]
     fn single_map_download_matches_its_member_in_the_multi_map_zip() {
-        use materialcraft_engine::{
+        use snipematerial_engine::{
             Session,
             core::{Graph, Package, Value},
         };

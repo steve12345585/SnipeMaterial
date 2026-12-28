@@ -379,7 +379,7 @@ impl<'text> SbsReader<'text, '_> {
             let connectable = child_value(input, "isConnectable") == Some("1");
             if image || (connectable && !element.has_tag_name("function")) {
                 let mut metadata = port_metadata::read(input, &self.dependencies);
-                metadata.widget = materialcraft_core::ValueType::from_code(code as u32).and_then(|kind| super::parameter_widget::read_connectable(input, kind));
+                metadata.widget = snipematerial_core::ValueType::from_code(code as u32).and_then(|kind| super::parameter_widget::read_connectable(input, kind));
                 if let Some(widget) = &metadata.widget {
                     widget.clamp_default(&mut default);
                 }
@@ -589,8 +589,8 @@ impl<'text> SbsReader<'text, '_> {
                         let (id, index, node) = push_node(graph, filter.def, pos);
                         if let Some(node) = node {
                             self.read_filter_params(node, filter, params, &graph_name);
-                            if filter.def == "text" && child_value(implementation, "materialcraftBuiltinFont") == Some("1") {
-                                node.params.insert("fontdata".into(), Value::Text(materialcraft_nodes::atomic::BUILTIN_STROKE_FONT.into()));
+                            if filter.def == "text" && child_value(implementation, "snipematerialBuiltinFont") == Some("1") {
+                                node.params.insert("fontdata".into(), Value::Text(snipematerial_nodes::atomic::BUILTIN_STROKE_FONT.into()));
                             }
 
                             // Preserve a declared color output even when the color switch is omitted
@@ -909,7 +909,7 @@ pub(super) fn read_graph_outputs(element: XmlNode, dependencies: &HashMap<String
         let user_data = entry.and_then(|entry| child_value(*entry, "usertag")).unwrap_or("");
         let number = |name| entry.and_then(|entry| child_value(*entry, name)).and_then(|value| value.parse::<u32>().ok()).unwrap_or(0);
         let format_code = number("format");
-        let format = materialcraft_nodes::atomic::EXPORT_FORMAT_CODES.iter().position(|code| *code == format_code).unwrap_or(0) as u32;
+        let format = snipematerial_nodes::atomic::EXPORT_FORMAT_CODES.iter().position(|code| *code == format_code).unwrap_or(0) as u32;
         let mipmaps = number("mipmaps").min(15);
         let label = child_element(output, "attributes").and_then(|attributes| child_value(attributes, "label")).unwrap_or("");
         let texts = [label, description, group, user_data].map(str::to_owned);
@@ -919,7 +919,7 @@ pub(super) fn read_graph_outputs(element: XmlNode, dependencies: &HashMap<String
     outputs
 }
 
-/// Read both bare identifiers and the expression spelling emitted by older MaterialCraft saves.
+/// Read both bare identifiers and the expression spelling emitted by older SnipeMaterial saves.
 fn graph_type(value: &str) -> &str {
     value.strip_prefix("string(\"").and_then(|inner| inner.strip_suffix("\")")).unwrap_or(value)
 }

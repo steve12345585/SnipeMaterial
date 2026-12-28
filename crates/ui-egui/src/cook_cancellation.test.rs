@@ -147,14 +147,14 @@ fn a_hold_without_a_worker_is_nothing_to_cancel() {
 
 #[test]
 fn finished_pictures_show_before_siblings_and_stale_pictures_never_replace_the_preview() {
-    let mut session = materialcraft_engine::sample_session();
+    let mut session = snipematerial_engine::sample_session();
     session.graph_mut().unwrap().size = [4; 2];
     session.cook();
     let (id, _) = session.view2d_target().unwrap();
     let original = session.cooked.nodes[&id].key;
     let mut updated = session.cooked.nodes[&id].clone();
     updated.key = original.wrapping_add(1);
-    let mut app = MaterialCraftApp::headless(session, crate::UiState::default());
+    let mut app = SnipeMaterialApp::headless(session, crate::UiState::default());
     let _worker = app.cooker.hold_worker();
     app.cooker.epoch = app.session.cook_epoch;
     app.session.dirty = false;

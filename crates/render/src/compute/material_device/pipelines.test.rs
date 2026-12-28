@@ -3,9 +3,9 @@
 use super::super::super::{NativeFilters, maximum_level};
 use super::*;
 use craft_texture::{Image, Kind};
-use materialcraft_core::{OutputFormat, Value};
-use materialcraft_nodes::atomic::{BlurExecutor, MaterialInput, MaterialPass};
-use materialcraft_nodes::{CookContext, find, output_precision, resolve_params};
+use snipematerial_core::{OutputFormat, Value};
+use snipematerial_nodes::atomic::{BlurExecutor, MaterialInput, MaterialPass};
+use snipematerial_nodes::{CookContext, find, output_precision, resolve_params};
 use std::collections::BTreeMap;
 
 /// Opening devices in parallel can crash the GL driver loader.
@@ -58,7 +58,7 @@ fn normal_gradient_and_blend_match_the_cpu() {
 
     // A non-Blend operation first, as when a graph reopens on a Normal
     let normal = MaterialPass::Normal { intensity: 1.7, directx: false, tile: false, height_alpha: true };
-    let expected = output_precision::apply(materialcraft_nodes::atomic::height_to_normal(&height, 1.7, false, false, true), format);
+    let expected = output_precision::apply(snipematerial_nodes::atomic::height_to_normal(&height, 1.7, false, false, true), format);
 
     let (plane, stats) = executor.material_pass(&normal, &inputs, size, Kind::Color, format, None).unwrap();
 
@@ -282,7 +282,7 @@ fn copy_then_distance_reuses_the_partitioned_device() {
         let mask = Image::gray(size[0], size[1], |x, y| if [x, y] == site { 1.0 } else { 0.0 }).with_integer_sampling(true);
 
         let (copy, _) = executor.material_pass(&MaterialPass::Copy, &[Some(MaterialInput::Host(&mask))], size, Kind::Gray, format, None).unwrap();
-        let resident = materialcraft_nodes::atomic::MaterialImage::new(size, Kind::Gray, format, copy, || None);
+        let resident = snipematerial_nodes::atomic::MaterialImage::new(size, Kind::Gray, format, copy, || None);
         let images = [Some(mask)];
         let context = CookContext {
             w: size[0],

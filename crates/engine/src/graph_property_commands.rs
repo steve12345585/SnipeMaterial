@@ -17,7 +17,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
             "Graph attributes",
             [],
             None,
-            "{graph?, document?, label?, category?, description?, author?, authorUrl?, tags?, group?, userData?, hideInLibrary?, type? (a graph type id from materialcraft_core::GRAPH_TYPES, material graphs only)}",
+            "{graph?, document?, label?, category?, description?, author?, authorUrl?, tags?, group?, userData?, hideInLibrary?, type? (a graph type id from snipematerial_core::GRAPH_TYPES, material graphs only)}",
             always,
             attributes
         ),
@@ -29,7 +29,7 @@ fn attributes(session: &mut Session, parameters: &Value) -> Result<Value> {
     let graph_type = match parameters.get("type") {
         Some(value) => {
             let id = value.as_str().ok_or_else(|| bad("graph.attributes", "`type` must be text"))?;
-            if !materialcraft_core::GRAPH_TYPES.iter().any(|(known, _)| *known == id) {
+            if !snipematerial_core::GRAPH_TYPES.iter().any(|(known, _)| *known == id) {
                 return Err(bad("graph.attributes", format!("unknown graph type `{id}`")));
             }
 

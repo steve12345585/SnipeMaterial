@@ -175,7 +175,7 @@ impl RasterSource for ImageSource<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use materialcraft_engine::image::Image;
+    use snipematerial_engine::image::Image;
 
     #[test]
     fn the_detail_tile_revision_follows_the_grid_it_samples() {
@@ -192,7 +192,7 @@ mod tests {
     #[test]
     fn full_resolution_uploads_match_the_clipped_read_on_the_same_source_pixels() {
         let pixels = [255, 0, 0, 255, 90, 60, 20, 128, 30, 90, 80, 255, 10, 20, 30, 0];
-        let image = Image::filled(1, 1, materialcraft_engine::image::Kind::Color, [0.3, 0.6, 0.8, 0.5]);
+        let image = Image::filled(1, 1, snipematerial_engine::image::Kind::Color, [0.3, 0.6, 0.8, 0.5]);
         let background = BackgroundMix::new(image.into(), 500, false);
 
         for (backdrop, mixed) in [(Backdrop::Clear, None), (Backdrop::Black, None), (Backdrop::Black, Some(&background)), (Backdrop::Clear, Some(&background))]

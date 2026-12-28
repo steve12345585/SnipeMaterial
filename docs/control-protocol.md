@@ -138,7 +138,7 @@ starts with the session's configured limit and GPU preference.
 The editor saves these controls under **Edit → Preferences → General → Cooker**. In the CLI and
 confined MCP server the command sets the current session. Single CLI commands cook on the CPU by
 default. CLI batches, the editor and native servers automatically select eligible GPU filters and
-can reuse the device across cooks. Set `MATERIALCRAFT_COMPUTE=auto` to enable that selection for
+can reuse the device across cooks. Set `SNIPEMATERIAL_COMPUTE=auto` to enable that selection for
 one command. A native editor sharing its presentation queue also admits small producers in
 automatic mode. Standalone automatic jobs without resident inputs use size thresholds.
 Set `gpu` to prefer eligible jobs regardless of size, or `cpu` to force CPU cooking.
@@ -298,7 +298,7 @@ a current VRAM reading during this cook. Previously charged, unchanged planes ca
 survive missing readings even when admission is zero. Required material
 outputs and selected images can remain resident at zero allowance. These counters
 exclude separate renderer upload and scratch reuse. To constrain the graph cache,
-set `MATERIALCRAFT_GPU_CACHE_MIB` to a non-negative integer before launching the
+set `SNIPEMATERIAL_GPU_CACHE_MIB` to a non-negative integer before launching the
 native GPU editor in either automatic or forced mode. Zero disables optional full-image retention. The setting can only
 lower the dynamic allowance. See [GPU cache policy](optimization/gpu-preview-history.md).
 
@@ -324,7 +324,7 @@ GPU traversal handles deep quadrant trees, switches, repetitions, scoped assignm
 function calls and loops. Parameters can sample resident images. The traversal stack and local
 values persist across dispatches. The host uses compact visit records to preserve compositing
 order and build tile lists. A single constant stamp needs only rasterization.
-With GPU filters enabled and `MATERIALCRAFT_COMPUTE=gpu`, the native evaluator reports an FX-Map
+With GPU filters enabled and `SNIPEMATERIAL_COMPUTE=gpu`, the native evaluator reports an FX-Map
 error if the program cannot compile, exceeds the work budget or cannot execute on the device.
 In this mode, resident images release their CPU retry closures so a final output cannot keep
 all upstream GPU buffers alive. A failed download returns no image. A local readback deadline
@@ -356,7 +356,7 @@ evaluator first requests the host image.
 A completed device filter includes a `gpu` object with its adapter, dispatch count, input upload
 and readback bytes, and the number of sampling-window uploads. `setupMs` counts synchronous device
 setup for that node. In automatic mode the first eligible warp uses the CPU. A subsequent eligible cook opens the device on its cook worker. `encodeMs` runs through host preparation, and `submitToHostMs`
-ends when the stored pixels are available on the host. Set `MATERIALCRAFT_COMPUTE_TIMESTAMPS=1`
+ends when the stored pixels are available on the host. Set `SNIPEMATERIAL_COMPUTE_TIMESTAMPS=1`
 before launch to collect `devicePassMs` on adapters supporting timestamp queries. Other routes
 return `gpu: null`. A graph instance reports its own host orchestration. Cook its source graph
 to inspect the child nodes individually. A node's existing `error` field reports evaluation failures.
@@ -383,7 +383,7 @@ sub-category. The older category name "SDF functions" reads as MCF functions.
 Opening an SBS file or creating a package retains the other open packages. `session.inspect`
 includes `documents` with each package's document id, path, active state, modified state and graphs.
 Package writes (`file.save`, `file.saveAs`, `file.saveCopyAs` and `package.save`) refuse library
-aliases and destinations inside MaterialCraft's own `assets/` directories. Save edits to a path
+aliases and destinations inside SnipeMaterial's own `assets/` directories. Save edits to a path
 outside those folders. `file.saveAll` lists modified bundled packages in `withoutFile`.
 
 Explorer graph drags use that document id and graph name with `graph.instance.add`.
@@ -410,7 +410,7 @@ first; the target stores a file reference and connector metadata, not a copy of 
 Unsaved source edits update open instances and mark dependent packages modified, including
 transitive dependencies. Each package keeps its own undo history.
 
-Reopening checks the saved link first. If the source is missing, MaterialCraft tries its
+Reopening checks the saved link first. If the source is missing, SnipeMaterial tries its
 filename beside the referring file, including a conversion between
 `.sbs` and `.mcraft`. A missing bundled file can match a unique filename inside its archive.
 A graph moved to another folder can reconnect by its unique identifier. A successful save
@@ -688,10 +688,10 @@ TextureCraft requests `--profile maps` at its texture set's resolution and suppl
 
 The CLI's `--graph-path` selects a literal SBS path, including a numeric name, while `--graph` retains numeric-index shorthand.
 
-To check a single map, look up its output identifier with `materialcraft-cli info Oak.mcmat`. For example, if the identifier is `basecolor`, export its linear values with the longer side set to 512 pixels:
+To check a single map, look up its output identifier with `snipematerial-cli info Oak.mcmat`. For example, if the identifier is `basecolor`, export its linear values with the longer side set to 512 pixels:
 
 ```sh
-materialcraft-cli export Oak.mcmat build/check --output-id basecolor --color-space basecolor=linear --size 512
+snipematerial-cli export Oak.mcmat build/check --output-id basecolor --color-space basecolor=linear --size 512
 ```
 
 Repeat `--output-id` to cook the selected maps and their dependencies. Without it, export includes all connected outputs. Use `--color-space ID=SPACE` once per output to override the encoding without changing the selection. Choose `srgb` to apply the sRGB curve, `linear` for linear color or `raw` for data. Other outputs keep their usage defaults. Named profiles still require linear values for EXR and the MaterialX profile requires linear data for scalar and normal inputs.
@@ -717,7 +717,7 @@ The named profiles choose their own file names and formats. Use `--format` and `
 | `file.sendToTextureCraft` | `{graph?}`: export into TextureCraft's library folder (`Documents/TextureCraft/library`), where its shelf lists it |
 | `graph.input.bind` / `graph.input.unbind` | `{identifier, resource? \| path?, linear?}` / `{identifier}`: a preview image for an input node (a mesh map exported from TextureCraft), saved in the package |
 | `file.open` | `{path}` opens `.sbs` XML or an independent `.mcraft` ZIP. Also opens a `.mcmat`'s source without a save path. Returns `warnings` for unsupported content; also in `session.inspect` as `package.warnings` |
-| `file.save` / `file.saveAs` / `file.saveCopyAs` | `{path?}` / `{path}` / `{path}`: `.sbs` writes XML and adjacent `resources/`; `.mcraft` writes a ZIP containing `package.sbs` and `resources/`. Unrecognized extensions get `.sbs` appended. Save Copy preserves the active path and modified state. Successful saves return `{path, bytes}` and include `warnings` (strings) when the SBS contains the MaterialCraft-only built-in stroke font |
+| `file.save` / `file.saveAs` / `file.saveCopyAs` | `{path?}` / `{path}` / `{path}`: `.sbs` writes XML and adjacent `resources/`; `.mcraft` writes a ZIP containing `package.sbs` and `resources/`. Unrecognized extensions get `.sbs` appended. Save Copy preserves the active path and modified state. Successful saves return `{path, bytes}` and include `warnings` (strings) when the SBS contains the SnipeMaterial-only built-in stroke font |
 | `file.saveAll` | Native only. `{}` saves every modified package with a writable local path and returns `{saved, withoutFile, failed, warnings}`. `saved` lists paths, `withoutFile` lists packages that need `file.saveAs`, `failed` lists `{package, error}` entries, and `warnings` lists `{path, message}` entries for successfully saved packages. The original package stays active |
 | `file.importBitmap` / `file.importVector` | `{path, name?, folder?}` imports a supported bitmap / SVG into Resources or a subfolder without adding a node. Unsaved imports and their original bytes participate in undo. `session.inspect` reports resource name, folder, file, byte count and missing status |
 | `graph.resource.add` | `{resource, document?, at?}` places a resource from the source document on the active material graph. Cross-document drops copy the asset; resource and node creation undo together |
@@ -808,22 +808,22 @@ recognized tags can place the function in multiple filters. The tag `Easing` map
 
 ## Command line
 
-`materialcraft-cli` follows [RFC-0018](https://github.com/storytold/craft-contrib/blob/main/rfcs/0018-cli-conventions.md)
-(command-line conventions); `materialcraft-cli --help` and `<subcommand> --help` are the reference for every flag.
+`snipematerial-cli` follows [RFC-0018](https://github.com/storytold/craft-contrib/blob/main/rfcs/0018-cli-conventions.md)
+(command-line conventions); `snipematerial-cli --help` and `<subcommand> --help` are the reference for every flag.
 Exit status: 0 success, 1 a command failed, 2 a usage error (an unknown or repeated flag, a bad value, flags that
 conflict or that the subcommand doesn't use, all checked before any file is touched), and 128 plus the signal number
 when a signal ends the process. Errors are `error: <message>` on stderr. `--version`/`-V` work on every subcommand,
 and no arguments print the help on stderr and exit 2. The listings (`info`, `commands`, `nodes`, `cook`, `render`)
 print JSON because agents read them; there is no `--json` flag to ask for it.
 
-- **Environment.** Two variables. `MATERIALCRAFT_CONTROL_TOKEN` is the token of `mcp --bridge` when `--token` is
+- **Environment.** Two variables. `SNIPEMATERIAL_CONTROL_TOKEN` is the token of `mcp --bridge` when `--token` is
   not given; the flag wins, an empty or blank variable counts as unset, a variable that isn't a valid token is refused
   with exit 2 that names it (never its value), and `--help` never shows its value.
-  `MATERIALCRAFT_COMPUTE` picks the cooking device of one command: `cpu` (the default for a single command), `auto`
+  `SNIPEMATERIAL_COMPUTE` picks the cooking device of one command: `cpu` (the default for a single command), `auto`
   or `gpu` (eligible GPU filters). Batches and servers select GPU filters themselves. No variable grants file access
-  (roots come from `--read-root`/`--write-root`) or replaces a file. The app's own `MATERIALCRAFT_NO_PREFS` is a
+  (roots come from `--read-root`/`--write-root`) or replaces a file. The app's own `SNIPEMATERIAL_NO_PREFS` is a
   setting of the engine, not a flag fallback.
-- **`mcp`.** Plain `mcp` uses the open MaterialCraft window while agents may use it (Edit > Preferences > AI Agents >
+- **`mcp`.** Plain `mcp` uses the open SnipeMaterial window while agents may use it (Edit > Preferences > AI Agents >
   Let AI agents use this window), and its files are the agent folders there. `--headless` is a session without a
   window: it needs both `--automation-read-root` and `--automation-write-root`, and it refuses to start without them
   (plain `mcp` without a window needs them too). `--when-closed launch|headless|error` decides what happens while the
@@ -832,8 +832,8 @@ print JSON because agents read them; there is no `--json` flag to ask for it.
 - **Replacing files.** `run -o` onto the file it opened needs `--in-place`; `publish` and `render` never replace
   their input. `-o` names the file the engine writes: `.sbs` is added unless the name already ends in `.sbs` or
   `.mcraft`, so `-o package` writes `package.sbs`, and that is what is compared with the input.
-- **Packages.** The Linux packages (deb, rpm, tar.gz) and the FreeBSD package install `materialcraft-cli`'s man pages
-  and its bash, zsh and fish completions. The Nightly builds rename the CLI (`materialcraft-nightly-cli`) and ship
+- **Packages.** The Linux packages (deb, rpm, tar.gz) and the FreeBSD package install `snipematerial-cli`'s man pages
+  and its bash, zsh and fish completions. The Nightly builds rename the CLI (`snipematerial-nightly-cli`) and ship
   none; macOS and Windows are outside RFC-0018's scope.
 - **Views.** `render` is the 3D view unless `--view 2d` is given. `--node` is for the 2D view; the scene, camera,
   `--tiling`, `--hq` and `--displacement` are for the 3D view. A flag used with the other view is refused with exit 2.

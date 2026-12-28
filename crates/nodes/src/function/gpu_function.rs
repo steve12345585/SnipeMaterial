@@ -1,6 +1,6 @@
 use super::{EvaluationContext, FunctionScope, GpuFunctionBinding, Program, ProgramCache, ProgramKey, value_type};
 use craft_texture::Kind;
-use materialcraft_core::{FunctionGraph, OutputFormat, Value, ValueType};
+use snipematerial_core::{FunctionGraph, OutputFormat, Value, ValueType};
 use std::{
     collections::BTreeMap,
     fmt::Write,

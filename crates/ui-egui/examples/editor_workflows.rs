@@ -1,10 +1,10 @@
 //! Native editor workload for the command loop, Library, 2D display and assigned 3D material.
 use egui::{Context, Pos2, RawInput, Rect, Ui, vec2};
-use materialcraft_engine::{
+use snipematerial_engine::{
     Session,
     core::{ComponentUsage, Graph, MaterialChannel, Package, Value},
 };
-use materialcraft_ui_egui::{MaterialCraftApp, UiState, library, view2d};
+use snipematerial_ui_egui::{SnipeMaterialApp, UiState, library, view2d};
 use std::{hint::black_box, time::Instant};
 
 fn sample(label: &str, batch: u32, mut work: impl FnMut()) {
@@ -58,10 +58,10 @@ fn many_outputs() -> Session {
 fn main() {
     let ctx = Context::default();
     ctx.enable_accesskit();
-    MaterialCraftApp::install_headless_runtime(&ctx, None).unwrap();
-    let mut session = materialcraft_engine::sample_session();
+    SnipeMaterialApp::install_headless_runtime(&ctx, None).unwrap();
+    let mut session = snipematerial_engine::sample_session();
     session.cook();
-    let mut app = MaterialCraftApp::headless(session, UiState::default());
+    let mut app = SnipeMaterialApp::headless(session, UiState::default());
     app.ui.recent = (0..12).map(|i| format!("material-{i}.sbs")).collect();
     println!("editor-fixture,catalog={},sample-nodes={}", app.session.library_entries().len(), app.session.graph().unwrap().nodes.len());
     sample("editor-step-12-recent", 8, || app.step(&ctx));

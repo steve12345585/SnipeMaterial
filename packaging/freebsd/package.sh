@@ -54,7 +54,7 @@ echo "==> SnipeMaterial $VERSION for FreeBSD $ARCH"
 
 # The release VM has 12 GB; full parallelism on the biggest crates runs it out of memory.
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}"
-# The man-and-completions example writes materialcraft-cli's man pages and shell completions below.
+# The man-and-completions example writes snipematerial-cli's man pages and shell completions below.
 # It is built in its own cargo run: built with the binaries, its dev-dependencies' features would
 # be unified into them.
 if [[ "$SKIP_BUILD" = 0 ]]; then
@@ -81,7 +81,7 @@ if [[ "$DRY_RUN" = 1 ]]; then
   cat >"$BIN/examples/man-and-completions" <<'STUB'
 #!/bin/sh
 mkdir -p "$1"
-for f in materialcraft-cli.bash _materialcraft-cli materialcraft-cli.fish materialcraft-cli.elv _materialcraft-cli.ps1 materialcraft-cli.1 materialcraft-cli-info.1; do
+for f in snipematerial-cli.bash _snipematerial-cli snipematerial-cli.fish snipematerial-cli.elv _snipematerial-cli.ps1 snipematerial-cli.1 snipematerial-cli-info.1; do
   echo "dry-run stub" >"$1/$f"
 done
 STUB

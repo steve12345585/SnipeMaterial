@@ -158,9 +158,9 @@ mod tests {
     use super::*;
     use std::sync::Arc;
 
-    use materialcraft_engine::core::{NodeId, OutputFormat};
-    use materialcraft_engine::image::Kind;
-    use materialcraft_engine::nodes::atomic::MaterialImage;
+    use snipematerial_engine::core::{NodeId, OutputFormat};
+    use snipematerial_engine::image::Kind;
+    use snipematerial_engine::nodes::atomic::MaterialImage;
 
     use crate::view2d::shown_image::ShownImage;
 
@@ -181,7 +181,7 @@ mod tests {
 
     #[test]
     fn the_histogram_of_a_device_image_waits_for_its_pixels_instead_of_counting_none() {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         let ctx = egui::Context::default();
         let plane = Arc::new(GatedPlane::default());
         let (image, shown) = device_shown(Arc::clone(&plane), 1);

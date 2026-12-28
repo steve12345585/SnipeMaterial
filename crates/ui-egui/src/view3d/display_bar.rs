@@ -47,7 +47,7 @@ fn menu_button(ui: &mut Ui, glyph: &'static str, name: &'static str, shown: &'st
 }
 
 /// Choose shading data of the mesh to show in place of the lit material
-fn shading_menu(app: &mut MaterialCraftApp, ui: &mut Ui) {
+fn shading_menu(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let mode = app.session.view3d.diagnostic_mode;
     let button = menu_button(ui, "stack-fill", "Diagnostic mode", mode.label(), mode != DiagnosticMode::None);
     Menu::new(tr("Diagnostic mode")).values().opened_by(&button, Trigger::Press).show(ui, |ui, _| {

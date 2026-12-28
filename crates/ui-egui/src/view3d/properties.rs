@@ -145,7 +145,7 @@ fn repeats(ui: &mut Ui, label: &'static str, value: f32) -> EditEvents<f32> {
 }
 
 /// A colour well for a linear colour, and its edits as linear colours
-fn color_row(app: &mut MaterialCraftApp, ui: &mut Ui, index: usize, label: &'static str, color: [f32; 3], enabled: bool) -> EditEvents<[f32; 3]> {
+fn color_row(app: &mut SnipeMaterialApp, ui: &mut Ui, index: usize, label: &'static str, color: [f32; 3], enabled: bool) -> EditEvents<[f32; 3]> {
     let displayed = color.map(linear_to_srgb);
     Field::new(tr(label))
         .layout(FieldLayout::Above)
@@ -220,7 +220,7 @@ fn camera(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     });
 }
 
-fn resolution_fields(app: &mut MaterialCraftApp, ui: &mut Ui, render_resolution: [u32; 2], render_scale: u32, enabled: bool, editable: bool) {
+fn resolution_fields(app: &mut SnipeMaterialApp, ui: &mut Ui, render_resolution: [u32; 2], render_scale: u32, enabled: bool, editable: bool) {
     let sides = (View3d::MIN_RENDER_SIDE as f32)..=(View3d::MAX_RENDER_SIDE as f32);
     let [width, height] = render_resolution;
     let widths = number_row(ui, "Render width", width as f32, sides.clone(), 4.0, editable);
@@ -295,7 +295,7 @@ fn environment(app: &mut SnipeMaterialApp, ui: &mut Ui) {
         });
     });
     Divider::horizontal().show(ui);
-    if let Some((_, file)) = materialcraft_engine::geom::view::environment_asset(&app.session.view3d.environment) {
+    if let Some((_, file)) = snipematerial_engine::geom::view::environment_asset(&app.session.view3d.environment) {
         let store = app.thumbs.environment_previews(ui.ctx());
         let source = app.thumbs.library_source(&app.session.library);
         let key = crate::thumbs::LibraryThumb::Environment(file.into());
@@ -535,7 +535,7 @@ fn parameter_row(app: &mut SnipeMaterialApp, ui: &mut Ui, view: &View3d, paramet
 
 /// The control of a material parameter, and its edits
 fn parameter_control(
-    app: &mut MaterialCraftApp,
+    app: &mut SnipeMaterialApp,
     ui: &mut Ui,
     index: usize,
     parameter: &MaterialParameter,
@@ -569,15 +569,15 @@ mod tests {
     fn material_color_hex_edits_store_linear_rgb() {
         use egui::{Event, Key, Modifiers, accesskit::Role};
 
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         app.run("view.3d", json!({"material": {"baseColor": [0.1, 0.2, 0.3]}})).unwrap();
         let mut harness = Harness::builder()
             .with_size(egui::vec2(640.0, 800.0))
             .with_context_setup(|ctx| {
-                MaterialCraftApp::install_headless_runtime(ctx, None).unwrap();
+                SnipeMaterialApp::install_headless_runtime(ctx, None).unwrap();
             })
             .build_ui_state(
-                |ui, app: &mut MaterialCraftApp| {
+                |ui, app: &mut SnipeMaterialApp| {
                     let color = app.session.view3d.color("baseColor");
                     let events = super::color_row(app, ui, 0, "Color", color, true);
                     super::send(app, &events, |color| json!({"material": {"baseColor": color}}));
@@ -597,7 +597,7 @@ mod tests {
         harness.key_press(Key::Enter);
         harness.run_steps(4);
 
-        let expected = materialcraft_engine::image::srgb_to_linear(128.0 / 255.0);
+        let expected = snipematerial_engine::image::srgb_to_linear(128.0 / 255.0);
 
         assert!(harness.state().session.view3d.color("baseColor").iter().all(|value| (value - expected).abs() < 1e-6));
     }
@@ -606,7 +606,7 @@ mod tests {
     fn removing_or_replacing_an_inspected_material_does_not_select_its_successor() {
         use serde_json::json;
 
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         let ctx = egui::Context::default();
         for name in ["Clay", "Metal", "Paint"] {
             app.run("view.3d.material.add", json!({"name": name})).unwrap();
@@ -624,7 +624,7 @@ mod tests {
         app.run("view.3d", edit).unwrap();
 
         assert!(removed.get("result").is_some());
-        assert_eq!(app.session.view3d.shader, materialcraft_engine::geom::view::Shader::Unlit);
+        assert_eq!(app.session.view3d.shader, snipematerial_engine::geom::view::Shader::Unlit);
         assert_ne!(app.session.view3d.materials[0].shader, app.session.view3d.shader);
 
         app.view3d.material_index = 2;
@@ -643,7 +643,7 @@ mod tests {
     fn check_material_selection_after_activation(use_control: bool) {
         use serde_json::json;
 
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         let other = app.session.document_id;
         app.run("view.3d.material.add", json!({"name": "Other paint"})).unwrap();
         app.run("file.newPackage", json!({"name": "Second"})).unwrap();
@@ -652,7 +652,7 @@ mod tests {
         app.view3d.material_index = 1;
         let ctx = egui::Context::default();
 
-        let activate = |app: &mut MaterialCraftApp, document| {
+        let activate = |app: &mut SnipeMaterialApp, document| {
             let params = json!({"document": document});
             if use_control {
                 let reply = crate::control::handle(app, &ctx, "command.run", &json!({"id": "package.activate", "params": params}));
@@ -702,15 +702,15 @@ mod tests {
         assert_eq!(app.view3d.material_index, 0);
     }
 
-    fn app_with_selected_material() -> MaterialCraftApp {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+    fn app_with_selected_material() -> SnipeMaterialApp {
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         app.run("view.3d.material.add", json!({"name": "Paint"})).unwrap();
         app.view3d.material_index = 1;
         app
     }
 
-    fn check_background_close_keeps_the_selected_material(close: impl FnOnce(&mut MaterialCraftApp, serde_json::Value)) {
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default());
+    fn check_background_close_keeps_the_selected_material(close: impl FnOnce(&mut SnipeMaterialApp, serde_json::Value)) {
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
         let background = app.session.document_id;
         app.run("file.newPackage", json!({"name": "Second"})).unwrap();
         app.run("view.3d.material.add", json!({"name": "Paint"})).unwrap();

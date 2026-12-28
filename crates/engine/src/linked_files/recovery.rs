@@ -1,11 +1,11 @@
-use materialcraft_core::Package;
-use materialcraft_formats::project::link_recovery;
+use snipematerial_core::Package;
+use snipematerial_formats::project::link_recovery;
 use std::{collections::BTreeMap, path::Path, sync::Arc};
 
 fn external_package(path: &str) -> bool {
     !path.contains("://")
         && path.rsplit_once('.').is_some_and(|(_, ext)| {
-            ext.eq_ignore_ascii_case(materialcraft_formats::sbs::SBS_EXT) || ext.eq_ignore_ascii_case(materialcraft_formats::project::EXT)
+            ext.eq_ignore_ascii_case(snipematerial_formats::sbs::SBS_EXT) || ext.eq_ignore_ascii_case(snipematerial_formats::project::EXT)
         })
 }
 
@@ -18,7 +18,7 @@ pub(super) fn candidates(owner: &str, missing: &str) -> Vec<String> {
     let Some(folder) = Path::new(owner).parent() else { return Vec::new() };
     let Some(leaf) = missing.rsplit(['/', '\\']).next() else { return Vec::new() };
     let sibling = folder.join(leaf);
-    let extension = if crate::file_cmds::is_mcraft(missing) { materialcraft_formats::sbs::SBS_EXT } else { materialcraft_formats::project::EXT };
+    let extension = if crate::file_cmds::is_mcraft(missing) { snipematerial_formats::sbs::SBS_EXT } else { snipematerial_formats::project::EXT };
     let converted = sibling.with_extension(extension);
     [sibling, converted]
         .into_iter()
@@ -33,7 +33,7 @@ pub(super) fn is_library_storage(reference: &str, target: &str) -> bool {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let file = Path::new(target);
-        Path::new(reference).with_extension(materialcraft_formats::project::EXT) == file && materialcraft_formats::sbs::library::contains_file(file)
+        Path::new(reference).with_extension(snipematerial_formats::project::EXT) == file && snipematerial_formats::sbs::library::contains_file(file)
     }
     #[cfg(target_arch = "wasm32")]
     {

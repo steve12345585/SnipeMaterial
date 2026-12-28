@@ -24,7 +24,7 @@ pub(crate) fn specs() -> Vec<CommandSpec> {
 fn export_psd(session: &mut Session, parameters: &J) -> Result<J> {
     let path = crate::commands::strp(parameters, "path").ok_or_else(|| bad(CMD, "`path` is required"))?;
     let (bytes, count) = encode_session_layers(session, parameters)?;
-    materialcraft_formats::write_atomic(std::path::Path::new(path), &bytes)?;
+    snipematerial_formats::write_atomic(std::path::Path::new(path), &bytes)?;
 
     session.log(format!("Exported a layered PSD with {count} layer(s) to {path}"));
     Ok(serde_json::json!({"path": path, "layers": count}))
@@ -40,7 +40,7 @@ pub fn encode_session_layers(session: &Session, parameters: &J) -> Result<(Vec<u
     let decoder = session.resource_decoder();
     let mut options = session.evaluation_options(&decoder);
     options.only = Some(nodes(layers));
-    let cooked = materialcraft_eval::cook(&session.pkg, session.graph, &options, &session.cache);
+    let cooked = snipematerial_eval::cook(&session.pkg, session.graph, &options, &session.cache);
 
     // A consumer can succeed with a failed dependency's placeholder image
     if let Some((id, error)) = cooked.nodes.iter().find_map(|(id, result)| result.error.as_deref().map(|error| (id, error))) {
@@ -49,7 +49,7 @@ pub fn encode_session_layers(session: &Session, parameters: &J) -> Result<(Vec<u
 
     let items = items(graph, &cooked, layers)?;
 
-    Ok((materialcraft_formats::encode_layered_psd(&items)?, layer_count(&items)))
+    Ok((snipematerial_formats::encode_layered_psd(&items)?, layer_count(&items)))
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -59,9 +59,9 @@ fn export_psd(_: &mut Session, _: &J) -> Result<J> {
 
 /// The PSD items `layers` ask for, with the node images of `cooked`.
 #[cfg(not(target_arch = "wasm32"))]
-fn items<'a>(graph: &materialcraft_core::Graph, cooked: &'a materialcraft_eval::Cooked, layers: &[J]) -> Result<Vec<materialcraft_formats::PsdItem<'a>>> {
-    use materialcraft_core::NodeId;
-    use materialcraft_formats::PsdItem;
+fn items<'a>(graph: &snipematerial_core::Graph, cooked: &'a snipematerial_eval::Cooked, layers: &[J]) -> Result<Vec<snipematerial_formats::PsdItem<'a>>> {
+    use snipematerial_core::NodeId;
+    use snipematerial_formats::PsdItem;
 
     layers
         .iter()
@@ -87,24 +87,24 @@ fn items<'a>(graph: &materialcraft_core::Graph, cooked: &'a materialcraft_eval::
 
 /// The nodes `layers` name, folders' layers included.
 #[cfg(not(target_arch = "wasm32"))]
-fn nodes(layers: &[J]) -> Vec<materialcraft_core::NodeId> {
+fn nodes(layers: &[J]) -> Vec<snipematerial_core::NodeId> {
     layers
         .iter()
         .flat_map(|layer| match layer.get("layers").and_then(J::as_array) {
             Some(inner) => nodes(inner),
-            None => layer.get("node").and_then(J::as_u64).map(materialcraft_core::NodeId).into_iter().collect(),
+            None => layer.get("node").and_then(J::as_u64).map(snipematerial_core::NodeId).into_iter().collect(),
         })
         .collect()
 }
 
 /// How many layers `items` hold, folders not counted.
 #[cfg(not(target_arch = "wasm32"))]
-fn layer_count(items: &[materialcraft_formats::PsdItem<'_>]) -> usize {
+fn layer_count(items: &[snipematerial_formats::PsdItem<'_>]) -> usize {
     items
         .iter()
         .map(|item| match item {
-            materialcraft_formats::PsdItem::Layer { .. } => 1,
-            materialcraft_formats::PsdItem::Group { items, .. } => layer_count(items),
+            snipematerial_formats::PsdItem::Layer { .. } => 1,
+            snipematerial_formats::PsdItem::Group { items, .. } => layer_count(items),
         })
         .sum()
 }
@@ -156,7 +156,7 @@ mod tests {
         let graph = session.graph_mut().unwrap();
         let good = graph.add_node("uniform", [0.0; 2]);
         let broken = graph.add_node("bitmap", [0.0; 2]);
-        graph.node_mut(broken).unwrap().params.insert("resource".into(), materialcraft_core::Value::Text("missing".into()));
+        graph.node_mut(broken).unwrap().params.insert("resource".into(), snipematerial_core::Value::Text("missing".into()));
         let blur = graph.add_node("blur", [0.0; 2]);
         graph.connect(broken, "output", blur, "input").unwrap();
 

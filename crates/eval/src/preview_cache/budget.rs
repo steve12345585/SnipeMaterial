@@ -1,4 +1,4 @@
-use materialcraft_nodes::atomic::BlurExecutor;
+use snipematerial_nodes::atomic::BlurExecutor;
 
 pub(super) const MIB: u64 = 1 << 20;
 pub(super) const GIB: u64 = 1024 * MIB;
@@ -29,7 +29,7 @@ pub(crate) struct Budget {
 impl Budget {
     pub fn new(executor: &dyn BlurExecutor, size: [u32; 2], enabled: bool, measured_before: bool) -> Self {
         let ceiling = if enabled {
-            std::env::var("MATERIALCRAFT_GPU_CACHE_MIB").ok().and_then(|v| v.parse::<u64>().ok()).map_or(u64::MAX, |mib| mib.saturating_mul(MIB))
+            std::env::var("SNIPEMATERIAL_GPU_CACHE_MIB").ok().and_then(|v| v.parse::<u64>().ok()).map_or(u64::MAX, |mib| mib.saturating_mul(MIB))
         } else {
             0
         };

@@ -4,7 +4,7 @@ use std::sync::Mutex;
 
 #[test]
 fn instance_cache_respects_each_callers_ordered_ports_and_missing_outputs() {
-    use materialcraft_core::{GraphInstance, GraphPort};
+    use snipematerial_core::{GraphInstance, GraphPort};
     let mut child = Graph::new("Fields");
     for (name, channel) in [("low", 0.25), ("high", 0.75)] {
         let value = child.add_node("uniform", [0.0; 2]);

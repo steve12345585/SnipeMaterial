@@ -193,7 +193,7 @@ impl Scene {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn with_height_on_device(
         self: &Arc<Self>,
-        height: &materialcraft_nodes::atomic::MaterialImage,
+        height: &snipematerial_nodes::atomic::MaterialImage,
         uses_normal_map: bool,
         relief: Relief,
         repeats: [f32; 2],
@@ -975,7 +975,7 @@ fn shade(scene: &Scene, maps: &Maps, light: &Lighting, s: &Settings, origin: Vec
             MeshInfo::Position => (origin + dir * hit.t - scene.center) / (scene.radius * 2.0) + 0.5,
         };
 
-        let color = if px.mixed_exposure.is_some() { info.map(materialcraft_core::srgb_to_linear) } else { info };
+        let color = if px.mixed_exposure.is_some() { info.map(snipematerial_core::srgb_to_linear) } else { info };
         return Some(Shaded::solid(color, hit.t));
     }
 
@@ -1401,7 +1401,7 @@ mod tests {
 
     #[test]
     fn assigned_shaders_keep_their_output_under_a_different_default() {
-        use materialcraft_geom::view::{MaterialValue, SceneMaterial};
+        use snipematerial_geom::view::{MaterialValue, SceneMaterial};
 
         let scene = Scene::builtin("cube");
         let light = Lighting::new("studio");

@@ -12,7 +12,7 @@ use super::buffer_plane::BufferPlane;
 use super::distance_device::DistanceDevice;
 use craft_gpu_device::DeviceHealth;
 use craft_texture::{Image, ImageBacking, Kind, StoredSamples};
-use materialcraft_nodes::atomic::{BlurExecution, MaterialInput, MaterialPass, MaterialPlane};
+use snipematerial_nodes::atomic::{BlurExecution, MaterialInput, MaterialPass, MaterialPlane};
 use std::{
     sync::{Arc, OnceLock},
     time::Instant,
@@ -50,7 +50,7 @@ pub(super) struct MaterialDevice {
 }
 
 /// The storage plane for a viewport using the very same wgpu device.
-pub(crate) fn resident_plane<'a>(image: &'a materialcraft_nodes::atomic::MaterialImage, device: &wgpu::Device) -> Option<(&'a wgpu::Buffer, u32)> {
+pub(crate) fn resident_plane<'a>(image: &'a snipematerial_nodes::atomic::MaterialImage, device: &wgpu::Device) -> Option<(&'a wgpu::Buffer, u32)> {
     let float = image.plane.as_any().downcast_ref::<super::fx_map_float_plane::FxMapFloatPlane>();
     let plane = float.map_or(&image.plane, |fx| &fx.stored).as_any().downcast_ref::<BufferPlane>()?;
     let layout = plane.display_layout(float.is_some());
@@ -60,7 +60,7 @@ pub(crate) fn resident_plane<'a>(image: &'a materialcraft_nodes::atomic::Materia
 /// [`MaterialPlane::reduced_gray`] without the readback: the plane reduced to at most `side`
 /// texels a side, left on the device. A plane within the side is kept at its size, which that read
 /// leaves to the host; `None` for a plane that is not resident or not a whole multiple of the side
-pub(crate) fn reduced_gray_on_device(image: &materialcraft_nodes::atomic::MaterialImage, side: u32) -> Option<DeviceGray> {
+pub(crate) fn reduced_gray_on_device(image: &snipematerial_nodes::atomic::MaterialImage, side: u32) -> Option<DeviceGray> {
     let float = image.plane.as_any().downcast_ref::<super::fx_map_float_plane::FxMapFloatPlane>();
     let plane = float.map_or(&image.plane, |fx| &fx.stored).as_any().downcast_ref::<BufferPlane>()?;
     if !(plane.health.is_ok() && image.size == plane.size && image.kind == plane.kind) {
@@ -183,7 +183,7 @@ impl MaterialDevice {
         };
 
         // A fourth lane gives each coefficient triple the array stride required by WGSL uniforms
-        let coefficients = materialcraft_nodes::function::gpu_reciprocal_coefficients().map(|[a, b, c]| [a, b, c, 0]);
+        let coefficients = snipematerial_nodes::function::gpu_reciprocal_coefficients().map(|[a, b, c]| [a, b, c, 0]);
         let reciprocal = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("Material reciprocal coefficients"),
             contents: bytemuck::bytes_of(&coefficients),

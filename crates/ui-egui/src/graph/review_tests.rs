@@ -274,7 +274,7 @@ fn rejected_duplicate_keeps_the_function_editor_selection() {
     assert_eq!(app.session.graph().unwrap().function.as_ref().unwrap().nodes.len(), nodes);
 
     menus::invoke(&mut app, &context, "edit.copy");
-    let Some(materialcraft_engine::EmbeddedClipboard::Function { nodes: copied, .. }) = &mut app.session.embedded_clipboard else {
+    let Some(snipematerial_engine::EmbeddedClipboard::Function { nodes: copied, .. }) = &mut app.session.embedded_clipboard else {
         panic!("expected function clipboard");
     };
     copied[1].id = copied[0].id;

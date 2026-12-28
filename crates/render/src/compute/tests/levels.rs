@@ -1,5 +1,5 @@
 use super::*;
-use materialcraft_core::Value;
+use snipematerial_core::Value;
 
 #[test]
 #[cfg_attr(not(feature = "compute-adapter-tests"), ignore = "requires an admitted compute adapter")]
@@ -94,7 +94,7 @@ fn reduced_levels_match_cpu_and_reuse_only_compatible_downsamples() {
 
     assert_ne!(changed.download(), cold.download());
 
-    let resident = materialcraft_nodes::atomic::MaterialImage::new([64, 32], Kind::Gray, OutputFormat::U16, cold.clone(), || None);
+    let resident = snipematerial_nodes::atomic::MaterialImage::new([64, 32], Kind::Gray, OutputFormat::U16, cold.clone(), || None);
     let next = || MaterialPass::resize_connected(&resident, [32, 16], OutputFormat::U16, [true; 2], &gpu, None).unwrap();
     let (level, initial) = next();
     let (same, cached) = next();
@@ -126,7 +126,7 @@ fn reduced_blend_foreground_matches_two_stored_passes() {
     let format = OutputFormat::U16;
     let input = [Some(MaterialInput::Host(&source))];
     let (plane, _) = gpu.material_pass(&MaterialPass::Copy, &input, [width, height], Kind::Color, format, None).unwrap();
-    let resident = materialcraft_nodes::atomic::MaterialImage::new([width, height], Kind::Color, format, plane, || None);
+    let resident = snipematerial_nodes::atomic::MaterialImage::new([width, height], Kind::Color, format, plane, || None);
     let inputs = [Some(MaterialInput::Device(&resident))];
     for size in [[width / 2, height / 2], [width / 2, height], [width, height / 2]] {
         let ctx = CookContext {
@@ -151,7 +151,7 @@ fn reduced_blend_foreground_matches_two_stored_passes() {
         };
         let separate = || {
             let (smaller, first) = MaterialPass::resize_connected(&resident, size, format, [true; 2], &gpu, None).unwrap();
-            let image = materialcraft_nodes::atomic::MaterialImage::new(size, Kind::Color, format, smaller, || None);
+            let image = snipematerial_nodes::atomic::MaterialImage::new(size, Kind::Color, format, smaller, || None);
             let (_, plane, last) = MaterialPass::execute("blend", &ctx, &[Some(MaterialInput::Device(&image))], &gpu, None).unwrap();
             (plane, first.dispatches + last.dispatches)
         };

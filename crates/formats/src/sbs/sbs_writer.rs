@@ -193,7 +193,7 @@ impl SbsWriter {
         for (node, uid) in graph.nodes.iter().filter_map(|n| Some((n, output_uids.get(&n.id)?))) {
             let tag = xml_escape(&text_param(node, "user_data", ""));
             let position = |name| node.params.get(name).and_then(Value::as_i32).and_then(|value| usize::try_from(value).ok()).unwrap_or(0);
-            let format = materialcraft_nodes::atomic::EXPORT_FORMAT_CODES.get(position("export_format")).copied().unwrap_or(0);
+            let format = snipematerial_nodes::atomic::EXPORT_FORMAT_CODES.get(position("export_format")).copied().unwrap_or(0);
 
             // The full mip chain is the default and writes no element
             let mipmaps = match position("mipmaps") {
@@ -441,7 +441,7 @@ impl SbsWriter {
                         {
                             // SBS integers are signed; keep every selector bit through a save/load
                             out.push_str(&param_xml(sbs_name, &Value::Int(*selector as i32)).unwrap_or_default());
-                        } else if *sbs_name == "fontdata" && materialcraft_nodes::atomic::uses_builtin_font(node) {
+                        } else if *sbs_name == "fontdata" && snipematerial_nodes::atomic::uses_builtin_font(node) {
                             continue;
                         } else if filter.sbs == "text"
                             && *sbs_name == "fontdata"
@@ -460,8 +460,8 @@ impl SbsWriter {
                     if let Some(Value::PatternGraph(graph)) = value_of("pattern") {
                         out.push_str(&super::pattern_graph::write(graph, self).map_err(FormatError::Io)?);
                     }
-                    if materialcraft_nodes::atomic::uses_builtin_font(node) {
-                        out.push_str("<materialcraftBuiltinFont v=\"1\"/>");
+                    if snipematerial_nodes::atomic::uses_builtin_font(node) {
+                        out.push_str("<snipematerialBuiltinFont v=\"1\"/>");
                     }
                     out.push_str("</compFilter>");
                 }

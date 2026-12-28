@@ -1,5 +1,5 @@
 use super::{MixedDepthRuns, PatternStamp, SampleGrid, SevenLevelRuns};
-use materialcraft_core::{PatternGraph, PatternNode, PatternNodeKind};
+use snipematerial_core::{PatternGraph, PatternNode, PatternNodeKind};
 
 /// Order metadata is shared by the CPU oracle and GPU-generated visit records.
 pub(super) struct DrawOrder {

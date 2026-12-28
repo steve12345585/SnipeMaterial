@@ -1,6 +1,6 @@
 use std::sync::{Arc, Weak};
 
-use materialcraft_engine::nodes::atomic::MaterialImage;
+use snipematerial_engine::nodes::atomic::MaterialImage;
 
 use super::SLOTS;
 

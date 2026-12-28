@@ -103,7 +103,7 @@ fn replacing_a_library_retires_textures_that_depend_on_a_changed_source() {
 
 #[test]
 fn embedded_canvas_moves_keep_the_thumbnail_and_an_operation_edit_invalidates_it() {
-    use materialcraft_core::{FunctionGraph, PatternGraph, PatternNodeKind, Value};
+    use snipematerial_core::{FunctionGraph, PatternGraph, PatternNodeKind, Value};
     let build = |position: [f32; 2], value| {
         let mut graph = Graph::new("main");
         let id = graph.add_node("fx_map", [0.0; 2]);

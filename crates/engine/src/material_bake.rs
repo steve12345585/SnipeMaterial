@@ -149,7 +149,7 @@ pub fn export_to(s: &Session, p: &J, read: impl Fn(&str) -> Result<Vec<u8>>, emi
     let options = MaterialOptions::from_params(graph, p, read)?;
 
     // Only unversioned maps need extension checks against same-stem siblings
-    let probes = if materialx { Vec::new() } else { request.filename_probes(graph, |id, _| materialcraft_formats::safe_file_name(id)) };
+    let probes = if materialx { Vec::new() } else { request.filename_probes(graph, |id, _| snipematerial_formats::safe_file_name(id)) };
     let cooked = options.cook_output_images(s, request.graph, selected, &probes)?;
     let mut report = encode_maps(graph, &cooked, &request, materialx, scale, normal_y_down, emit)?;
 
@@ -241,7 +241,7 @@ fn plan_maps<'a>(
         let flip_y = matches!(usage, "normal" | "coatNormal") && source_y_down.unwrap_or_else(|| normal_y_down(index, cooked, id));
         let float = height || request.depth == Some(Depth::F32) || needs_float(image, flip_y);
         let ext = if float { "exr" } else { "png" };
-        let stem = materialcraft_formats::safe_file_name(&identifier);
+        let stem = snipematerial_formats::safe_file_name(&identifier);
         if let Some((other, included)) = names.insert(format!("{stem}.{ext}").to_lowercase(), (identifier.clone(), selected))
             && (selected || included)
         {

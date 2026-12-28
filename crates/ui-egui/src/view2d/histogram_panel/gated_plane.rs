@@ -1,7 +1,7 @@
 use std::sync::{Mutex, PoisonError};
 
-use materialcraft_engine::image::{Image, Kind};
-use materialcraft_engine::nodes::atomic::MaterialPlane;
+use snipematerial_engine::image::{Image, Kind};
+use snipematerial_engine::nodes::atomic::MaterialPlane;
 
 /// A device plane whose readback waits while the test holds `gate`, and gives nothing when `lost`
 #[derive(Default)]

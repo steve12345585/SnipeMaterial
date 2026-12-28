@@ -1,4 +1,4 @@
-use materialcraft_engine::{
+use snipematerial_engine::{
     AnnotationSelection, AnnotationTarget,
     core::{Comment, Frame, Graph, Pin},
 };
@@ -10,7 +10,7 @@ pub(super) enum AnnotationItem<'a> {
 }
 
 pub(super) fn item<'a>(graph: &'a Graph, canvas: &AnnotationTarget, selection: AnnotationSelection) -> Option<AnnotationItem<'a>> {
-    let containers = |items: &'a materialcraft_engine::core::CanvasAnnotations| (&items.frames, &items.comments, &items.pins);
+    let containers = |items: &'a snipematerial_engine::core::CanvasAnnotations| (&items.frames, &items.comments, &items.pins);
     let (frames, comments, pins) = match canvas {
         AnnotationTarget::Graph => (&graph.frames, &graph.comments, &graph.pins),
         AnnotationTarget::Function { target } => containers(&target.in_graph(graph).ok()?.annotations),

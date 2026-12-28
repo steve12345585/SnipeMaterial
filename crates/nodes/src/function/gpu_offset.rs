@@ -195,7 +195,7 @@ fn evaluate_function(pos: vec2f) -> vec4f {
 mod tests {
     use super::*;
     use crate::function::compile;
-    use materialcraft_core::FunctionGraph;
+    use snipematerial_core::FunctionGraph;
 
     #[test]
     fn a_changed_quantizer_cannot_reuse_a_random_grid_shader() {

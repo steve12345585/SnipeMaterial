@@ -166,7 +166,7 @@ fn light_colors_are_inline_and_point_lights_only_add_intensity() {
         assert!(h.query_by_role_and_label(Role::Slider, name).is_none(), "{name}");
     }
 
-    let values = |h: &Harness<'static, MaterialCraftApp>, name| {
+    let values = |h: &Harness<'static, SnipeMaterialApp>, name| {
         h.query_all_by_role_and_label(Role::Slider, name).map(|n| n.accesskit_node().numeric_value().unwrap()).collect::<Vec<_>>()
     };
 
@@ -178,7 +178,7 @@ fn light_colors_are_inline_and_point_lights_only_add_intensity() {
 
     assert!(view(&h).lights[0].enabled);
 
-    let set_red = |h: &mut Harness<'static, MaterialCraftApp>, value: &str| {
+    let set_red = |h: &mut Harness<'static, SnipeMaterialApp>, value: &str| {
         let input = h.query_all_by_role_and_label(Role::SpinButton, "Red").nth(1).unwrap();
         input.click();
         h.run_steps(2);
@@ -192,7 +192,7 @@ fn light_colors_are_inline_and_point_lights_only_add_intensity() {
     set_red(&mut h, "128");
 
     assert_eq!(values(&h, "Red"), vec![0.0, 128.0, 51.0]);
-    assert!((view(&h).lights[0].color[0] - materialcraft_engine::image::srgb_to_linear(128.0 / 255.0)).abs() < 0.0001);
+    assert!((view(&h).lights[0].color[0] - snipematerial_engine::image::srgb_to_linear(128.0 / 255.0)).abs() < 0.0001);
 
     let unchanged = view(&h).clone();
     h.query_all_by_role_and_label(Role::CheckBox, "Float").nth(1).unwrap().click();
@@ -264,7 +264,7 @@ fn the_camera_background_picker_writes_the_camera_color_independently_of_the_lig
 
     assert_eq!([background[0], background[2]], [0.0, 1.0]);
     assert!((view(&h).background_alpha - 64.0 / 255.0).abs() < 0.0001);
-    assert!((background[1] - materialcraft_engine::image::srgb_to_linear(128.0 / 255.0)).abs() < 0.0001);
+    assert!((background[1] - snipematerial_engine::image::srgb_to_linear(128.0 / 255.0)).abs() < 0.0001);
     assert_eq!((view(&h).ambient, view(&h).lights), (initial.ambient, initial.lights));
 }
 
@@ -290,7 +290,7 @@ fn the_light_swatch_opens_a_live_rgba_editor_for_its_own_light() {
 
     assert_eq!(ambient.color[0], 1.0);
     assert_eq!(ambient.color[2], 0.0);
-    assert!((ambient.color[1] - materialcraft_engine::image::srgb_to_linear(128.0 / 255.0)).abs() < 0.0001);
+    assert!((ambient.color[1] - snipematerial_engine::image::srgb_to_linear(128.0 / 255.0)).abs() < 0.0001);
     assert!((ambient.alpha - 64.0 / 255.0).abs() < 0.0001);
     assert_eq!(view(&h).lights, points);
 }

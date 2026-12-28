@@ -1,5 +1,5 @@
 use super::{BlurExecution, BlurExecutor, MaterialImage, MaterialInput, MaterialPass, MaterialPlane};
-use materialcraft_core::OutputFormat;
+use snipematerial_core::OutputFormat;
 use std::sync::{Arc, atomic::AtomicBool};
 
 pub(super) struct ResizePlan {

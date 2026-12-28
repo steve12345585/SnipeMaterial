@@ -8,14 +8,14 @@ mod value_processor;
 
 use super::*;
 use craft_texture::Kind;
-use materialcraft_nodes::{CookContext, find, output_precision, resolve_params};
+use snipematerial_nodes::{CookContext, find, output_precision, resolve_params};
 use std::collections::BTreeMap;
 use unreadable::Unreadable;
 
 #[test]
 fn declined_filters_leave_input_storage_unchanged() {
     use craft_texture::{ImageError, Limits};
-    use materialcraft_nodes::image_storage::pixel_allocation;
+    use snipematerial_nodes::image_storage::pixel_allocation;
 
     // Packed-capable craft-texture provides the inherent constructor. The released pin uses the float reference
     trait FloatFixture {
@@ -53,7 +53,7 @@ fn forced_gpu_outputs_release_retry_inputs_and_report_failed_downloads() {
         let upstream = Arc::new(Image::gray(1, 1, |_, _| 0.5));
         let retained = Arc::downgrade(&upstream);
         let image =
-            materialcraft_nodes::atomic::MaterialImage::from_compute(Some(&executor), [1, 1], Kind::Gray, OutputFormat::U16, Arc::new(Unreadable), move || {
+            snipematerial_nodes::atomic::MaterialImage::from_compute(Some(&executor), [1, 1], Kind::Gray, OutputFormat::U16, Arc::new(Unreadable), move || {
                 Some((*upstream).clone())
             });
         assert_eq!(retained.upgrade().is_none(), forced);
@@ -64,8 +64,8 @@ fn forced_gpu_outputs_release_retry_inputs_and_report_failed_downloads() {
 #[test]
 #[cfg_attr(not(feature = "compute-adapter-tests"), ignore = "requires an admitted compute adapter")]
 fn automatic_viewport_runs_small_producers_on_the_presentation_queue() {
-    use materialcraft_core::{FunctionGraph, Value, ValueType};
-    use materialcraft_nodes::function::{EvaluationContext, EvaluationState, FunctionScope, compile, compile_gpu_function};
+    use snipematerial_core::{FunctionGraph, Value, ValueType};
+    use snipematerial_nodes::function::{EvaluationContext, EvaluationState, FunctionScope, compile, compile_gpu_function};
 
     let gpu = BlurDevice::open(false).unwrap().opened;
     let executor = NativeFilters::new(false, Some(gpu));
@@ -154,7 +154,7 @@ fn relief_height_reduces_on_the_device_like_the_host_resize() {
     // A plane within the side is read whole by the exact host path; on the device it stays at its size (ratio one)
     let within = material_device::gray_plane(&gpu.device, &gpu.queue, gpu.health.clone(), [256, 256], &vec![0.5; 256 * 256]);
     assert!(within.reduced_gray(512).is_none());
-    let resident = materialcraft_nodes::atomic::MaterialImage::new([256, 256], Kind::Gray, OutputFormat::F32, within, || None);
+    let resident = snipematerial_nodes::atomic::MaterialImage::new([256, 256], Kind::Gray, OutputFormat::F32, within, || None);
     assert!(material_device::reduced_gray_on_device(&resident, 512).is_some_and(|gray| gray.size == [256, 256]));
 }
 
@@ -179,7 +179,7 @@ fn a_float_color_scalar_map_preserves_luminance_before_half_conversion() {
     use crate::gpu_viewport::GpuViewport;
     use crate::{Lighting, Scene, Settings};
     use craft_texture::luminance;
-    use materialcraft_nodes::atomic::{MaterialImage, MaterialInput};
+    use snipematerial_nodes::atomic::{MaterialImage, MaterialInput};
 
     let gpu = BlurDevice::open(true).unwrap().opened;
     let color = [100_000.0, (0.5 - 0.2126 * 100_000.0) / 0.7152, 0.0, 1.0];
@@ -187,7 +187,7 @@ fn a_float_color_scalar_map_preserves_luminance_before_half_conversion() {
     let gray = Image::gray(4, 4, |_, _| luminance(color));
     let stored = material_device::test_plane(&gpu.device, &gpu.queue, gpu.health.clone(), [4; 2], Kind::Color, image.data());
     let plane = Arc::new(FxMapFloatPlane { stored, size: [4; 2], kind: Kind::Color, magnitude_bound: 100_000.0 });
-    let resident = MaterialImage::new([4; 2], Kind::Color, materialcraft_core::OutputFormat::F32, plane, || None);
+    let resident = MaterialImage::new([4; 2], Kind::Color, snipematerial_core::OutputFormat::F32, plane, || None);
     let mut viewport = GpuViewport::new(&gpu.device, &gpu.queue, gpu.health.clone());
     let scene = Arc::new(Scene::builtin("sphere"));
     let lighting = Arc::new(Lighting::new("studio"));
@@ -289,7 +289,7 @@ fn resident_switch_preserves_fractional_weights_at_u16_rounding_boundaries() {
 #[test]
 #[cfg_attr(not(feature = "compute-adapter-tests"), ignore = "requires an admitted compute adapter")]
 fn resident_warps_and_switches_match_each_stored_cpu_channel_with_one_readback() {
-    use materialcraft_core::Value;
+    use snipematerial_core::Value;
     let executor = NativeFilters { force: true, ..Default::default() };
     let source = Image::gray(64, 32, |x, y| ((x * 1297 + y * 121) % 65536) as f32 / 65535.0).with_integer_sampling(true);
     let map = Image::gray(64, 32, |x, y| ((x ^ y) % 17) as f32 / 16.0).with_integer_sampling(true);
@@ -365,8 +365,8 @@ fn an_isolated_warp_stays_on_cpu_and_the_next_demand_finishes_device_selection()
 #[test]
 #[cfg_attr(not(feature = "compute-adapter-tests"), ignore = "requires an admitted compute adapter")]
 fn directional_warp_matches_the_cpu_at_texel_ties_and_across_tiled_edges() {
-    use materialcraft_core::Value;
-    use materialcraft_nodes::atomic::directional_warp_with;
+    use snipematerial_core::Value;
+    use snipematerial_nodes::atomic::directional_warp_with;
 
     let executor = NativeFilters { force: true, ..Default::default() };
     let def = find("directional_warp").unwrap();
@@ -447,7 +447,7 @@ fn normalized_filters_match_every_stored_channel_and_recover_after_device_loss()
         std::array::from_fn(|c| (((x * 131 + y * 719 + (c as u32 * 37)).wrapping_mul(2_654_435_761)) >> 16) as f32 / 65535.0)
     })
     .with_integer_sampling(true);
-    let vars = BTreeMap::from([("$tiling".into(), materialcraft_core::Value::Int(1))]);
+    let vars = BTreeMap::from([("$tiling".into(), snipematerial_core::Value::Int(1))]);
     let cancel = AtomicBool::new(false);
 
     for (name, format, intensity, angle) in
@@ -456,7 +456,7 @@ fn normalized_filters_match_every_stored_channel_and_recover_after_device_loss()
         let def = find(name).unwrap();
         let params = resolve_params(
             def,
-            &BTreeMap::from([("intensity".into(), materialcraft_core::Value::Float(intensity)), ("angle".into(), materialcraft_core::Value::Float(angle))]),
+            &BTreeMap::from([("intensity".into(), snipematerial_core::Value::Float(intensity)), ("angle".into(), snipematerial_core::Value::Float(angle))]),
         );
         let images = [Some(input.clone())];
         let ctx = CookContext {
@@ -480,9 +480,9 @@ fn normalized_filters_match_every_stored_channel_and_recover_after_device_loss()
             Ok(Some(result))
         };
         let result = if name == "blur" {
-            materialcraft_nodes::atomic::blur_with(&ctx, &mut dispatch)
+            snipematerial_nodes::atomic::blur_with(&ctx, &mut dispatch)
         } else {
-            materialcraft_nodes::atomic::directional_blur_with(&ctx, &mut dispatch)
+            snipematerial_nodes::atomic::directional_blur_with(&ctx, &mut dispatch)
         }
         .unwrap()
         .remove(0);
@@ -604,8 +604,8 @@ fn oversized_dispatch_declines_before_allocation_and_the_device_accepts_the_next
 #[test]
 #[ignore = "requires an admitted compute adapter"]
 fn mixed_and_individual_grayscale_fx_map_shapes_match_cpu() {
-    use materialcraft_core::{PatternGraph, PatternNodeKind, Value};
-    use materialcraft_nodes::atomic::{ComputedImage, MaterialImage};
+    use snipematerial_core::{PatternGraph, PatternNodeKind, Value};
+    use snipematerial_nodes::atomic::{ComputedImage, MaterialImage};
 
     let executor = NativeFilters::new(true, None);
     let def = find("fx_map").unwrap();
@@ -674,7 +674,7 @@ fn mixed_and_individual_grayscale_fx_map_shapes_match_cpu() {
                 resource: &|_| None,
             };
             let reference = output_precision::apply((def.cook)(&ctx).unwrap().remove(0), ctx.format);
-            let (actual, _, stats) = materialcraft_nodes::pattern::cook_with_executor(&ctx, &[], false, ctx.format, None, Some(&executor), None).unwrap();
+            let (actual, _, stats) = snipematerial_nodes::pattern::cook_with_executor(&ctx, &[], false, ctx.format, None, Some(&executor), None).unwrap();
             draws |= reference.data().iter().any(|&pixel| pixel != reference.data()[0]);
             let stats = stats.expect("an eligible procedural pattern must dispatch on the GPU");
             assert_eq!((stats.dispatches, stats.readback_bytes), (1, 0), "GPU path for {pattern}/{rotation}/{variation}");
@@ -682,7 +682,7 @@ fn mixed_and_individual_grayscale_fx_map_shapes_match_cpu() {
             let expected_bins = if pattern == 2 && rotation == 0.0 {
                 let background = MaterialImage::new([width, height], Kind::Gray, ctx.format, Arc::clone(&plane), || None);
                 let without_host_background = CookContext { inputs: &[None], input_formats: &[ctx.format], ..ctx };
-                let (second, _, stats) = materialcraft_nodes::pattern::cook_with_executor(
+                let (second, _, stats) = snipematerial_nodes::pattern::cook_with_executor(
                     &without_host_background,
                     &[],
                     false,
@@ -776,7 +776,7 @@ fn gray_filter_plan_reuses_packed_inputs_without_expanding_host_storage() {
 #[ignore = "requires an admitted compute adapter"]
 fn oblique_directional_blur_keeps_its_normalized_result_on_device() {
     use craft_gpu_device::{Preference, Request, open};
-    use materialcraft_core::Value;
+    use snipematerial_core::Value;
 
     let limits = wgpu::Limits { max_storage_buffer_binding_size: 1 << 18, max_storage_buffers_per_shader_stage: 4, ..Default::default() };
     let request = Request { limits: Some(limits), ..Default::default() };
@@ -818,8 +818,8 @@ fn oblique_directional_blur_keeps_its_normalized_result_on_device() {
 #[ignore = "requires an admitted compute adapter"]
 fn resident_blur_reads_its_shared_input_in_place_and_matches_the_cpu() {
     use craft_gpu_device::{Preference, Request, open};
-    use materialcraft_core::Value;
-    use materialcraft_nodes::atomic::MaterialImage;
+    use snipematerial_core::Value;
+    use snipematerial_nodes::atomic::MaterialImage;
 
     let definition = find("blur").unwrap();
     let source = Image::gray(128, 64, |x, y| (((x ^ y) * 719 + y * 151) % 65536) as f32 / 65535.0).with_integer_sampling(true);
@@ -910,7 +910,7 @@ fn packed_material_uploads_preserve_channels_and_reuse_native_storage() {
 #[test]
 #[ignore = "requires an admitted compute adapter"]
 fn pixel_filters_keep_normalized_color_and_grayscale_on_device() {
-    use materialcraft_core::Value;
+    use snipematerial_core::Value;
 
     let mut executor = NativeFilters::new(true, None);
     let [width, height] = [64, 32];
@@ -923,7 +923,7 @@ fn pixel_filters_keep_normalized_color_and_grayscale_on_device() {
     .with_integer_sampling(true);
     let vars = BTreeMap::from([("$tiling".into(), Value::Int(1))]);
     let ramp = output_precision::apply(Image::generate(7, 5, Kind::Color, |x, y| [x as f32 / 6.0, y as f32 / 4.0, 0.6, 0.4]), OutputFormat::U16);
-    let curve = materialcraft_core::Curve { points: [(0.0, 0.2), (0.25, 0.75), (1.0, 0.4)].map(|(x, y)| materialcraft_core::CurvePoint::new(x, y)).into() };
+    let curve = snipematerial_core::Curve { points: [(0.0, 0.2), (0.25, 0.75), (1.0, 0.4)].map(|(x, y)| snipematerial_core::CurvePoint::new(x, y)).into() };
     for (name, settings, images) in [
         ("curve", BTreeMap::from([("curve".into(), Value::Curve(curve.clone()))]), [Some(gray.clone()), None]),
         ("curve", BTreeMap::from([("curve".into(), Value::Curve(curve))]), [Some(color.clone()), None]),
@@ -985,7 +985,7 @@ fn pixel_filters_keep_normalized_color_and_grayscale_on_device() {
     let size = [width, height];
     let uniform = MaterialPass::Uniform { color: [0.27; 4] };
     let (plane, _) = executor.material_pass(&uniform, &[], size, Kind::Gray, OutputFormat::U16, None).unwrap();
-    let input = materialcraft_nodes::atomic::MaterialImage::new(size, Kind::Gray, OutputFormat::U16, plane, || None);
+    let input = snipematerial_nodes::atomic::MaterialImage::new(size, Kind::Gray, OutputFormat::U16, plane, || None);
     executor.force = false;
     let pass = MaterialPass::Sharpen { weights: [1.0, 1.0, 5.0], tile: [true; 2] };
     let (_, execution) = executor
@@ -1015,8 +1015,8 @@ fn preview_histogram_samples_both_tones_in_periodic_images() {
 #[test]
 #[ignore = "requires an admitted compute adapter"]
 fn material_warps_keep_the_displacement_and_the_output_resident() {
-    use materialcraft_core::Value;
-    use materialcraft_nodes::atomic::MaterialImage;
+    use snipematerial_core::Value;
+    use snipematerial_nodes::atomic::MaterialImage;
 
     let mut executor = NativeFilters::new(true, None);
     let size = [64, 32];
@@ -1072,8 +1072,8 @@ fn material_warps_keep_the_displacement_and_the_output_resident() {
 #[test]
 #[ignore = "requires an admitted compute adapter"]
 fn material_filters_keep_normalized_intermediates_on_the_device() {
-    use materialcraft_core::Value;
-    use materialcraft_nodes::atomic::MaterialImage;
+    use snipematerial_core::Value;
+    use snipematerial_nodes::atomic::MaterialImage;
 
     let executor = NativeFilters::new(true, None);
     let source = Image::gray(128, 64, |x, y| ((x * 719 + y * 151) % 65536) as f32 / 65535.0).with_integer_sampling(true);
@@ -1129,7 +1129,7 @@ fn material_filters_keep_normalized_intermediates_on_the_device() {
     for image in &results {
         let downloaded = image.plane.download().unwrap();
         for (uv, bilinear, repeat) in [([-0.54, 1.24], false, false), ([0.43, 0.61], false, true), ([-0.001, 1.002], true, true), ([0.18, 0.71], true, false)] {
-            let expected = materialcraft_nodes::sample_uniform(&downloaded, uv, OutputFormat::U16, bilinear, repeat);
+            let expected = snipematerial_nodes::sample_uniform(&downloaded, uv, OutputFormat::U16, bilinear, repeat);
             let (sample, bytes) = image.sample_uniform(uv, OutputFormat::U16, bilinear, repeat, None).unwrap();
             assert_eq!(sample.map(f32::to_bits), expected.map(f32::to_bits));
             let stride = if downloaded.is_gray() { 4 } else { 8 };
@@ -1156,7 +1156,7 @@ fn normal_matches_each_stored_channel_across_shallow_and_steep_slopes() {
     let height = Image::gray(128, 128, |x, y| ((x * (113 + y * 223) + y * 7937) & 65535) as f32 / 65535.0).with_integer_sampling(true);
     let inputs = [Some(MaterialInput::Host(&height))];
     for (intensity, directx, tile) in [(1.7, false, false), (16.0, true, true)] {
-        let expected = materialcraft_nodes::atomic::height_to_normal(&height, intensity, directx, tile, true);
+        let expected = snipematerial_nodes::atomic::height_to_normal(&height, intensity, directx, tile, true);
         let expected = output_precision::apply(expected, OutputFormat::U16);
         let pass = MaterialPass::Normal { intensity, directx, tile, height_alpha: true };
         let (plane, _) = executor.material_pass(&pass, &inputs, [128, 128], Kind::Color, OutputFormat::U16, None).unwrap();
@@ -1169,7 +1169,7 @@ fn normal_matches_each_stored_channel_across_shallow_and_steep_slopes() {
 #[test]
 #[ignore = "requires an admitted compute adapter"]
 fn blend_endpoints_preserve_resize_precision_and_undefined_inputs() {
-    use materialcraft_core::Value;
+    use snipematerial_core::Value;
     let executor = NativeFilters::new(true, None);
     let definition = find("blend").unwrap();
     let variables = BTreeMap::new();
@@ -1218,7 +1218,7 @@ fn gradient_resize_rounds_once_before_choosing_the_table_tap() {
 #[test]
 #[ignore = "requires an admitted compute adapter"]
 fn svg_blends_linear_pixels_and_preserves_empty_backgrounds() {
-    use materialcraft_core::Value;
+    use snipematerial_core::Value;
     let executor = NativeFilters::new(true, None);
     let definition = find("svg").unwrap();
     let variables = BTreeMap::new();
@@ -1293,8 +1293,8 @@ fn gradient_clamps_each_tap_before_interpolation() {
 #[test]
 #[cfg_attr(not(feature = "compute-adapter-tests"), ignore = "requires an admitted compute adapter")]
 fn resident_pixel_sampling_and_vector_normalization_match_the_cpu() {
-    use materialcraft_core::{FunctionGraph, GraphInstance, GraphPort, Value, ValueType};
-    use materialcraft_nodes::function::{EvaluationContext, FunctionScope, compile_gpu_function, pixel_processor_with_dependencies};
+    use snipematerial_core::{FunctionGraph, GraphInstance, GraphPort, Value, ValueType};
+    use snipematerial_nodes::function::{EvaluationContext, FunctionScope, compile_gpu_function, pixel_processor_with_dependencies};
 
     let executor = NativeFilters::new(true, None);
     let size = [256, 128];
@@ -1413,8 +1413,8 @@ fn resident_pixel_sampling_and_vector_normalization_match_the_cpu() {
 #[test]
 #[cfg_attr(not(feature = "compute-adapter-tests"), ignore = "requires an admitted compute adapter")]
 fn blend_opacity_function_writes_filter_settings_without_readback() {
-    use materialcraft_core::{FunctionGraph, Value, ValueType};
-    use materialcraft_nodes::function::{EvaluationContext, EvaluationState, FunctionScope, compile_gpu_function, compile_with_literal_inputs};
+    use snipematerial_core::{FunctionGraph, Value, ValueType};
+    use snipematerial_nodes::function::{EvaluationContext, EvaluationState, FunctionScope, compile_gpu_function, compile_with_literal_inputs};
 
     let executor = NativeFilters::new(true, None);
     let definition = find("blend").unwrap();
@@ -1475,8 +1475,8 @@ fn blend_opacity_function_writes_filter_settings_without_readback() {
 #[test]
 #[cfg_attr(not(feature = "compute-adapter-tests"), ignore = "requires an admitted compute adapter")]
 fn warp_intensity_function_scales_signed_displacement_without_readback() {
-    use materialcraft_core::{FunctionGraph, Value, ValueType};
-    use materialcraft_nodes::function::{EvaluationContext, EvaluationState, FunctionScope, compile_with_literal_inputs, gpu_parameter};
+    use snipematerial_core::{FunctionGraph, Value, ValueType};
+    use snipematerial_nodes::function::{EvaluationContext, EvaluationState, FunctionScope, compile_with_literal_inputs, gpu_parameter};
 
     let executor = NativeFilters::new(true, None);
     let definition = find("warp").unwrap();
@@ -1530,8 +1530,8 @@ fn warp_intensity_function_scales_signed_displacement_without_readback() {
 #[test]
 #[ignore = "requires an admitted compute adapter"]
 fn device_function_value_feeds_a_resident_pixel_function() {
-    use materialcraft_core::{FunctionGraph, Value, ValueType};
-    use materialcraft_nodes::function::{EvaluationContext, EvaluationState, FunctionScope, compile, compile_gpu_function};
+    use snipematerial_core::{FunctionGraph, Value, ValueType};
+    use snipematerial_nodes::function::{EvaluationContext, EvaluationState, FunctionScope, compile, compile_gpu_function};
 
     let executor = NativeFilters::new(true, None);
     let input = Image::gray(8, 8, |x, y| ((x + 3 * y) % 17) as f32 / 16.0).with_integer_sampling(true);
@@ -1598,7 +1598,7 @@ fn device_function_value_feeds_a_resident_pixel_function() {
 #[test]
 #[ignore = "requires an admitted compute adapter"]
 fn resized_gray_blends_and_transforms_match_stored_levels() {
-    use materialcraft_core::Value;
+    use snipematerial_core::Value;
     let executor = NativeFilters::new(true, None);
     let variables = BTreeMap::new();
     for format in [OutputFormat::U8, OutputFormat::U16] {
@@ -1707,7 +1707,7 @@ mod blur_short;
 #[test]
 #[ignore = "requires an admitted compute adapter"]
 fn mixed_grid_material_filters_preserve_stored_pixels_without_host_copies() {
-    use materialcraft_core::Value;
+    use snipematerial_core::Value;
     let executor = NativeFilters::new(true, None);
     let variables = BTreeMap::new();
     for format in [OutputFormat::U8, OutputFormat::U16] {
@@ -1798,7 +1798,7 @@ fn mixed_grid_material_filters_preserve_stored_pixels_without_host_copies() {
 #[test]
 #[ignore = "requires an admitted compute adapter"]
 fn normalized_blend_interpretations_match_the_cpu_with_a_mask() {
-    use materialcraft_core::Value;
+    use snipematerial_core::Value;
     let executor = NativeFilters::new(true, None);
     let definition = find("blend").unwrap();
     let variables = BTreeMap::new();

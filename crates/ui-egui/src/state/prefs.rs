@@ -76,8 +76,8 @@ pub struct Prefs {
 impl Prefs {
     /// Start interactive previews without subdivision. Explicit saved views and
     /// the headless renderer keep their own displacement setting.
-    pub(crate) fn initial_view3d(&self) -> materialcraft_engine::View3d {
-        self.default_view3d.clone().unwrap_or_else(|| materialcraft_engine::View3d { displacement: false, ..Default::default() })
+    pub(crate) fn initial_view3d(&self) -> snipematerial_engine::View3d {
+        self.default_view3d.clone().unwrap_or_else(|| snipematerial_engine::View3d { displacement: false, ..Default::default() })
     }
 
     /// Most packages the recent list can hold

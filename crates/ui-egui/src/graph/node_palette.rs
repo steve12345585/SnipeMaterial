@@ -24,7 +24,7 @@ impl NodePalette {
             NodeType::Function("passthrough") => self.material.tone("dot"),
             NodeType::Material(def) => self.material.tone(def),
             NodeType::Function("instance") => self.graph.function_instance(),
-            NodeType::Function(op) => self.graph.function_category(materialcraft_engine::nodes::function::definition(op).map_or("", |def| def.category)),
+            NodeType::Function(op) => self.graph.function_category(snipematerial_engine::nodes::function::definition(op).map_or("", |def| def.category)),
             NodeType::Pattern(kind) => self.graph.fx_kind(kind),
         }
     }
@@ -45,8 +45,8 @@ mod tests {
     use super::*;
     use craft_theme::TokenGroup;
     use craft_theme::{Appearance, Contrast, Mode, Size, TextSize, builtins, contrast_ratio, resolve, text_contrast_min};
-    use materialcraft_engine::core::PatternNodeKind;
-    use materialcraft_engine::nodes;
+    use snipematerial_engine::core::PatternNodeKind;
+    use snipematerial_engine::nodes;
 
     #[test]
     fn function_families_share_their_header_tone_and_material_definitions_have_readable_faces() {

@@ -53,7 +53,7 @@ pub(super) fn input_editor(
 }
 
 pub(crate) fn edit_input_value(
-    app: &mut crate::MaterialCraftApp,
+    app: &mut crate::SnipeMaterialApp,
     ui: &mut Ui,
     exposed: &ExposedParameter,
     current: &Value,
@@ -63,7 +63,7 @@ pub(crate) fn edit_input_value(
 }
 
 pub(super) fn input_control(
-    app: &mut crate::MaterialCraftApp,
+    app: &mut crate::SnipeMaterialApp,
     ui: &mut Ui,
     exposed: &ExposedParameter,
     current: &Value,
@@ -272,12 +272,12 @@ fn number_field(ui: &mut Ui, exposed: &ExposedParameter, name: &str, number: f64
 /// Pins number formatting to `en-US` for `build_ui_state` harnesses, which keep this input across passes.
 #[cfg(test)]
 pub(super) fn install_decimal_point_runtime(ctx: &egui::Context) {
-    crate::MaterialCraftApp::install_headless_runtime(ctx, None).expect("runtime");
+    crate::SnipeMaterialApp::install_headless_runtime(ctx, None).expect("runtime");
 
     let (i18n, problems) = craft_i18n::I18n::from_owned(std::iter::empty(), &[]);
     assert!(problems.is_empty(), "{problems:?}");
     i18n.set_format(craft_i18n::Format::from_tag("en-US"));
-    let info = craft_host::AppInfo { id: "materialcraft", name: "MaterialCraft", version: materialcraft_engine::VERSION };
+    let info = craft_host::AppInfo { id: "snipematerial", name: "SnipeMaterial", version: snipematerial_engine::VERSION };
     let host = std::sync::Arc::new(craft_host::Host::builder(info).i18n(std::sync::Arc::new(i18n)).build());
 
     craft_ui::shell::embed::before_input(ctx, |_| {
@@ -363,7 +363,7 @@ mod tests {
         input.max = 2.8;
         input.clamp = true;
         input.editor = Some(editor);
-        let state = State { app: MaterialCraftApp::headless(materialcraft_engine::new_session(), UiState::default()), value: initial.clone() };
+        let state = State { app: SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default()), value: initial.clone() };
         let mut harness = Harness::builder().with_context_setup(install_decimal_point_runtime).build_ui_state(
             |ui, state: &mut State| {
                 let State { app, value } = state;

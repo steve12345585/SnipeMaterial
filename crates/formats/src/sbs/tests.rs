@@ -788,7 +788,7 @@ fn inferred_instance_inputs_respect_the_typed_interface_limit() {
 
 #[test]
 fn large_embedded_canvases_and_deep_folders_survive_native_project_round_trip() {
-    use materialcraft_core::{FunctionGraph, PatternGraph, PatternNodeKind};
+    use snipematerial_core::{FunctionGraph, PatternGraph, PatternNodeKind};
     let mut package = Package::new("Large canvases");
     let mut material = Graph::new("Pattern");
     material.folder = (0..80).map(|i| format!("Folder{i}")).collect::<Vec<_>>().join("/");

@@ -2,7 +2,7 @@ use super::ATOMIC;
 use super::input_resize::sampled_input;
 use crate::{CookContext, CookResult, NodeDefinition, node};
 use craft_texture::{Image, Kind, Limits};
-use materialcraft_core::OutputFormat;
+use snipematerial_core::OutputFormat;
 use std::future::Future;
 
 /// The destination grid is the size of the intensity map. The source can have a larger grid.
@@ -188,7 +188,7 @@ pub async fn directional_warp_sliced<F: Future<Output = bool>>(context: &CookCon
 mod offset_tests {
     use super::*;
     use crate::resolve_params;
-    use materialcraft_core::Value;
+    use snipematerial_core::Value;
     use std::collections::BTreeMap;
 
     fn warped(map: f32, offset: f32, nearest: bool) -> Image {

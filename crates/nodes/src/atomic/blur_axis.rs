@@ -1,6 +1,6 @@
 use super::box_filter;
 use craft_texture::Image;
-use materialcraft_core::OutputFormat;
+use snipematerial_core::OutputFormat;
 use std::sync::{Arc, atomic::AtomicBool};
 
 /// One separable pass in source texels, after resolving size, pixel ratio and tiling.

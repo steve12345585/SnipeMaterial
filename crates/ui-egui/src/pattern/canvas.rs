@@ -315,7 +315,7 @@ fn canvas(app: &mut SnipeMaterialApp, editor: &mut PatternEditor, ui: &mut Ui) {
     }
 
     if let Some(wire) = &editor.menu_wire {
-        let target = materialcraft_engine::SelectionTarget::Pattern(editor.node);
+        let target = snipematerial_engine::SelectionTarget::Pattern(editor.node);
         crate::graph::wire_actions::wire_menu(app, ui, &response.collection.response, wire, editor.menu_at, &editor.selected_wire_refs(app), Some(&target));
         return;
     }

@@ -1,7 +1,7 @@
 use crate::{Cache, Cooked, NodeOutput, NodeResult, Options, prepared_graph::PreparedGraph};
-use materialcraft_core::{NodeId, OutputFormat, Value};
-use materialcraft_nodes::atomic::{GrayFilter, WarpSampling};
-use materialcraft_nodes::ops::SWITCH_BLEND_MODE;
+use snipematerial_core::{NodeId, OutputFormat, Value};
+use snipematerial_nodes::atomic::{GrayFilter, WarpSampling};
+use snipematerial_nodes::ops::SWITCH_BLEND_MODE;
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::{Arc, Mutex, PoisonError},
@@ -87,7 +87,7 @@ impl GrayFilterGraph {
                 "blend"
                     if properties.parameters.get("mode").and_then(Value::as_i32) == Some(SWITCH_BLEND_MODE)
                         && graph.index.input_of(id, "mask").is_none()
-                        && materialcraft_nodes::atomic::blend_crop(&properties.parameters).is_none() =>
+                        && snipematerial_nodes::atomic::blend_crop(&properties.parameters).is_none() =>
                 {
                     let opacity = scalar("opacity")?.clamp(0.0, 1.0);
                     let fg = input("foreground");
@@ -173,7 +173,7 @@ impl GrayFilterGraph {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use materialcraft_core::{Graph, Package};
+    use snipematerial_core::{Graph, Package};
 
     #[test]
     fn four_directional_samples_fit_in_fewer_working_planes_than_eager_warps() {

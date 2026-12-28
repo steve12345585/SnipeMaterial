@@ -1,5 +1,5 @@
 use craft_texture::Kind;
-use materialcraft_core::OutputFormat;
+use snipematerial_core::OutputFormat;
 
 #[derive(Clone, Copy)]
 pub enum GpuFunctionOutput {

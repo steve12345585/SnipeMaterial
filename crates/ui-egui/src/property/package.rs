@@ -1,5 +1,5 @@
 use super::section;
-use crate::{MaterialCraftApp, i18n::tr};
+use crate::{SnipeMaterialApp, i18n::tr};
 use craft_ui::contract::{Bind, FieldLayout, Props as _, Show as _, ShowContainer as _, Sizing};
 use craft_ui::display::{Shade, Text};
 use craft_ui::form::Field;
@@ -8,7 +8,7 @@ use egui::Ui;
 
 /// The package row's inspector: its name and where it is saved, read-only. The package description and metadata are
 /// tracked in #458.
-pub(super) fn show(app: &mut MaterialCraftApp, ui: &mut Ui, document: u64) {
+pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, document: u64) {
     let Some((_, package, path, _)) = app.session.open_packages().into_iter().find(|(id, ..)| *id == document) else { return };
     let name = package.name.clone();
     let location = path.map_or_else(|| tr("Not saved yet").to_string(), str::to_string);

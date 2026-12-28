@@ -1,4 +1,4 @@
-use materialcraft_core::NodeId;
+use snipematerial_core::NodeId;
 
 #[derive(Clone, Debug)]
 pub(super) struct Entry {

@@ -13,7 +13,7 @@ mod display;
 mod histogram;
 
 /// Channel counts shared by the image view and the Levels inspector.
-pub(crate) fn channel_bins(image: &materialcraft_engine::image::Image, channel: materialcraft_engine::HistogramChannel) -> Vec<[u32; histogram::BINS]> {
+pub(crate) fn channel_bins(image: &snipematerial_engine::image::Image, channel: snipematerial_engine::HistogramChannel) -> Vec<[u32; histogram::BINS]> {
     histogram::Histogram::of(image, channel).series
 }
 
@@ -110,7 +110,7 @@ fn shown_name(app: &SnipeMaterialApp, node: snipematerial_engine::core::NodeId) 
     app.session.graph().ok()?.node(node).ok().map(crate::graph::node_label)
 }
 
-fn image_name(app: &MaterialCraftApp) -> Option<String> {
+fn image_name(app: &SnipeMaterialApp) -> Option<String> {
     if let Some(pin) = &app.view2d.pinned {
         return pin.name.clone();
     }
@@ -123,7 +123,7 @@ pub(crate) use pinned_image::{active_target, is_pinned, pinned_source, refresh_p
 pub(crate) use viewport::with_background;
 
 /// Pan in the same coordinates the viewport uses to display the physical image.
-pub(crate) fn current_view(app: &MaterialCraftApp, area: Rect) -> Option<craft_behavior::CanvasView> {
+pub(crate) fn current_view(app: &SnipeMaterialApp, area: Rect) -> Option<craft_behavior::CanvasView> {
     Some(viewport::image_view(app, area, app.view2d.image_size?))
 }
 
@@ -139,7 +139,7 @@ pub(crate) fn image_rect(app: &SnipeMaterialApp, area: Rect) -> Option<Rect> {
 pub(crate) use viewport::pick_background;
 
 /// The exact displayed frame for clipboard callers, including commands received between draw passes
-pub(crate) fn copy_snapshot(app: &MaterialCraftApp) -> Result<Option<materialcraft_engine::DisplaySnapshot>, &'static str> {
+pub(crate) fn copy_snapshot(app: &SnipeMaterialApp) -> Result<Option<snipematerial_engine::DisplaySnapshot>, &'static str> {
     let Some(shown) = Shown::current(app) else { return Ok(None) };
     if shown.refining_to.is_some() {
         return Err(tr("The full-resolution image is not ready yet"));
@@ -163,10 +163,10 @@ pub(crate) fn copy_snapshot(app: &MaterialCraftApp) -> Result<Option<materialcra
         let size = [width, height];
         let mixed = background.pixels(size, size, &pixels, app.view2d.shown_premultiplied, false).ok_or_else(|| tr("Invalid displayed RGBA pixels"))?;
 
-        return Ok(Some(materialcraft_engine::DisplaySnapshot::image(width, height, std::sync::Arc::new(mixed), true)));
+        return Ok(Some(snipematerial_engine::DisplaySnapshot::image(width, height, std::sync::Arc::new(mixed), true)));
     }
 
-    Ok(Some(materialcraft_engine::DisplaySnapshot::image(width, height, pixels, app.view2d.shown_premultiplied)))
+    Ok(Some(snipematerial_engine::DisplaySnapshot::image(width, height, pixels, app.view2d.shown_premultiplied)))
 }
 
 /// Runs the 2D view's command `id` (`view2d.fit`, `view2d.tiled`, `view2d.channel.*`); true when the id was its own.

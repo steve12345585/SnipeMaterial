@@ -348,17 +348,17 @@ fn main() {
     let options = eframe::NativeOptions { viewport, renderer: eframe::Renderer::Wgpu, persistence_path, ..Default::default() };
 
     // Only a regular stable run uses the Launcher's agent setting
-    let agents_dir = (!nightly && !throwaway_prefs).then(materialcraft_automation::agents::settings_dir);
+    let agents_dir = (!nightly && !throwaway_prefs).then(snipematerial_automation::agents::settings_dir);
     let mut options = eframe::NativeOptions { viewport, renderer: eframe::Renderer::Wgpu, persistence_path, ..Default::default() };
 
     // The material worker shares the presentation device and its buffer limits
     if let eframe::egui_wgpu::WgpuSetup::CreateNew(setup) = &mut options.wgpu_options.wgpu_setup {
         #[cfg(windows)]
-        materialcraft_ui_egui::configure_windows_dxc(&mut setup.instance_descriptor);
+        snipematerial_ui_egui::configure_windows_dxc(&mut setup.instance_descriptor);
         let original = setup.device_descriptor.clone();
         setup.device_descriptor = std::sync::Arc::new(move |adapter| {
             let mut descriptor = original(adapter);
-            materialcraft_ui_egui::configure_material_device(&mut descriptor, adapter);
+            snipematerial_ui_egui::configure_material_device(&mut descriptor, adapter);
             descriptor
         });
     }
@@ -415,7 +415,7 @@ fn main() {
             }
 
             Ok(Box::new(app.with_display_loss_recovery(|message| {
-                let _ = rfd::MessageDialog::new().set_title("MaterialCraft").set_description(message).set_level(rfd::MessageLevel::Error).show();
+                let _ = rfd::MessageDialog::new().set_title("SnipeMaterial").set_description(message).set_level(rfd::MessageLevel::Error).show();
             })))
         }),
     );

@@ -199,7 +199,7 @@ fn graph_seed_inheritance_can_be_edited_without_changing_the_offset() {
 
 #[test]
 fn a_graph_type_is_set_on_a_material_graph_and_refused_on_a_function_graph() {
-    use materialcraft_engine::core::{FunctionGraph, Value};
+    use snipematerial_engine::core::{FunctionGraph, Value};
     let mut function = Graph::new("Function");
     function.function = Some(FunctionGraph::constant(Value::Float(1.0)));
     let mut package = Package::new("Source");
@@ -217,7 +217,7 @@ fn a_graph_type_is_set_on_a_material_graph_and_refused_on_a_function_graph() {
 
 #[test]
 fn inactive_output_and_physical_size_edits_ignore_colliding_canvas_ids() {
-    use materialcraft_engine::core::Value;
+    use snipematerial_engine::core::Value;
     let mut package = Package::new("Document");
     let mut graph = Graph::new("Inspected");
     let output = graph.add_node("output", [0.0; 2]);

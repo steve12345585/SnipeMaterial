@@ -1,10 +1,10 @@
 //! One last desktop recovery write when the device that owns the window is lost.
 //! Compute devices have their own retry policy and never signal this path.
 
-use crate::MaterialCraftApp;
+use crate::SnipeMaterialApp;
 use eframe::egui_wgpu::RenderState;
 use eframe::wgpu::DeviceLostReason;
-use materialcraft_render::DeviceHealth;
+use snipematerial_render::DeviceHealth;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -41,7 +41,7 @@ impl DisplayLossRecovery {
     }
 }
 
-impl MaterialCraftApp {
+impl SnipeMaterialApp {
     /// Run the native app with display-loss recovery during shutdown or unwinding.
     pub fn with_display_loss_recovery(mut self, notify: impl FnOnce(String) + 'static) -> impl eframe::App {
         self.display_loss.notify = Some(Box::new(notify));
@@ -84,13 +84,13 @@ impl MaterialCraftApp {
             && let Some(notify) = self.display_loss.notify.take()
         {
             use crate::i18n::{tr, trf};
-            let mut message = tr("MaterialCraft lost its graphics device and will close.").to_owned();
+            let mut message = tr("SnipeMaterial lost its graphics device and will close.").to_owned();
             if saved > 0 {
                 message.push_str("\n\n");
                 message.push_str(&trf("Open the recovered .mcraft files in the subfolders of {folder}", &[("folder", &root.display())]));
             } else if failed > 0 {
                 message.push_str("\n\n");
-                message.push_str(&trf("MaterialCraft tried to save recovery copies in {folder}.", &[("folder", &root.display())]));
+                message.push_str(&trf("SnipeMaterial tried to save recovery copies in {folder}.", &[("folder", &root.display())]));
             }
             if failed > 0 {
                 message.push_str("\n\n");
@@ -107,11 +107,11 @@ impl MaterialCraftApp {
 mod tests {
     use super::*;
     use crate::state::UiState;
-    use materialcraft_engine::{execute, sample_session};
+    use snipematerial_engine::{execute, sample_session};
     use serde_json::json;
     use std::path::Path;
 
-    fn open_modified_package(app: &mut MaterialCraftApp, name: &str) -> u64 {
+    fn open_modified_package(app: &mut SnipeMaterialApp, name: &str) -> u64 {
         execute(&mut app.session, "file.new", &json!({"newPackage":true, "name":name, "template":"empty", "size":64})).unwrap();
         app.session.modified = true;
         app.session.document_id
@@ -119,7 +119,7 @@ mod tests {
 
     fn recovered_graph_name(root: &Path, id: u64) -> String {
         let file = std::fs::read(root.join(format!("document-{id}/1.mcraft"))).unwrap();
-        materialcraft_engine::formats::project::read(&file, "autosave.mcraft").unwrap().pkg.graphs[0].name.clone()
+        snipematerial_engine::formats::project::read(&file, "autosave.mcraft").unwrap().pkg.graphs[0].name.clone()
     }
 
     #[test]
@@ -130,7 +130,7 @@ mod tests {
         setup.instance_descriptor.backends = wgpu::Backends::NOOP;
         setup.instance_descriptor.backend_options.noop = wgpu::NoopBackendOptions::enabled();
         let display = egui_kittest::wgpu::create_render_state(setup.into(), Default::default());
-        let mut app = MaterialCraftApp::headless(sample_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(sample_session(), UiState::default());
         let health = DeviceHealth::new();
         app.display_loss.watch(&display, &egui::Context::default(), Some(health.clone()));
         let signal = Arc::downgrade(&app.display_loss.lost);
@@ -148,7 +148,7 @@ mod tests {
     #[test]
     fn loss_saves_all_dirty_packages_once_even_with_the_timer_off() {
         let root = tempfile::tempdir().unwrap();
-        let mut app = MaterialCraftApp::headless(sample_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(sample_session(), UiState::default());
         app.display_loss.destination = Some(root.path().to_owned());
         app.ui.prefs.autosave_minutes = 0;
         let clean = app.session.document_id;
@@ -185,12 +185,12 @@ mod tests {
     #[test]
     fn exit_recovers_a_clean_package_with_an_uncommitted_graph_edit() {
         use craft_behavior::value::{EditEvent, EditEvents, GestureId, Mixed};
-        use materialcraft_engine::{Session, core::Graph, core::Package, file_cmds};
+        use snipematerial_engine::{Session, core::Graph, core::Package, file_cmds};
 
         let root = tempfile::tempdir().unwrap();
         let mut package = Package::new("Draft");
         package.graphs.extend([Graph::new("Base"), Graph::new("Detail")]);
-        let mut app = MaterialCraftApp::headless(Session::new(package), UiState::default());
+        let mut app = SnipeMaterialApp::headless(Session::new(package), UiState::default());
         app.display_loss.destination = Some(root.path().to_owned());
         let document = app.session.document_id;
         let signal = app.display_loss.listener(egui::Context::default(), None);
@@ -207,7 +207,7 @@ mod tests {
         signal(DeviceLostReason::Unknown, String::new());
         eframe::App::on_exit(&mut desktop);
 
-        let mut reopened = materialcraft_engine::new_session();
+        let mut reopened = snipematerial_engine::new_session();
         let copy = root.path().join(format!("document-{document}/1.mcraft"));
         file_cmds::open_file(&mut reopened, copy.to_str().unwrap()).unwrap();
 
@@ -218,7 +218,7 @@ mod tests {
     #[test]
     fn losing_the_last_frame_still_recovers_other_packages_after_a_write_failure() {
         let root = tempfile::tempdir().unwrap();
-        let mut app = MaterialCraftApp::headless(sample_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(sample_session(), UiState::default());
         app.display_loss.destination = Some(root.path().to_owned());
         app.session.modified = true;
         std::fs::write(root.path().join(format!("document-{}", app.session.document_id)), b"occupied").unwrap();
@@ -247,7 +247,7 @@ mod tests {
         std::fs::write(&destination, b"occupied").unwrap();
 
         // Initialize the app so shutdown passes real save errors to the notification
-        let mut app = MaterialCraftApp::headless(sample_session(), UiState::default());
+        let mut app = SnipeMaterialApp::headless(sample_session(), UiState::default());
         app.session.modified = true;
         app.display_loss.destination = Some(destination.clone());
         let (send, receive) = std::sync::mpsc::channel();

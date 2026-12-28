@@ -23,7 +23,7 @@ use crate::shell::modality::Modality;
 /// The scope of the graph editor's keys: node creation, shown while the graph canvas has the keys.
 pub(crate) const GRAPH_SCOPE: CommandScope = CommandScope::new("snipematerial.graph");
 
-pub(crate) const EXPLORER_SCOPE: CommandScope = CommandScope::new("materialcraft.explorer");
+pub(crate) const EXPLORER_SCOPE: CommandScope = CommandScope::new("snipematerial.explorer");
 
 /// The scope of the 2D view's keys.
 pub(crate) const VIEW2D_SCOPE: CommandScope = CommandScope::new("snipematerial.view2d");
@@ -283,7 +283,7 @@ pub(crate) fn catalog(platform: Platform, entries: &[LibraryEntry], generation: 
     built(defs, generation)
         .replace_defaults("window.quit", Vec::new())
         .replace_defaults("edit.cut", Vec::new())
-        // Clearing a MaterialCraft edit shortcut must also free it in the linked command sets
+        // Clearing a SnipeMaterial edit shortcut must also free it in the linked command sets
         .replace_defaults("edit.select_all", Vec::new())
         .replace_defaults(RawDevelopCommands::SelectAll.id(), Vec::new())
         .replace_defaults(RawDevelopCommands::CopySettings.id(), Vec::new())
@@ -350,7 +350,7 @@ impl Now {
 
 /// Keep mouse alternatives in the same scopes, with the same enabled checks as keyboard commands.
 pub(crate) fn pointer_shortcut(
-    app: &mut MaterialCraftApp,
+    app: &mut SnipeMaterialApp,
     ctx: &egui::Context,
     panel: crate::docking::Panel,
     pos: egui::Pos2,
@@ -649,7 +649,7 @@ mod tests {
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
     fn recent_menu_tracks_order_replacement_and_modality() {
-        fn recent_rows(app: &MaterialCraftApp) -> (Vec<String>, bool) {
+        fn recent_rows(app: &SnipeMaterialApp) -> (Vec<String>, bool) {
             app.menu
                 .menus
                 .iter()
@@ -669,7 +669,7 @@ mod tests {
                 })
                 .unwrap()
         }
-        let mut app = MaterialCraftApp::headless(materialcraft_engine::new_session(), crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         app.ui.recent = vec!["A.sbs".into(), "B.sbs".into()];
         menu_bar(&mut app, Modality::Free);
         assert_eq!(recent_rows(&app), (app.ui.recent.clone(), true));

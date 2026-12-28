@@ -70,7 +70,7 @@ bytemuck = "1"
 
 # external
 thiserror = "2"
-# The command line of materialcraft-cli (RFC-0018); the generators are dev-dependencies, for the man pages and completions.
+# The command line of snipematerial-cli (RFC-0018); the generators are dev-dependencies, for the man pages and completions.
 clap = { version = "4", features = ["derive", "string"] }
 clap_complete = "4"
 clap_mangen = "0.2"

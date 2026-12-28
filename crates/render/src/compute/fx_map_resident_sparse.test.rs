@@ -78,7 +78,7 @@ fn resident_clouds_2_sparse_quadrants_match_cpu() {
     // A wide output exercises sharing a stamp list between adjacent workgroups.
     let context =
         CookContext { w: 4096, h: 256, seed: 17, format, tile: true, inputs: &[], input_formats: &[], params: &params, vars: &vars, resource: &|_| None };
-    let reference = materialcraft_nodes::output_precision::apply((definition.cook)(&context).unwrap().remove(0), format);
+    let reference = snipematerial_nodes::output_precision::apply((definition.cook)(&context).unwrap().remove(0), format);
     let (output, _, stats) = cook_with_material_inputs(&context, &[], false, format, &[], Some(&gpu), None).unwrap();
     let ComputedImage::Device(plane) = output else { panic!("expected GPU raster") };
     let bytes = stats.unwrap().readback_bytes;

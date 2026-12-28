@@ -1,8 +1,8 @@
 //! Reuse parsed SBS packages while their source and every resource the parser requested match.
 
 use super::{LibraryPlacement, NodeLibrary, placements};
-use materialcraft_core::Package;
-use materialcraft_formats::{project, sbs::SbsDocument};
+use snipematerial_core::Package;
+use snipematerial_formats::{project, sbs::SbsDocument};
 use sha2::{Digest, Sha256};
 use std::{cell::RefCell, collections::BTreeMap, sync::Arc};
 

@@ -1148,7 +1148,7 @@ fn open_embedded(definition: &str) -> Frames {
 
 #[test]
 fn fx_wire_drop_adds_and_connects_in_both_directions_as_one_edit() {
-    use materialcraft_engine::core::{PatternGraph, PatternNodeKind};
+    use snipematerial_engine::core::{PatternGraph, PatternNodeKind};
 
     for port in ["output2", "input"] {
         let mut frames = Frames::new(new_session());
@@ -1196,7 +1196,7 @@ fn fx_wire_drop_adds_and_connects_in_both_directions_as_one_edit() {
         assert_unfilled_dot(&mut frames, dot, super::NodeType::Pattern(PatternNodeKind::Dot));
         let point = frames.app.pattern_editor.as_ref().unwrap().view.to_doc(drop);
         let expected =
-            materialcraft_engine::graph_grid::snap_position([point.x as f32, point.y as f32], frames.app.session.snap_grid(frames.app.ui.prefs.snap_to_grid));
+            snipematerial_engine::graph_grid::snap_position([point.x as f32, point.y as f32], frames.app.session.snap_grid(frames.app.ui.prefs.snap_to_grid));
         frames.click(row.center(), Modifiers::NONE);
         frames.run(Vec::new(), Modifiers::NONE);
 
@@ -1331,13 +1331,13 @@ fn a_node_added_from_the_canvas_menu_lands_where_the_menu_was_opened() {
     assert!(graph.pins.is_empty() && graph.comments.is_empty() && graph.frames.is_empty(), "the parent graph keeps its annotations");
     let pattern = frames.app.pattern_editor.as_ref().unwrap().current(&frames.app).unwrap();
     assert_eq!((pattern.annotations.pins.len(), pattern.annotations.comments.len(), pattern.annotations.frames.len()), (1, 1, 1));
-    assert!(pattern.nodes.iter().any(|node| node.kind == materialcraft_engine::core::PatternNodeKind::Dot));
+    assert!(pattern.nodes.iter().any(|node| node.kind == snipematerial_engine::core::PatternNodeKind::Dot));
 }
 
 #[test]
 fn tiny_zoom_marquee_picks_nodes_where_they_are_drawn() {
     let mut session = new_session();
-    let mut next = materialcraft_engine::core::Graph::new("Widely spaced");
+    let mut next = snipematerial_engine::core::Graph::new("Widely spaced");
     next.add_node("uniform", [-1e11; 2]);
     next.add_node("uniform", [1e11; 2]);
     session.pkg.graphs.push(next);
@@ -1425,7 +1425,7 @@ fn mac_trackpad_scroll_pans_the_graph_while_pinching_and_wheeling_zoom() {
     for kind in ["material", "function", "fx_map"] {
         let mut session = new_session();
         if kind == "function" {
-            materialcraft_engine::execute(&mut session, "file.new", &json!({"kind": "function"})).unwrap();
+            snipematerial_engine::execute(&mut session, "file.new", &json!({"kind": "function"})).unwrap();
         }
         let mut frames = Frames::new(session);
         craft_ui::testing::windows::set_os(&frames.ctx, craft_host::target::Os::Mac);
@@ -1436,7 +1436,7 @@ fn mac_trackpad_scroll_pans_the_graph_while_pinching_and_wheeling_zoom() {
         for _ in 0..3 {
             frames.run(Vec::new(), Modifiers::NONE);
         }
-        let view = |app: &MaterialCraftApp| match kind {
+        let view = |app: &SnipeMaterialApp| match kind {
             "material" => app.ui.graph_camera.view(app.graph.view),
             "fx_map" => app.pattern_editor.as_ref().unwrap().view,
             _ => app.function_editor.as_ref().unwrap().view,
@@ -1471,7 +1471,7 @@ fn function_and_processor_quick_toolbars_contain_only_graph_helpers_and_add_a_do
     for kind in ["function", "pixel_processor"] {
         let mut frames = if kind == "function" {
             let mut session = new_session();
-            materialcraft_engine::execute(&mut session, "file.new", &json!({"kind": "function"})).unwrap();
+            snipematerial_engine::execute(&mut session, "file.new", &json!({"kind": "function"})).unwrap();
             Frames::new(session)
         } else {
             open_embedded(kind)

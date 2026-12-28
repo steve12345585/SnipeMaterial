@@ -967,13 +967,13 @@ fn displayed_command(app: &mut SnipeMaterialApp, ctx: &egui::Context, id: &str, 
 
 /// Execute the same command for immediate and worker-prepared display snapshots.
 pub(crate) fn run_displayed(
-    app: &mut MaterialCraftApp,
+    app: &mut SnipeMaterialApp,
     ctx: &egui::Context,
     id: &str,
     params: &Value,
-    snapshot: materialcraft_engine::DisplaySnapshot,
+    snapshot: snipematerial_engine::DisplaySnapshot,
 ) -> Value {
-    use materialcraft_engine::DisplaySnapshot;
+    use snipematerial_engine::DisplaySnapshot;
 
     app.session.begin_display_handoff(snapshot);
     let result = crate::cook::guard("command request", || {
@@ -1260,7 +1260,7 @@ mod tests {
         assert_eq!(reply["ok"], true, "{reply}");
         assert_eq!(app.ui.prefs.cook_resources, app.session.cook_resources);
         let saved: crate::UiState = serde_json::from_value(serde_json::to_value(&app.ui).unwrap()).unwrap();
-        let mut restored = MaterialCraftApp::headless(materialcraft_engine::sample_session(), saved);
+        let mut restored = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), saved);
         restored.session.graph_mut().unwrap().size = [5; 2];
         restored.session.cook();
         assert!(restored.session.blur_executor.is_none());
@@ -1354,7 +1354,7 @@ mod tests {
         let opened = request(&mut h, &tx, "ui.graph.openTab", json!({"breadcrumb": 0}));
         let other = opened["result"]["tab"].as_u64().unwrap();
         assert_ne!(original, other);
-        let run = |h: &mut egui_kittest::Harness<'static, MaterialCraftApp>, id: &str, params: Value| {
+        let run = |h: &mut egui_kittest::Harness<'static, SnipeMaterialApp>, id: &str, params: Value| {
             let reply = request(h, &tx, "command.run", json!({"id": id, "params": params}));
             assert_eq!(reply["ok"], true, "{reply}");
             reply["result"].clone()

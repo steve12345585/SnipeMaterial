@@ -1,6 +1,6 @@
-//! Headless MaterialCraft command line: inspect, script, cook, export and render packages, and
+//! Headless SnipeMaterial command line: inspect, script, cook, export and render packages, and
 //! serve agents over MCP or JSON lines. Never opens a window. `run` is the whole program, so it can
-//! be tested in-process as well as through the binary; `materialcraft-cli --help` lists the
+//! be tested in-process as well as through the binary; `snipematerial-cli --help` lists the
 //! subcommands. The conventions are RFC-0018's: exit 0, 1 (a command failed) or 2 (a usage error),
 //! results on stdout, `error: <message>` on stderr.
 #![forbid(unsafe_code)]
@@ -15,10 +15,10 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use clap::CommandFactory;
-use materialcraft_automation::agents::{self, WhenAppClosed};
-use materialcraft_automation::live::LiveConfig;
-use materialcraft_automation::security::{client_token, server_token};
-use materialcraft_automation::{AuthorizedWorkspace, BridgeClient, Filesystem, Headless, MaterialCraftMcp, RenderOptions, rpc};
+use snipematerial_automation::agents::{self, WhenAppClosed};
+use snipematerial_automation::live::LiveConfig;
+use snipematerial_automation::security::{client_token, server_token};
+use snipematerial_automation::{AuthorizedWorkspace, BridgeClient, Filesystem, Headless, SnipeMaterialMcp, RenderOptions, rpc};
 use serde_json::{Value, json};
 
 use args::{
@@ -27,7 +27,7 @@ use args::{
 };
 use error::{CliError, unicode};
 
-/// Writes a line. A closed pipe (`materialcraft-cli nodes | head`) is not worth an error: the rest
+/// Writes a line. A closed pipe (`snipematerial-cli nodes | head`) is not worth an error: the rest
 /// of the output is dropped.
 macro_rules! outln {
     ($to:expr, $($arg:tt)*) => {
@@ -35,12 +35,12 @@ macro_rules! outln {
     };
 }
 
-/// `materialcraft-cli <version> (<commit> <date>)`'s version part.
+/// `snipematerial-cli <version> (<commit> <date>)`'s version part.
 fn version() -> String {
-    let sha = env!("MATERIALCRAFT_BUILD_SHA");
+    let sha = env!("SNIPEMATERIAL_BUILD_SHA");
     let short = sha.get(..7).unwrap_or(sha);
-    let date = env!("MATERIALCRAFT_BUILD_DATE");
-    if short.is_empty() { materialcraft_engine::VERSION.to_string() } else { format!("{} ({short} {date})", materialcraft_engine::VERSION) }
+    let date = env!("SNIPEMATERIAL_BUILD_DATE");
+    if short.is_empty() { snipematerial_engine::VERSION.to_string() } else { format!("{} ({short} {date})", snipematerial_engine::VERSION) }
 }
 
 /// The command line's clap definition.
@@ -67,7 +67,7 @@ where
 {
     let args: Vec<OsString> = args.into_iter().map(Into::into).collect();
     if let Some(argument) = nightly_protocol_argument(&args) {
-        outln!(err, "error: {argument} is the MaterialCraft Nightly GUI's protocol; this tool has no such channel");
+        outln!(err, "error: {argument} is the SnipeMaterial Nightly GUI's protocol; this tool has no such channel");
         return 2;
     }
 
@@ -113,12 +113,12 @@ fn dispatch(command: Command, out: &mut dyn Write, err: &mut dyn Write) -> Resul
 }
 
 /// A headless session on `input` (an .sbs package, or `sample`), with local file access. A single
-/// command cooks on the CPU unless MATERIALCRAFT_COMPUTE asks for GPU filters; a batch keeps the
+/// command cooks on the CPU unless SNIPEMATERIAL_COMPUTE asks for GPU filters; a batch keeps the
 /// engine's default, so its steps share one device.
 fn open(input: &Path, batch: bool) -> Result<Headless, CliError> {
     let mut session = Headless::default_session();
     if !batch {
-        session.cook_resources.gpu_filters = matches!(std::env::var("MATERIALCRAFT_COMPUTE").as_deref(), Ok("gpu" | "auto"));
+        session.cook_resources.gpu_filters = matches!(std::env::var("SNIPEMATERIAL_COMPUTE").as_deref(), Ok("gpu" | "auto"));
     }
     let mut h = Headless::new(session, Filesystem::TrustedLocal);
     if input != Path::new("sample") {
@@ -301,7 +301,7 @@ fn render(a: &RenderArgs, out: &mut dyn Write) -> Result<(), CliError> {
         displacement: a.displacement,
     };
     let rendered = h.render_png(&options)?;
-    materialcraft_engine::formats::write_atomic(&a.output, &rendered.png).map_err(|source| CliError::Write { path: a.output.clone(), source })?;
+    snipematerial_engine::formats::write_atomic(&a.output, &rendered.png).map_err(|source| CliError::Write { path: a.output.clone(), source })?;
     print(out, &json!({"path": a.output.to_string_lossy(), "width": rendered.width, "height": rendered.height}))?;
     Ok(())
 }
@@ -316,7 +316,7 @@ fn workspace(roots: &RootArgs) -> Result<Filesystem, CliError> {
 }
 
 /// What `--bridge` says on stderr while it still works.
-const BRIDGE_DEPRECATED: &str = "materialcraft-cli: `mcp --bridge` is deprecated and goes away in the next release: turn on Edit > Preferences > AI Agents > Let AI agents use this window in MaterialCraft (with the suite's AI-MCP flag, ArtCraft Launcher > Settings > AI agents instead) and run plain `materialcraft-cli mcp`, which finds the open window by itself";
+const BRIDGE_DEPRECATED: &str = "snipematerial-cli: `mcp --bridge` is deprecated and goes away in the next release: turn on Edit > Preferences > AI Agents > Let AI agents use this window in SnipeMaterial (with the suite's AI-MCP flag, ArtCraft Launcher > Settings > AI agents instead) and run plain `snipematerial-cli mcp`, which finds the open window by itself";
 
 /// `mcp`: `--bridge` (deprecated) drives an app started with `--control`. Otherwise plain `mcp`
 /// uses the open window where agents may reach it, which needs the app's settings folder to publish
@@ -325,11 +325,11 @@ fn mcp(a: &McpArgs, err: &mut dyn Write) -> Result<(), CliError> {
     let rt = tokio::runtime::Runtime::new().map_err(CliError::Serve)?;
     let server = if let Some(port) = a.bridge {
         outln!(err, "{BRIDGE_DEPRECATED}");
-        MaterialCraftMcp::bridge(BridgeClient::new(port, client_token(port, a.token.clone())?))
+        SnipeMaterialMcp::bridge(BridgeClient::new(port, client_token(port, a.token.clone())?))
     } else {
         let when_closed = a.when_closed.as_deref().and_then(WhenAppClosed::parse);
         match (a.headless, agents::settings_dir()) {
-            (false, Some(dir)) => MaterialCraftMcp::live(live_config(a, dir, when_closed)?),
+            (false, Some(dir)) => SnipeMaterialMcp::live(live_config(a, dir, when_closed)?),
             _ => {
                 if when_closed.is_some() {
                     return Err(CliError::WhenClosedWithoutWindow);
@@ -339,11 +339,11 @@ fn mcp(a: &McpArgs, err: &mut dyn Write) -> Result<(), CliError> {
                     return Err(CliError::HeadlessRootsMissing);
                 }
 
-                MaterialCraftMcp::headless(Headless::new(Headless::default_session(), workspace(&a.roots)?))
+                SnipeMaterialMcp::headless(Headless::new(Headless::default_session(), workspace(&a.roots)?))
             }
         }
     };
-    rt.block_on(server.serve_stdio()).map_err(|e| CliError::Automation(materialcraft_automation::AutomationError::Other(e.to_string())))
+    rt.block_on(server.serve_stdio()).map_err(|e| CliError::Automation(snipematerial_automation::AutomationError::Other(e.to_string())))
 }
 
 /// Plain `mcp`: the app's settings folder (its connection file, token and agent settings), the
@@ -369,9 +369,9 @@ fn serve(a: &ServeArgs, err: &mut dyn Write) -> Result<(), CliError> {
             let listener = rpc::bind_tcp(port)?;
             let addr = listener.local_addr().map_err(CliError::Serve)?;
             let (token, file) = server_token(addr.port())?;
-            outln!(err, "materialcraft-cli: serving JSON lines on {addr}");
+            outln!(err, "snipematerial-cli: serving JSON lines on {addr}");
             if let Some(f) = &file {
-                outln!(err, "materialcraft-cli: token in {}", f.display());
+                outln!(err, "snipematerial-cli: token in {}", f.display());
             }
             rpc::serve_listener(listener, h, token)?;
         }

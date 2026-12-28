@@ -39,8 +39,8 @@ pub const SETTINGS_FILE: &str = "agents.json";
 pub const FOLDERS_METHOD: &str = "agent.folders";
 /// The settings folder a package wrapper or a test sets (the desktop app reads the same variable).
 pub const DATA_DIR_ENV: &str = "SNIPEMATERIAL_DATA_DIR";
-/// MaterialCraft-era name of [`DATA_DIR_ENV`], still honoured so packaged wrappers keep working.
-pub const LEGACY_DATA_DIR_ENV: &str = "MATERIALCRAFT_DATA_DIR";
+/// SnipeMaterial-era name of [`DATA_DIR_ENV`], still honoured so packaged wrappers keep working.
+pub const LEGACY_DATA_DIR_ENV: &str = "SNIPEMATERIAL_DATA_DIR";
 /// Scripted runs: the app keeps no settings, so it takes no agents and the CLI finds no window.
 pub const NO_PREFS_ENV: &str = "SNIPEMATERIAL_NO_PREFS";
 
@@ -64,7 +64,7 @@ pub fn settings_dir() -> Option<PathBuf> {
 
 /// The folder eframe's `storage_dir("SnipeMaterial")` names, found without eframe: the roaming
 /// application data folder's `SnipeMaterial\data` on Windows, `Library/Application Support/SnipeMaterial`
-/// on macOS and the XDG data folder's `snipematerial` elsewhere. A MaterialCraft-era folder is
+/// on macOS and the XDG data folder's `snipematerial` elsewhere. A SnipeMaterial-era folder is
 /// adopted when the new one does not exist yet.
 pub fn stable_settings_dir() -> Option<PathBuf> {
     let data = dirs::data_dir()?;
@@ -79,11 +79,11 @@ pub fn stable_settings_dir() -> Option<PathBuf> {
         return Some(dir);
     }
     let legacy = if cfg!(windows) {
-        data.join("MaterialCraft").join("data")
+        data.join("SnipeMaterial").join("data")
     } else if cfg!(target_os = "macos") {
-        data.join("MaterialCraft")
+        data.join("SnipeMaterial")
     } else {
-        data.join("materialcraft")
+        data.join("snipematerial")
     };
     Some(if legacy.exists() { legacy } else { dir })
 }
