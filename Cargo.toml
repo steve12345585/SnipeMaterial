@@ -155,6 +155,9 @@ craft-fonts-build = { git = "https://github.com/steve12345585/snipe-libs", rev =
 craft-texture = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34", features = ["parallel"] }
 
 # egui 0.37 and winit: the suite's forks (steve12345585/snipe-egui, steve12345585/snipe-winit), as craft-libs pins them.
+craft-material-graph = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+craft-psd = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
+
 [patch.crates-io]
 # BEGIN port-kit framework overrides
 krilla = { git = "https://github.com/steve12345585/snipe-libs", rev = "fc41d85e34" }
@@ -182,7 +185,7 @@ egui_system_font_provider = { git = "https://github.com/steve12345585/snipe-egui
 eframe = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
 egui_demo_lib = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
 egui_inspection = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
-winit = { git = "https://github.com/steve12345585/snipe-winit", rev = "60d49bec0ab21a0f085dd0f89587771d42fdeda4" }
+winit = { git = "https://github.com/steve12345585/snipe-winit", rev = "e1b98f89a93430392b5aad0c106873e691c2d013", package = "snipe-winit" }
 # END port-kit framework overrides
 # port-kit overridden: ecolor = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
 # port-kit overridden: emath = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
@@ -193,7 +196,7 @@ winit = { git = "https://github.com/steve12345585/snipe-winit", rev = "60d49bec0
 # port-kit overridden: egui-wgpu = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
 # port-kit overridden: egui_glow = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
 # port-kit overridden: eframe = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
-# port-kit overridden: winit = { git = "https://github.com/steve12345585/snipe-winit", rev = "60d49bec0ab21a0f085dd0f89587771d42fdeda4" }
+# port-kit overridden: winit = { git = "https://github.com/steve12345585/snipe-winit", rev = "e1b98f89a93430392b5aad0c106873e691c2d013", package = "snipe-winit" }
 # port-kit overridden: egui_kittest = { git = "https://github.com/steve12345585/snipe-egui", rev = "663876687" }
 # egui-phosphor has no release for egui 0.37 (vendor/egui-phosphor/VENDORED.md).
 egui-phosphor = { path = "vendor/egui-phosphor" }
