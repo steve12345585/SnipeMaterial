@@ -1,15 +1,14 @@
 //! Copy, Cut and Paste of graph nodes through platform clipboard events
 
-use egui::{Event, Modifiers, OutputCommand, vec2};
-use egui_kittest::kittest::{NodeT, Queryable};
-use egui_kittest::{Harness, Node};
+use egui::{Event, OutputCommand, vec2};
+use egui_kittest::Harness;
 use snipematerial_ui_egui::{SnipeMaterialApp, UiState};
 use serde_json::json;
 
 /// Two wired nodes, both selected, in the whole window with the runtime installed
 fn harness() -> Harness<'static, SnipeMaterialApp> {
     let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
-    app.session.preview_size = Some(32);
+    app.session.graph_mut().unwrap().size = [5; 2];
     let source = app.run("graph.node.add", json!({"def": "uniform", "at": [0, 0]})).unwrap()["id"].as_u64().unwrap();
     let levels = app.run("graph.node.add", json!({"def": "levels", "connectFrom": {"node": source}})).unwrap()["id"].as_u64().unwrap();
     app.run("graph.select", json!({"ids": [source, levels]})).unwrap();
@@ -31,32 +30,6 @@ fn copied_text(harness: &Harness<'static, SnipeMaterialApp>) -> String {
         .iter()
         .find_map(|command| if let OutputCommand::CopyText(text) = command { Some(text.clone()) } else { None })
         .expect("a node copy fills the system clipboard, so the desktop's Paste key sends an event")
-}
-
-/// Steps a few frames and returns the text one of them offered: a menu pick fires in its frame and runs after it.
-fn copied_within_frames(harness: &mut Harness<'static, SnipeMaterialApp>) -> String {
-    for _ in 0..4 {
-        harness.step();
-        let offered = harness.output().platform_output.commands.iter().find_map(|command| match command {
-            OutputCommand::CopyText(text) => Some(text.clone()),
-            _ => None,
-        });
-        if let Some(text) = offered {
-            return text;
-        }
-    }
-    String::new()
-}
-
-/// The menu row whose name starts with `label`; the name may go on with the row's shortcut text. Only menu rows count:
-/// a view's toolbar button may start with the same word ("Copy image to the clipboard").
-fn row<'h>(harness: &'h Harness<'static, SnipeMaterialApp>, label: &'h str) -> Node<'h> {
-    harness
-        .query_all_by_label_contains(label)
-        .find(|node| {
-            node.accesskit_node().role() == egui::accesskit::Role::MenuItem && node.accesskit_node().label().is_some_and(|name| name.starts_with(label))
-        })
-        .unwrap_or_else(|| panic!("no row named {label}"))
 }
 
 /// Steps the frame an event arrives in and the next: the runtime hands a frame's fired commands to the app before the

@@ -81,6 +81,9 @@ impl PatternEditor {
     /// The selected wires, as references, in the order they were picked (the refs need the graph, which the editor
     /// does not hold); an id no live wire has drops out.
     pub(crate) fn selected_wire_refs(&self, app: &SnipeMaterialApp) -> Vec<WireRef> {
+        if self.selected_wires.items.is_empty() {
+            return Vec::new();
+        }
         let Some(graph) = self.current(app) else { return Vec::new() };
         let live = wires(graph);
         self.selected_wires.items.iter().filter_map(|id| live.iter().find(|wire| wire_id(&wire.wire) == *id)).map(|wire| wire.wire.clone()).collect()
@@ -112,7 +115,7 @@ impl PatternEditor {
         json!({"graph": self.graph, "pattern": self.node.0, "ids": selection, "at": [self.menu_at.x, self.menu_at.y]})
     }
 
-    pub(super) fn edit(&mut self, app: &mut SnipeMaterialApp, edit: snipematerial_engine::PatternEdit, merge: bool) {
+    pub(super) fn edit(&mut self, app: &mut SnipeMaterialApp, edit: snipematerial_engine::PatternEdit, merge: bool) -> bool {
         if self.current(app).is_none() {
             return false;
         }

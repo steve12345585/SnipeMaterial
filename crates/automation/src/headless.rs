@@ -148,6 +148,7 @@ impl Headless {
         if !self.trusted() {
             authorize_command(id, &params)?;
         }
+
         Ok(snipematerial_engine::commands::execute_request(&mut self.session, id, &params)?)
     }
 
@@ -282,10 +283,33 @@ impl Headless {
     /// Export every output of a graph into folder `dir`
     pub fn export(&mut self, p: &Value) -> Result<Value, AutomationError> {
         let dir = p.get("dir").and_then(Value::as_str).ok_or_else(|| bad("`dir` is required"))?;
-        let (files, mut report) = snipematerial_engine::material_bake::export(&self.session, p, |path| {
-            self.read(path).map_err(|e| snipematerial_engine::EngineError::Other(e.to_string()))
-        })?;
-        self.create_dir_all(dir)?;
+        enum Staged<'a> {
+            Local(snipematerial_engine::formats::StagedFile),
+            Workspace(crate::workspace::StagedWrite<'a>),
+        }
+        let mut staged = Vec::new();
+        let mut stage = |file: snipematerial_engine::Exported| -> Result<(), AutomationError> {
+            if staged.is_empty() {
+                self.create_dir_all(dir)?;
+            }
+            let selected = snipematerial_engine::material_bake::selected_materialx_document(p, &file.file);
+            let path = if dir == "." { file.file } else { format!("{}/{}", dir.trim_end_matches('/'), file.file) };
+            let output = match &self.fs {
+                Filesystem::Denied => return Err(bad("file access is not granted: start the server with --write-root <dir>")),
+                Filesystem::TrustedLocal => Staged::Local(
+                    snipematerial_engine::formats::StagedFile::write(Path::new(&path), &file.bytes).map_err(|e| AutomationError::Io(e.to_string()))?,
+                ),
+                Filesystem::Workspace(workspace) => Staged::Workspace(workspace.stage(&path, &file.bytes)?),
+            };
+            if selected {
+                match &output {
+                    Staged::Local(file) => file.check_new().map_err(snipematerial_engine::EngineError::from)?,
+                    Staged::Workspace(file) => file.check_new()?,
+                }
+            }
+            staged.push((path, output, selected));
+            Ok(())
+        };
 
         // Stop the encoder immediately while preserving the caller's original filesystem error
         let mut file_error = None;
@@ -406,13 +430,14 @@ impl Headless {
         let tiling = o.tiling.unwrap_or(v.tiling).clamp(0.1, 64.0);
         let depth = o.displacement.unwrap_or(v.height_scale).clamp(0.0, 0.5);
         let view = snipematerial_engine::View3d { yaw: o.yaw.unwrap_or(v.yaw), pitch: o.pitch.unwrap_or(v.pitch), tiling, height_scale: depth, ..v.clone() };
-        let mut settings = Settings { supersample: view.samples.max(2), ..Settings::for_view(&view) };
+        let mut settings = Settings { supersample: view.samples.max(4), ..Settings::for_view(&view) };
 
         let (w, h) = (o.width.unwrap_or(1024).clamp(16, max), o.height.unwrap_or(768).clamp(16, max));
         let maps = Maps::from_usages(self.session.material_maps());
         let (Some((_, scene)), Some(light)) = (&self.scene, &self.light) else { return (w, h, vec![0; (w * h * 4) as usize]) };
         let triangles = if o.hq { HQ_TRIANGLES } else { snipematerial_render::relief_triangles(&view) };
         let displaced = snipematerial_render::raised(scene, &maps, &view, triangles);
+        let scene = displaced.as_ref().unwrap_or(scene);
 
         if scene_id == view.scene {
             settings.materials = snipematerial_render::MeshMaterials::of(&view, &scene.mesh);
@@ -422,7 +447,8 @@ impl Headless {
             settings.ao_rays = 8;
             settings.key_light = 2.5;
         }
-        (w, h, snipematerial_render::render(displaced.as_ref().unwrap_or(scene), &maps, light, &settings, w, h))
+
+        (w, h, snipematerial_render::render(scene, &maps, light, &settings, w, h))
     }
 }
 

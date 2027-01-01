@@ -35,7 +35,7 @@ const SCALE_LENGTHS: [f32; 13] = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.
 pub(super) struct Prepared {
     overlay: Option<Arc<Overlay>>,
     scene: Arc<snipematerial_render::Scene>,
-    view: View3d,
+    axis_camera: Option<snipematerial_engine::geom::OrbitCamera>,
     aspect: f32,
     pub(super) statistics: Vec<String>,
     resolution: Option<String>,
@@ -52,9 +52,9 @@ pub(super) fn helpers_shown(app: &SnipeMaterialApp) -> bool {
 
 /// Resolves the overlays for the frame shown in `area` and keeps the overlay cache; `None` when no helper is on.
 pub(super) fn prepare(app: &mut SnipeMaterialApp, area: Rect, view_rect: Rect, pixels_per_point: f32) -> Option<Prepared> {
-    let view = app.session.view3d.clone();
-    let helpers = view.show_grid || view.bounding_box || view.light_helpers || view.vertex_tangent_space || app.view3d.selected;
-    if !(helpers || view.show_axis || view.scene_stats || view.show_resolution || view.fps) {
+    let view = &app.session.view3d;
+    let helpers = helpers_shown(app);
+    if !(helpers || view.scene_stats || view.show_resolution || view.fps || view.render_time || view.show_samples) {
         app.view3d.overlay = None;
         return None;
     }
@@ -229,7 +229,7 @@ fn length_label(meters: f32) -> String {
 }
 
 /// The lines of the scene statistics: what the scene holds and how large it is
-fn statistics(app: &SnipeMaterialApp, scene: &snipematerial_render::Scene) -> Vec<String> {
+fn statistics(view: &View3d, scene: &snipematerial_render::Scene, active_light: usize) -> Vec<String> {
     let mesh = &scene.mesh;
     let (low, high) = scene.bounds;
     let size = ((high - low) * UNITS_PER_MESH_UNIT).to_array().map(|side| {
@@ -264,6 +264,7 @@ fn statistics(app: &SnipeMaterialApp, scene: &snipematerial_render::Scene) -> Ve
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::view3d::overlay::OverlayInk;
     use snipematerial_render::Scene;
 
     fn overlay(view: &View3d, selected: bool) -> Overlay {

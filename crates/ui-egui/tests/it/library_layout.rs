@@ -4,10 +4,11 @@ use egui::accesskit::Role;
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{By, Queryable};
+use snipematerial_ui_egui::docking::{Dock, default_workspace};
 use snipematerial_ui_egui::{SnipeMaterialApp, UiState};
 
-fn harness() -> Harness<'static, SnipeMaterialApp> {
-    let app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), UiState::default());
+fn harness_with(state: UiState) -> Harness<'static, SnipeMaterialApp> {
+    let app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), state);
     let mut harness = Harness::builder().with_size(vec2(1440.0, 900.0)).with_pixels_per_point(1.0).build_eframe(|cc| {
         SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
         app

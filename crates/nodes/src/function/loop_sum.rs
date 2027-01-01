@@ -1,4 +1,4 @@
-use super::{EvaluationState, Program, flush_subnormal, instruction::Instruction};
+use super::{EvaluationState, ProgramCode, flush_subnormal, instruction::Instruction};
 use snipematerial_core::Value;
 
 /// A scalar sum returned by the loop body. Only its final addition may read the accumulated value.

@@ -9,7 +9,7 @@ use craft_menu::Node;
 #[cfg(not(target_arch = "wasm32"))]
 use craft_menu::{Item, MenuBar};
 use craft_tracked::Tracked;
-use craft_ui::runtime::commands::{AppCatalog, CommandDefError, CommandSet as _, CommandState, CommandStates, FirePhase, FireSource, Fired};
+use craft_ui::runtime::commands::{AppCatalog, CommandDefError, CommandSet as _, CommandState, CommandStates, FirePhase, FireSource, Fired, QuitCommand};
 use snipematerial_engine::LibraryEntry;
 use serde_json::{Value, json};
 
@@ -20,7 +20,7 @@ use crate::menus::{self, CATALOG, TOP};
 use crate::node_shortcuts::creation;
 use crate::shell::modality::Modality;
 
-/// The scope of the graph editor's keys: node creation, shown while the graph canvas has the keys.
+/// Commands shared by all three graph editors.
 pub(crate) const GRAPH_SCOPE: CommandScope = CommandScope::new("snipematerial.graph");
 
 pub(crate) const EXPLORER_SCOPE: CommandScope = CommandScope::new("snipematerial.explorer");
@@ -174,17 +174,14 @@ fn kind(id: &str) -> CommandKind {
 
 /// Each quick-add command registered for material, Function, and FX-Map editors.
 fn quick_nodes() -> Vec<(&'static str, &'static str, Option<&'static str>)> {
-    // The catalog and the graph toolbar read one list.
-    let atomic = crate::graph::toolbar::ATOMIC_QUICK.iter().flat_map(|group| group.iter().copied()).map(|(def, icon): (&'static str, &'static str)| {
+    // Share definition ids with the toolbar
+    let quick = crate::graph::toolbar::ATOMIC_QUICK.iter().flat_map(|group| group.iter().copied());
+    let atomic = quick.chain(std::iter::once(crate::graph::toolbar::DOT)).map(|(def, icon): (&'static str, &'static str)| {
         let label: &'static str = snipematerial_engine::nodes::find(def).map_or(def, |definition| definition.label);
         (def, label, Some(icon))
     });
-    let function = crate::function::library::QUICK.iter().flat_map(|group| group.iter().copied()).map(|(operation, face)| {
-        let label: &'static str = snipematerial_engine::nodes::function::definition(operation).map_or(operation, |definition| definition.label);
-        let icon = match face {
-            crate::function::library::QuickFace::Icon(icon) => Some(icon),
-            crate::function::library::QuickFace::Text(_) => None,
-        };
+    let function = crate::function::library::QUICK_COMMANDS.iter().map(|&(operation, icon)| {
+        let label = snipematerial_engine::nodes::function::definition(operation).map_or(operation, |definition| definition.label);
         (operation, label, icon)
     });
     let pattern =
@@ -256,8 +253,11 @@ pub(crate) fn catalog(platform: Platform, entries: &[LibraryEntry], generation: 
     for (home, id, label, chord) in VIEW_KEYS {
         defs.push(def(CommandRef::new(*id), label, &scope(*home), *chord));
     }
+
     for spec in snipematerial_engine::command_specs() {
-        defs.push(def(CommandRef::new(spec.id), spec.label, &app, spec.shortcut));
+        // Clearing a dialog shortcut must not expose the raw engine command
+        let shortcut = if matches!(spec.id, "file.new" | "file.export") { None } else { spec.shortcut };
+        defs.push(def(CommandRef::new(spec.id), spec.label, &app, shortcut));
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
@@ -434,7 +434,7 @@ fn enabled(app: &SnipeMaterialApp, now: &Now, command: &CommandRef) -> bool {
             let Some(node) = param("def") else { return false };
             match now.editor {
                 EditorTarget::Function => now.available.contains(&node),
-                EditorTarget::Material => now.graph && crate::graph::toolbar::ATOMIC_QUICK.iter().any(|group| group.iter().any(|(def, _)| *def == node)),
+                EditorTarget::Material => now.graph && crate::graph::toolbar::is_quick(node),
                 EditorTarget::Pattern => snipematerial_engine::core::PatternNodeKind::ALL.iter().any(|kind| kind.native_id() == node),
             }
         }
@@ -445,7 +445,11 @@ fn enabled(app: &SnipeMaterialApp, now: &Now, command: &CommandRef) -> bool {
 /// Whether the row `id` of `target`'s Explorer menu can run now: paste needs the Explorer clipboard, reload and
 /// show-in-folder a package file on disk, open-dependencies a linked package file, and the output rows a material
 /// graph (for a package, one of its graphs).
-fn explorer_enabled(app: &SnipeMaterialApp, target: &crate::explorer::ExplorerTarget, id: &str) -> bool {
+fn explorer_enabled(app: &SnipeMaterialApp, now: &Now, target: &crate::explorer::ExplorerTarget, id: &str) -> bool {
+    if crate::explorer::unavailable_reason(app, &now.ctx, target, id).is_some() {
+        return false;
+    }
+
     let session = &app.session;
     let package = session.package(target.document()).ok();
     match id {
@@ -528,7 +532,7 @@ fn press_only(id: &str) -> bool {
 /// Runs the commands that fired since the last frame. The runtime hands each fire over once, in the frame whose
 /// input fired it, so a second pass of that frame runs none again. A key's release runs nothing; a held key repeats
 /// every command but those that add or open something at the pointer. Ctrl+E does nothing by key where the menu row
-/// still edits (a Function or FX-Map editor, a linked graph instance).
+/// still edits (a linked graph instance with that preference off).
 pub(crate) fn run_fired(app: &mut SnipeMaterialApp, ctx: &egui::Context, fired: &[Fired]) {
     for fire in fired {
         // The runtime already requested a window close, so skip engine dispatch
@@ -578,15 +582,8 @@ pub(crate) fn run(app: &mut SnipeMaterialApp, ctx: &egui::Context, command: &Com
         return;
     }
 
-    menus::dispatch(app, ctx, id, &command.params);
-}
-
-/// Adds the library entry `entry` under the pointer in the material graph. The pointer is its latest position at the
-/// fire; with none (it left the window, or a touch ended in the browser) or outside the graph canvas, nothing is
-/// added.
-fn add_at_pointer(app: &mut SnipeMaterialApp, ctx: &egui::Context, entry: &str) {
-    let Some(pointer) = ctx.input(|input| input.pointer.latest_pos()) else { return };
-    if EditorTarget::resolve(app) != EditorTarget::Material || !app.graph.view.contains(pointer) {
+    if let Some(action) = crate::explorer::package_shortcut(id) {
+        crate::explorer::run_package_shortcut(app, action);
         return;
     }
 
@@ -598,9 +595,57 @@ fn add_at_pointer(app: &mut SnipeMaterialApp, ctx: &egui::Context, entry: &str) 
     menus::dispatch(app, ctx, id, &command.params);
 }
 
-/// The menu bar the shell draws, from the menu tables: every row is a command row, whose shortcut, enabled and checked
-/// state come from the command board. `bar` is edited only when the model differs.
-pub(crate) fn menu_bar(app: &SnipeMaterialApp, modality: Modality, bar: &mut Tracked<MenuBar>) {
+/// A shortcut uses the active canvas transform and the same target checks as dropping a library item.
+fn add_at(app: &mut SnipeMaterialApp, pointer: egui::Pos2, editor: EditorTarget, id: &str) -> bool {
+    use snipematerial_engine::{LibraryCanvas, LibraryItem};
+
+    let view = crate::annotation::camera(app);
+    if !view.rect.contains(pointer) || editor != EditorTarget::resolve(app) {
+        return false;
+    }
+
+    let entries = crate::library::entries(app);
+    let Some(entry) = entries.iter().find(|entry| entry.id == id && editor.binds(entry)) else { return false };
+    let target = crate::library::LibraryTarget::of(app);
+    if !target.takes(entry) {
+        app.toast(tr("This function can't use this node"), true);
+        return true;
+    }
+
+    // Center the node title under the pointer, just like the node search
+    let at = view.to_doc(pointer);
+    let at = [at.x as f32 - crate::graph::NODE_W * 0.5, at.y as f32 - 20.0];
+    if entry.canvas == LibraryCanvas::Any {
+        crate::library::add_graph_item(app, entry, at);
+    } else if let LibraryItem::Pattern { kind } = entry.item {
+        crate::pattern::library::add_at(app, kind, at);
+    } else if let Some(payload) = crate::library::function_payload(&target, entry) {
+        if let Some(mut function) = app.function_editor.take() {
+            crate::function::library::insert(app, &mut function, &payload, at);
+            app.function_editor = Some(function);
+        }
+    } else {
+        app.run("library.add", json!({"entry": id, "at": at, "snapToGrid": app.ui.prefs.snap_to_grid}));
+    }
+    true
+}
+
+/// The inputs to the menu hierarchy. Individual command states live on the command board.
+pub(crate) struct MenuInputs {
+    language: craft_i18n::Lang,
+    recent_paths: Vec<String>,
+    open_recent: bool,
+}
+
+/// Rebuild the translated hierarchy when its inputs change. Command shortcuts, enablement and checks stay live.
+pub(crate) fn menu_bar(app: &mut SnipeMaterialApp, modality: Modality) {
+    let language = crate::i18n::lang();
+    let recent_paths: &[String] = if cfg!(target_arch = "wasm32") { &[] } else { &app.ui.recent };
+    let open_recent = !recent_paths.is_empty() && modality.allows("ui.openRecent");
+    if app.menu_inputs.as_ref().is_some_and(|old| old.language == language && old.open_recent == open_recent && old.recent_paths == recent_paths) {
+        return;
+    }
+    app.menu_inputs = Some(MenuInputs { language, recent_paths: recent_paths.to_vec(), open_recent });
     let rows: Vec<craft_menu::Row> = CATALOG.iter().map(crate::menu_item::Row::to_craft).collect();
     let tops: Vec<&str> = TOP.iter().map(|top| tr(top)).collect();
     let mut wanted = craft_menu::from_items(&tops, &rows);
@@ -629,7 +674,7 @@ fn quit_row(nodes: &mut [Node]) {
 
 /// The Recent packages submenu after File > Open: a row per recent path, then Clear recent packages.
 #[cfg(not(target_arch = "wasm32"))]
-fn recent(app: &SnipeMaterialApp, modality: Modality, bar: &mut MenuBar) {
+fn recent(app: &SnipeMaterialApp, open_recent: bool, bar: &mut MenuBar) {
     let Some(file) = bar.menus.iter_mut().find(|menu| menu.title == tr("File")) else { return };
     let Some(open) = file.children.iter().position(|node| matches!(node, Node::Item(item) if item.command.id == "file.open")) else { return };
 

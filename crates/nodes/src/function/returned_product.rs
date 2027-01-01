@@ -1,4 +1,4 @@
-use super::{EvaluationState, Program, arithmetic::flush_subnormal, instruction::Instruction, product_sum::ProductSum, reciprocal::Factor, value_type};
+use super::{EvaluationState, ProgramCode, arithmetic::flush_subnormal, instruction::Instruction, product_sum::ProductSum, reciprocal::Factor, value_type};
 use snipematerial_core::Value;
 use std::collections::{BTreeMap, BTreeSet};
 

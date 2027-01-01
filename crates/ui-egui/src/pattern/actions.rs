@@ -63,13 +63,11 @@ pub(super) fn invoke_editor(app: &mut SnipeMaterialApp, editor: &mut PatternEdit
     if editor_enabled(app, editor, command) != Some(true) {
         return;
     }
-    if command.starts_with("graph.wire.") || (command == "edit.delete" && !editor.selected_wires.items.is_empty()) {
-        let command = if command == "edit.delete" { "graph.wire.delete" } else { command };
-        let target = Some(snipematerial_engine::SelectionTarget::Pattern(editor.node));
-        let refs = editor.selected_wire_refs(app);
-        crate::graph::wire_actions::edit(app, &refs, &mut editor.selected_wires, target, command);
-        if command == "graph.wire.delete" {
-            editor.selected_wires = craft_behavior::Selection::default();
+    let wires = editor.selected_wire_refs(app);
+    if matches!(command, "edit.delete" | "edit.deleteRelink") && !wires.is_empty() {
+        if crate::graph::wire_actions::delete_selection(app, command, editor.selection_parameters(command), &wires) {
+            editor.selection.clear();
+            editor.selected_wires = Default::default();
         }
         return;
     }
@@ -128,8 +126,7 @@ pub(crate) fn invoke_ui(app: &mut SnipeMaterialApp, command: &str, params: &serd
         .and_then(|id| snipematerial_engine::core::PatternNodeKind::ALL.into_iter().find(|kind| kind.native_id() == id));
     let ran = if let Some(kind) = kind {
         let snap = app.ui.prefs.snap_to_grid;
-        editor.edit(app, snipematerial_engine::PatternEdit::Add { kind, at, snap }, false);
-        true
+        editor.edit(app, snipematerial_engine::PatternEdit::Add { kind, at, snap, connect }, false)
     } else if let Some(entry) = params.get("entry").and_then(serde_json::Value::as_str) {
         app.run("library.add", serde_json::json!({"entry": entry, "at": at}));
         editor.selection.clear();
@@ -147,7 +144,7 @@ pub(super) fn editor_enabled(app: &SnipeMaterialApp, editor: &PatternEditor, com
         return Some(true);
     }
     let target = snipematerial_engine::SelectionTarget::Pattern(editor.node);
-    if let Some(enabled) = crate::graph::wire_actions::enabled(app, command, &editor.selected_wire_refs(app), Some(&target)) {
+    if let Some(enabled) = crate::graph::wire_actions::enabled(app, command, || editor.selected_wire_refs(app), Some(&target)) {
         return Some(enabled && editor.current(app).is_some());
     }
     snipematerial_engine::selection_commands::enabled_for(

@@ -86,7 +86,8 @@ fn deliver(app: &mut SnipeMaterialApp, ctx: &egui::Context, destination: Destina
 
 /// Put the shown frame on the clipboard
 pub(super) fn copy_render(app: &mut SnipeMaterialApp, context: &egui::Context) {
-    let Some((width, height, pixels)) = &app.view3d.shown else { return };
+    export(app, context, Destination::Clipboard);
+}
 
 fn copy_pixels(app: &mut SnipeMaterialApp, context: &egui::Context, (width, height, pixels): FramePixels) {
     let image = egui::ColorImage::from_rgba_unmultiplied([width as usize, height as usize], &pixels);
@@ -101,8 +102,10 @@ fn copy_pixels(app: &mut SnipeMaterialApp, context: &egui::Context, (width, heig
 
 /// Ask where to save the shown frame: PNG (the default), OpenEXR or TGA, named after the package
 #[cfg(not(target_arch = "wasm32"))]
-pub(super) fn save_render(app: &mut SnipeMaterialApp) {
-    let Some(frame) = app.view3d.shown.clone() else { return };
+pub(super) fn save_render(app: &mut SnipeMaterialApp, ctx: &egui::Context) {
+    let name = render_file_name(&app.session.pkg.name);
+    export(app, ctx, Destination::File(name));
+}
 
 #[cfg(not(target_arch = "wasm32"))]
 fn save_pixels(app: &mut SnipeMaterialApp, name: String, frame: FramePixels) {
@@ -118,25 +121,73 @@ pub(crate) fn render_file_name(package: &str) -> String {
 
 /// The browser has no file dialog for a render: the frame goes to the clipboard instead
 #[cfg(target_arch = "wasm32")]
-pub(super) fn save_render(app: &mut SnipeMaterialApp) {
+pub(super) fn save_render(app: &mut SnipeMaterialApp, _: &egui::Context) {
     app.toast(tr("Saving a render needs the desktop app; copy it to the clipboard instead"), true);
 }
 
-/// Ask where to save the mesh the view shows, raised by the height output when it is, as an OBJ file
-#[cfg(not(target_arch = "wasm32"))]
-pub(super) fn export_geometry(app: &mut SnipeMaterialApp) {
-    let Some(mesh) = displayed_mesh(app) else {
-        app.toast(tr("The 3D view has not drawn a mesh yet"), true);
-        return;
+/// Capture the displayed scene before any worker or file picker can outlive the current frame.
+pub(super) fn request_mesh(app: &mut SnipeMaterialApp, ctx: &egui::Context, command: &str) {
+    #[cfg(not(target_arch = "wasm32"))]
+    match MeshExport::defer(app, ctx, command, None, None) {
+        Ok(true) => return,
+        Err(message) => {
+            app.toast(tr(message), true);
+            return;
+        }
+        Ok(false) => {}
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    let _ = ctx;
+    let snapshot = match command {
+        #[cfg(not(target_arch = "wasm32"))]
+        "view.3d.exportLayers" => displayed_layers(app),
+        _ => displayed_mesh(app).map(snipematerial_engine::DisplaySnapshot::geometry),
     };
-    let name = format!("{}.obj", snipematerial_engine::formats::safe_file_name(&super::frame::shown_label(app)));
-    let dialog = craft_host::PickRequest::save("export").file_name(name).filter("Wavefront OBJ", &["obj"]);
-    crate::native_dialogs::ask(app, dialog, crate::native_dialogs::Then::ExportGeometry(mesh));
+
+    match snapshot {
+        Ok(snapshot) => deliver_mesh(app, command, super::frame::shown_label(app), snapshot),
+        Err(message) => app.toast(tr(message), true),
+    }
+}
+
+fn deliver_mesh(app: &mut SnipeMaterialApp, command: &str, label: String, snapshot: snipematerial_engine::DisplaySnapshot) {
+    if command == "view.3d.createResource" {
+        if let Some(result) = app.run_with_display_snapshot(command, serde_json::json!({"name": label}), snapshot).0 {
+            let created = result.get("name").and_then(|name| name.as_str()).unwrap_or_default();
+            app.toast(format!("{} {created}", tr("Created 3D resource")), false);
+        }
+
+        return;
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        use crate::native_dialogs::Then;
+        let name = format!("{}.obj", snipematerial_engine::formats::safe_file_name(&label));
+        let dialog = craft_host::PickRequest::save("export").file_name(name).filter("Wavefront OBJ", &["obj"]);
+        let then = match snapshot {
+            snipematerial_engine::DisplaySnapshot::Geometry { mesh, .. } => Then::ExportGeometry(mesh),
+            layers => Then::ExportLayers(layers),
+        };
+
+        crate::native_dialogs::ask(app, dialog, then);
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) fn displayed_mesh(app: &SnipeMaterialApp) -> Option<std::sync::Arc<snipematerial_engine::geom::Mesh>> {
-    app.view3d.shown_scene.as_ref().map(|frame| frame.scene.mesh.clone())
+pub(crate) fn displayed_layers(app: &SnipeMaterialApp) -> Result<snipematerial_engine::DisplaySnapshot, &'static str> {
+    let mesh = displayed_mesh(app)?;
+    let frame = app.view3d.shown_scene.as_ref().ok_or("The 3D view has not drawn a mesh yet")?;
+
+    Ok(snipematerial_engine::DisplaySnapshot::Layers { mesh, materials: frame.view.materials.clone(), path: None })
+}
+
+pub(crate) fn displayed_mesh(app: &SnipeMaterialApp) -> Result<std::sync::Arc<snipematerial_engine::geom::Mesh>, &'static str> {
+    let frame = app.view3d.shown_scene.as_ref().ok_or("The 3D view has not drawn a mesh yet")?;
+
+    // The window has already deferred any pending device reconstruction
+    frame.scene.on_host().map(|scene| scene.mesh.clone()).ok_or("The displayed 3D mesh could not be read from the GPU")
 }
 
 /// Ask where to save the view's state

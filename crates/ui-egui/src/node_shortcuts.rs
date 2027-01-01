@@ -4,7 +4,6 @@ use std::collections::BTreeMap;
 
 use crate::graph::editor_target::EditorTarget;
 use craft_keymap::{Chord, Overrides, Platform};
-use snipematerial_engine::LibraryEntry;
 
 pub(crate) const NODE_ADD: &str = "node.add.";
 

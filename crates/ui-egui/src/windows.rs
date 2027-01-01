@@ -24,6 +24,7 @@ use crate::i18n::tr;
 /// Shortcuts, Home, Plug-in manager, the unsaved-changes prompt, Expose parameter, then the browser's Save package
 /// dialog or the update dialogs
 pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
+    crate::view3d::property_colors::windows(app, ui);
     if app.ui.windows.new_graph {
         crate::new_graph_dialog::show(app, ui);
     }
@@ -64,8 +65,8 @@ pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     crate::updates_ui::show(app, ui);
 }
 
-/// Help ▸ About: the version, with the build's commit on a Nightly, the app's links, and on a Nightly a way to report
-/// a problem
+/// Help ▸ About: the version, app links, and contributor and model credits.
+/// Nightly builds also show the build commit and a link to report problems.
 fn about(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     let identity = crate::os_window::identity();
     let nightly = identity == crate::os_window::LaunchIdentity::NightlyV1;
@@ -78,16 +79,16 @@ fn about(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     };
 
     let mut links = vec![
-        AboutLink::new("snipebrowser.com", "https://snipebrowser.com"),
-        AboutLink::new("discord.gg/vs3eh5YhX", "https://discord.gg/vs3eh5YhX"),
+        AboutLink::new("getartcraft.com/apps/snipematerial", "https://getartcraft.com/apps/snipematerial"),
+        AboutLink::new("discord.gg/artcraft", "https://discord.gg/artcraft"),
     ];
     if nightly {
-        // Opens only after a click. No diagnostics, paths or documents are sent automatically.
+        // Opening the issue form leaves diagnostics and documents local
         links.push(AboutLink::new(tr("Report a problem"), "https://github.com/steve12345585/SnipeMaterial/issues/new"));
     }
 
     let blurb =
-        format!("{} {}", tr("Node-based procedural materials, built in pure Rust."), tr("An open-source Crafting App by the Snipe team and community."));
+        format!("{} {}", tr("Node-based procedural materials, built in pure Rust."), tr("An open-source Crafting App by the ArtCraft team and community."));
     let info = AboutInfo::new(crate::os_window::name_for(identity), blurb, version).links(links).built_with("MIT OR Apache-2.0");
 
     let mut open = true;
@@ -156,16 +157,16 @@ pub fn history(app: &mut SnipeMaterialApp, ui: &mut Ui) {
 }
 
 /// Authoring and published material formats offered by File ▸ Open.
-pub const OPEN_EXTS: &[&str] = &["sbs", "snipematerial", "mcraft", "mcmat"];
+pub const OPEN_EXTS: &[&str] = &["sbs", "mcraft", "mcmat"];
 
 pub(crate) fn package_filters(open: bool, archive: bool) -> Vec<(&'static str, &'static [&'static str])> {
-    let mut filters: Vec<(&str, &[&str])> = vec![("SBS XML Package (*.sbs)", &["sbs"]), ("SnipeMaterial Project (*.snipematerial)", &["snipematerial", "mcraft"])];
+    let mut filters: Vec<(&str, &[&str])> = vec![("SBS XML Package (*.sbs)", &["sbs"]), ("SnipeMaterial Project (*.mcraft)", &["mcraft"])];
     if archive {
         filters.reverse();
     }
     if open {
         filters.push(("SnipeMaterial Material (*.mcmat)", &["mcmat"]));
-        filters.insert(0, ("All formats (*.sbs *.snipematerial *.mcraft *.mcmat)", OPEN_EXTS));
+        filters.insert(0, ("All formats (*.sbs *.mcraft *.mcmat)", OPEN_EXTS));
     }
     filters
 }
@@ -173,7 +174,8 @@ pub(crate) fn package_filters(open: bool, archive: bool) -> Vec<(&'static str, &
 /// The pick for opening a package, or for saving one as `archive` (a SnipeMaterial Project) or SBS, whose typed name
 /// gets that format's extension
 pub(crate) fn package_dialog(open: bool, archive: bool) -> PickRequest {
-    let request = if open { PickRequest::open("document") } else { PickRequest::save("document").suggested_extension(if archive { "snipematerial" } else { "sbs" }) };
+    let request = if open { PickRequest::open("document") } else { PickRequest::save("document").suggested_extension(if archive { "mcraft" } else { "sbs" }) };
+
     // Browser SBS downloads wrap the XML and its resources in a transport ZIP, which opens as the package
     let download: Option<(&'static str, &'static [&'static str])> =
         (open && cfg!(target_arch = "wasm32")).then_some(("SBS Package Download (*.zip)", &["zip"][..]));
@@ -319,9 +321,9 @@ fn save_all(app: &mut SnipeMaterialApp) {
     app.toast_only(message, !failures.is_empty());
 }
 
-/// Whether File ▸ Save writes straight to the package's path (a package opened from a URL has none to write to)
-pub(crate) fn has_local_path(app: &SnipeMaterialApp) -> bool {
-    app.session.path.as_ref().is_some_and(|path| !path.contains("://"))
+/// Save asks for a destination when the package is new or belongs to the app
+pub(crate) fn writable_package_path(app: &SnipeMaterialApp) -> Option<&str> {
+    app.session.path.as_deref().filter(|path| snipematerial_engine::file_cmds::check_save_path(path).is_ok())
 }
 
 /// Open a package from a path (recent list, command line)

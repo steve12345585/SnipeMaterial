@@ -1,6 +1,6 @@
 use crate::{Port, ports_with_connections};
-use snipematerial_core::{Graph, GraphIndex, NodeId, Package};
-use std::collections::BTreeMap;
+use snipematerial_core::{Connection, Graph, GraphIndex, NodeId, Package};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Port definitions resolved once for a cook, alongside borrowed graph lookups
 pub(crate) struct PreparedGraph<'a> {

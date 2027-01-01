@@ -73,6 +73,7 @@ pub(crate) const EXPLORER_OPEN_DEPENDENCIES: &str = "ui.explorer.openDependencie
 pub(crate) const EXPLORER_VIEW_OUTPUTS: &str = "ui.explorer.viewOutputs";
 pub(crate) const EXPLORER_EXPORT_OUTPUTS: &str = "ui.explorer.exportOutputs";
 pub(crate) const EXPLORER_EXPORT_MATERIAL: &str = "ui.explorer.exportMaterial";
+pub(crate) const EXPLORER_EXPORT_MATERIALX: &str = "ui.explorer.exportMaterialX";
 /// The command of an Explorer row SnipeMaterial does not offer yet: shown, never enabled
 pub(crate) const EXPLORER_UNAVAILABLE: &str = "ui.explorer.unavailable";
 const PACKAGE_PARTS: &[&[Row]] = &[
@@ -204,7 +205,7 @@ pub const CATALOG: &[Row] = &[
     it("Help", "Troubleshooting...", "ui.help.troubleshooting", None),
     sep("Help"),
     it("Help", "All Craft apps...", "ui.help.apps", None),
-    it("Help", "Snipe website...", "ui.help.website", None),
+    it("Help", "ArtCraft website...", "ui.help.website", None),
     sep("Help"),
     it("Help", "Home screen...", "ui.home", None),
     it("Help", "What's new...", "ui.help.news", None),
@@ -254,6 +255,10 @@ pub fn enabled(app: &SnipeMaterialApp, id: &str) -> bool {
 
 /// Whether the command `id` with `params` can run now; [`enabled`] is this with no parameters.
 pub(crate) fn enabled_with(app: &SnipeMaterialApp, id: &str, params: &Value) -> bool {
+    if let Some(enabled) = crate::graph::view_tabs::enabled(app, id) {
+        return enabled;
+    }
+
     if let Some(enabled) = crate::history::enabled(app, id) {
         return enabled;
     }
@@ -298,6 +303,25 @@ pub fn invoke(app: &mut SnipeMaterialApp, ctx: &egui::Context, id: &str) {
 
 /// Runs the command `id` with `params` that nothing blocks: the app's UI action of that id, else the engine command.
 pub(crate) fn dispatch(app: &mut SnipeMaterialApp, ctx: &egui::Context, id: &str, params: &Value) {
+    if id == "ui.panel.titleAction" {
+        if let Err(error) = crate::docking::title_actions::request(app, params) {
+            app.toast(error, true);
+        }
+        return;
+    }
+
+    if let Some(result) = crate::graph::view_tabs::ui_command(app, ctx, id, params) {
+        if let Err(error) = result {
+            app.toast(error, true);
+        }
+        return;
+    }
+
+    if matches!(id, "graph.tab.next" | "graph.tab.previous" | "graph.tab.close") {
+        app.run(id, params.clone());
+        return;
+    }
+
     if let Some(target) = crate::explorer::row_target(params) {
         crate::explorer::fired(app, ctx, target, id, params);
         return;

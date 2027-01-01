@@ -6,6 +6,19 @@ use std::sync::atomic::AtomicBool;
 /// What to cook and how
 #[derive(Clone)]
 pub struct Options<'a> {
+    /// Scheduling and delivery of completed nodes in the displayed graph.
+    pub observer: Option<&'a crate::CookObserver<'a>>,
+    /// Live count of completed device operations in the observed graph and its instances
+    pub gpu_progress: Option<&'a std::sync::atomic::AtomicUsize>,
+    pub blur_executor: Option<&'a dyn snipematerial_nodes::atomic::BlurExecutor>,
+    /// The desktop viewport can sample a material output on the cook device
+    pub keep_device_outputs: bool,
+    pub(crate) editor: Option<std::sync::Arc<crate::editor_preview::EditorPreview>>,
+    pub(crate) session: Option<crate::preview_plan::SessionPreview<'a>>,
+    pub(crate) replay: bool,
+    /// One-texel stand-in for a generator already evaluated by the enclosing instance.
+    pub(crate) probe_source: Option<(NodeId, std::sync::Arc<crate::NodeResult>)>,
+    pub(crate) device_work: Option<&'a std::sync::Mutex<crate::GpuWork>>,
     pub environment: snipematerial_core::EvaluationEnvironment,
     pub parent_tiling: Option<[bool; 2]>,
     pub parent_pixel_ratio: Option<i32>,

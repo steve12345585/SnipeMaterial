@@ -9,14 +9,12 @@ pub(crate) use project_archive::ProjectArchive;
 pub use project_files::ProjectFiles;
 
 use crate::{FormatError, Result, sbs};
-use snipematerial_core::{Package, Value};
-use std::collections::{BTreeMap, BTreeSet};
+use snipematerial_core::{Package, Resource, Value};
+use std::collections::BTreeMap;
 #[cfg(not(target_arch = "wasm32"))]
 use std::io::Write;
 
-pub const EXT: &str = "snipematerial";
-/// SnipeMaterial-era archive extension, still accepted on open.
-pub const LEGACY_EXT: &str = "mcraft";
+pub const EXT: &str = "mcraft";
 pub const SBS_ENTRY: &str = "package.sbs";
 /// Most bytes all members may expand to together. Without a total, many individually allowed
 /// members could expand far past what one open should spend (audit: SnipeMaterial #1).
@@ -153,36 +151,19 @@ pub(crate) fn detach_archive_member(resource: &mut Resource) {
     }
 }
 
-    let mut files = BTreeMap::new();
-    let mut seen = BTreeSet::new();
-    for index in 0..archive.len() {
-        let name = archive.entry_name(index).map_err(|error| bad(error.to_string()))?.ok_or_else(|| bad("Missing archive entry"))?;
-        let path = name.trim_end_matches('/');
-        if path.is_empty()
-            || path.contains('\\')
-            || resolve("", path)? != path
-            || !seen.insert(path.to_ascii_lowercase())
-            || archive.entry_is_symlink(index).map_err(|error| bad(error.to_string()))? == Some(true)
-        {
-            return Err(bad(format!("Invalid or duplicate archive entry `{name}`")));
-        }
-
-        if archive.entry_is_dir(index).map_err(|error| bad(error.to_string()))? == Some(true) {
-            continue;
-        }
-
-        let content = archive.read_index(index, MAX_ENTRY_BYTES).map_err(|error| bad(error.to_string()))?.ok_or_else(|| bad("Missing archive entry"))?;
-
-        files.insert(name, content);
-    }
-
-    let roots: Vec<_> = files.keys().filter(|name| !name.contains('/') && name.to_ascii_lowercase().ends_with(".sbs")).cloned().collect();
-    if roots.len() != 1 {
-        return Err(bad("A SnipeMaterial archive must contain exactly one SBS file at its root"));
-    }
-
-    let root = roots.first().ok_or_else(|| bad("Missing SBS entry"))?.clone();
-    let prefix = format!("mcraft://{identity}!/");
+/// The catalog has already parsed the root to inspect its layout. Use the same document for
+/// the graph and record external reads through the catalog's resource tracker.
+pub fn read_files(
+    archive: &ProjectFiles,
+    identity: &str,
+    catalog_document: Option<&sbs::SbsDocument<'_>>,
+    linked: &dyn Fn(&str) -> Option<Vec<u8>>,
+) -> Result<sbs::SbsRead> {
+    let root = &archive.entry;
+    let prefix = dependency_prefix(identity);
+    let members = members::Members::new(archive, linked);
+    let initial = members.read(root, identity, catalog_document)?;
+    let mut pending = BTreeMap::from([(root.clone(), initial)]);
     let mut packages = BTreeMap::new();
     let mut warnings = Vec::new();
     let mut root_referenced = false;

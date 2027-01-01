@@ -115,24 +115,7 @@ fn nested_graph_reads_follow_inherited_values_and_respect_local_arguments() {
 fn bound_pattern_arithmetic_preserves_nested_arguments_and_shared_random_draws() {
     use super::{FunctionScope, PatternExpression};
     use crate::random::FunctionRandom;
-    use snipematerial_core::{GraphInstance, GraphPort, ValueType};
-
-    fn call(graph: &mut FunctionGraph, body: FunctionGraph, wires: &[(&str, u32)]) -> u32 {
-        let inputs: Vec<_> = wires.iter().map(|&(_, id)| id).collect();
-        let id = graph.add("instance", &inputs, None);
-        let node = graph.nodes.last_mut().unwrap();
-        let port = |name: &str| GraphPort { identifier: name.into(), type_code: ValueType::Float as u32 };
-        node.instance = Some(GraphInstance {
-            graph: "sample".into(),
-            label: String::new(),
-            package: String::new(),
-            inputs: wires.iter().map(|&(name, _)| port(name)).collect(),
-            outputs: vec![port("output")],
-            defaults: wires.iter().map(|&(name, _)| (name.into(), Value::Float(0.0))).collect(),
-        });
-        node.source = Some(Ok(std::sync::Arc::new(body)));
-        id
-    }
+    use snipematerial_core::ValueType;
 
     let mut leaf = FunctionGraph::input("gain", ValueType::Float);
     let gain = leaf.output.unwrap();

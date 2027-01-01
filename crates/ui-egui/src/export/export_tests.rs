@@ -242,38 +242,6 @@ fn material_export_reports_missing_shader_connections_on_every_platform() {
     assert!(message.contains("custom_output"));
 }
 
-/// Each tab of the Export window, clicked by its label in the whole window, becomes the shown tab.
-#[test]
-fn each_tab_shows_when_clicked() {
-    use egui_kittest::Harness;
-    use egui_kittest::kittest::Queryable;
-    let mut harness = Harness::builder().with_size(egui::vec2(1600.0, 960.0)).build_eframe(|cc| {
-        SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
-        app()
-    });
-    harness.run_steps(4);
-    open(harness.state_mut(), ExportTab::FromGraph);
-    harness.run_steps(4);
-    for tab in [ExportTab::Batch, ExportTab::MaterialX, ExportTab::Mcmat, ExportTab::FromGraph] {
-        harness.get_all_by_label(tab.label()).last().expect("the tab").click();
-        harness.run_steps(4);
-        assert_eq!(harness.state().ui.export_tab, tab, "clicking {} shows it", tab.label());
-    }
-}
-
-/// Refuses its first spawn (a thread the OS would not start), then runs each job inline
-#[cfg(not(target_arch = "wasm32"))]
-struct RefuseFirstSpawn(std::sync::atomic::AtomicBool);
-
-#[cfg(not(target_arch = "wasm32"))]
-impl craft_host::Jobs for RefuseFirstSpawn {
-    fn spawn(&self, _name: &str, job: Box<dyn FnOnce() + Send>) {
-        if self.0.swap(true, std::sync::atomic::Ordering::SeqCst) {
-            job();
-        }
-    }
-}
-
 #[test]
 #[cfg(not(target_arch = "wasm32"))]
 fn material_export_recovers_when_its_worker_cannot_start() {

@@ -17,7 +17,7 @@ use serde_json::json;
 
 use super::shown::Shown;
 use crate::SnipeMaterialApp;
-use crate::i18n::tr;
+use crate::i18n::{tr, trf};
 use crate::state::ImageCamera;
 
 /// The channels the view can show: the `view.2d` id and label.
@@ -59,7 +59,8 @@ fn setting(ui: &mut Ui, acts: &mut Vec<Act>, glyph: &'static str, name: &'static
     }
 }
 
-pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, shown: Option<&Shown>) {
+pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, shown: Option<&Shown>) -> bool {
+    let mut moving = false;
     let settings = app.session.view2d.clone();
 
     // Centered zoom preserves the anchor regardless of the canvas extent
@@ -144,7 +145,8 @@ fn channel_menu(ui: &mut Ui, acts: &mut Vec<Act>, current: &str) {
     }
 }
 
-/// In reading order: tiling, sizing, Fit, 1:1, Zoom out, the zoom field, Zoom in and the zoom lock at the end
+/// In reading order: tiling, sizing, Fit and 1:1; Zoom out, the zoom field and Zoom in; the zoom lock at the end. A rule
+/// sets each group off from the next.
 fn zoom_controls(ui: &mut Ui, acts: &mut Vec<Act>, settings: &snipematerial_engine::View2d, image: Option<(craft_behavior::CanvasView, Size)>, fit: bool) {
     let has_image = image.is_some();
     setting(ui, acts, "grid-nine-fill", "Toggle repeated tiling on or off", "tiled", settings.tiled, true);

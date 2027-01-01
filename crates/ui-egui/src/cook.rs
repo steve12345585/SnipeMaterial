@@ -4,8 +4,8 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::mpsc::{Receiver, TryRecvError};
 
-use snipematerial_engine::PreviewCook;
 use snipematerial_engine::eval::{Cooked, NodeResult};
+use snipematerial_engine::{PreviewCook, PreviewTargets};
 
 use crate::SnipeMaterialApp;
 
@@ -30,6 +30,7 @@ pub fn execute_guarded(session: &mut snipematerial_engine::Session, id: &str, pa
 /// A cook that crashed or died: every node of the open graph shows the error instead of stale
 /// previews, and the user sees a toast
 fn report_failure(app: &mut SnipeMaterialApp, msg: String) {
+    app.cooker.held_pictures = None;
     let ids: Vec<_> = app.session.graph().map(|g| g.nodes.iter().map(|n| n.id).collect()).unwrap_or_default();
     let mut cooked = Cooked::default();
     for id in ids {
@@ -107,6 +108,49 @@ impl Cooker {
     }
 }
 
+/// Completed nodes may supply display pixels only while the worker still owns this document revision.
+pub(crate) fn progress(app: &SnipeMaterialApp) -> Option<&crate::cook_progress::CookProgress> {
+    if app.session.dirty || app.cooker.suspended || app.cooker.stopped_by_user || app.cooker.epoch != app.session.cook_epoch {
+        return None;
+    }
+    app.cooker.progress.as_ref().filter(|p| p.document == app.session.document_id && p.graph == app.session.graph)
+}
+
+/// The last completed picture of this port can stay on screen across successive edits at the same size.
+pub(crate) fn held_picture(app: &SnipeMaterialApp, id: snipematerial_engine::core::NodeId) -> Option<&NodeResult> {
+    if app.cooker.suspended
+        || app.cooker.stopped_by_user
+        || (app.cooker.cancelled_preview_epoch == Some(app.session.cook_epoch) && !app.cooker.running())
+        || app.cooker.epoch != app.session.cook_epoch
+    {
+        return None;
+    }
+
+    let scope = (app.session.document_id, app.session.graph, app.session.graph().ok()?.parent_size_px());
+    if let Some(progress) = &app.cooker.progress
+        && (progress.document, progress.graph, progress.size) == scope
+        && let Some(result) = progress.pictures.get(&id)
+    {
+        return Some(result);
+    }
+
+    app.cooker.held_pictures.as_ref().filter(|held| held.epoch == app.session.cook_epoch && held.scope == scope)?.nodes.get(&id)
+}
+
+pub(crate) fn display_node(app: &SnipeMaterialApp, id: snipematerial_engine::core::NodeId) -> Option<&NodeResult> {
+    held_picture(app, id).or_else(|| app.session.cooked.nodes.get(&id))
+}
+
+pub(crate) fn held_preview_status(app: &SnipeMaterialApp) -> Option<&'static str> {
+    if app.cooker.suspended {
+        Some(crate::i18n::tr("Rendering suspended"))
+    } else if app.cooker.cancelled_preview_epoch == Some(app.session.cook_epoch) && (app.cooker.stopped_by_user || !app.cooker.running()) {
+        Some(crate::i18n::tr("Rendering canceled"))
+    } else {
+        None
+    }
+}
+
 pub(crate) fn preview_ready(app: &SnipeMaterialApp) -> bool {
     !app.session.dirty && !app.cooker.busy() && app.cooker.cancelled_preview_epoch != Some(app.session.cook_epoch)
 }
@@ -159,6 +203,48 @@ pub(crate) fn release_unused_previews(app: &mut SnipeMaterialApp) {
 
 /// Collect a finished cook and start the next one if the graph changed
 pub fn drive(app: &mut SnipeMaterialApp, ctx: &egui::Context) {
+    let obsolete = app.session.dirty || app.cooker.suspended || app.cooker.stopped_by_user || app.session.cook_epoch != app.cooker.epoch;
+    if app.cooker.running() && obsolete {
+        app.cooker.stop();
+        if let Some(progress) = app.cooker.progress.take()
+            && app.session.dirty
+            && app.cooker.epoch == app.session.cook_epoch
+            && !app.cooker.stopped_by_user
+            && !app.cooker.suspended
+        {
+            // Retain displayed pixels and discard queued obsolete results with the receiver
+            let scope = (progress.document, progress.graph, progress.size);
+            let held = app.cooker.held_pictures.get_or_insert_with(Default::default);
+            if held.scope != scope || held.epoch != app.cooker.epoch {
+                held.nodes.clear();
+            }
+            held.epoch = app.cooker.epoch;
+            held.scope = scope;
+            held.nodes.extend(progress.pictures);
+        }
+    }
+
+    if app.cooker.held_pictures.as_ref().is_some_and(|held| {
+        held.epoch != app.session.cook_epoch
+            || !app.session.graph().is_ok_and(|graph| held.scope == (app.session.document_id, app.session.graph, graph.parent_size_px()))
+    }) {
+        app.cooker.held_pictures = None;
+    }
+    #[cfg(target_arch = "wasm32")]
+    if let Some(task) = &mut app.cooker.web_task {
+        if obsolete {
+            app.cooker.web_task = None;
+        } else if task.as_mut().poll(&mut std::task::Context::from_waker(std::task::Waker::noop())).is_pending() {
+            ctx.request_repaint();
+        } else {
+            app.cooker.web_task = None;
+        }
+    }
+
+    if let Some(progress) = &mut app.cooker.progress {
+        progress.collect();
+    }
+
     if let Some(rx) = &app.cooker.rx {
         match rx.try_recv() {
             Ok(result) => {
@@ -259,27 +345,114 @@ pub fn drive(app: &mut SnipeMaterialApp, ctx: &egui::Context) {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn start(app: &mut SnipeMaterialApp, now: f64) {
-    let s = &mut app.session;
-    s.dirty = false;
-    let pkg = s.pkg.clone();
-    let (gi, max) = (s.graph, s.preview_size);
-    let environment = s.environment;
-    let materials = s.material_preview.graphs();
-    let sampling = s.preview_sampling();
-    let cache = s.cache.clone();
-    let epoch = s.cook_epoch;
-    let dec = s.resource_decoder();
+fn start(app: &mut SnipeMaterialApp, ctx: &egui::Context) {
+    let screen = crate::screen_preview::Request::for_resize(app);
+    let now = ctx.input(|i| i.time);
+    let keep_device_outputs = app.viewport_gpu_available();
+    let focus = crate::view2d::active_target(app).map(|(id, _)| id);
+    let image = crate::view2d::pinned_source(app);
+    let materials = whole_graphs(app, image);
+    let session = &mut app.session;
+    session.dirty = false;
+    let package = session.pkg.clone();
+    let graph_index = session.graph;
+    let environment = session.environment;
+    let sampling = session.preview_sampling();
+    let cache = session.cache.clone();
+    let blur_executor = session.blur_executor.clone();
+    let epoch = session.cook_epoch;
+    let decoder = std::sync::Arc::new(session.resource_decoder());
+    let mut visible: std::collections::HashSet<_> = app.graph.rects.iter().filter(|(_, rect)| app.graph.view.intersects(*rect)).map(|(id, _)| *id).collect();
+    visible.extend(focus);
+    if let [selected] = session.selection.as_slice() {
+        visible.insert(*selected);
+    }
+
+    let previous_ms = session.cooked.node_times();
+    let selective = keep_device_outputs || blur_executor.is_none();
+    if selective {
+        session.cooked.trim_preview_cache();
+    }
+
+    let previous = (selective && session.cooked.preview_source.is_some()).then(|| session.cooked.clone());
+    let mut pinned: std::collections::BTreeSet<_> = session.selection.iter().copied().chain(focus).collect();
+    pinned.extend(session.material_preview.channels.values().filter(|source| source.graph == graph_index).map(|source| source.node));
+    let (total, size) = session.graph().map_or((0, [0; 2]), |graph| (graph.nodes.len(), graph.parent_size_px()));
+    if let Some(held) = &mut app.cooker.held_pictures {
+        if held.epoch == epoch && held.scope == (session.document_id, graph_index, size) {
+            held.nodes.retain(|id, _| visible.contains(id));
+        } else {
+            app.cooker.held_pictures = None;
+        }
+    }
+
+    let (screen_pictures, screen_rx) = std::sync::mpsc::channel();
+    let (pictures, incoming) = std::sync::mpsc::channel();
+    let completed = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let done = completed.clone();
+    let gpu_operations = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let gpu_count = gpu_operations.clone();
+    let repaint_pending = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let pending = repaint_pending.clone();
+    let wake = ctx.clone();
     let (tx, rx) = std::sync::mpsc::channel();
     let flag = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let thread_flag = flag.clone();
     use snipematerial_engine::eval::Options;
     let spawned = std::thread::Builder::new().name("snipematerial-cook".into()).spawn(move || {
-        let mut opts = Options::new(&dec);
-        opts.environment = environment;
-        opts.max_size = max;
-        opts.cancel = Some(&thread_flag);
-        let cooked = guard("cook", || Ok(PreviewCook::with_previous(&pkg, gi, &materials, &opts, &cache, &sampling)));
+        let mut options = Options::new(decoder.as_ref());
+
+        // Optional progress pictures share the space of one 2K float color image
+        const PROGRESS_BYTES: usize = 2048 * 2048 * 4 * size_of::<f32>();
+        let remaining = std::sync::atomic::AtomicUsize::new(PROGRESS_BYTES);
+        let finished = |id, result: &NodeResult| {
+            if thread_flag.load(std::sync::atomic::Ordering::Relaxed) {
+                return;
+            }
+
+            done.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+
+            // A queued progress message must not keep every retired image alive
+            let admit = || {
+                use std::sync::atomic::Ordering::Relaxed;
+                if result.outputs.iter().any(|o| matches!(o, snipematerial_engine::eval::NodeOutput::Device(_)) && !o.is_thumbnail()) {
+                    return false;
+                }
+
+                let bytes = result.host_image_bytes();
+                remaining.try_update(Relaxed, Relaxed, |available| available.checked_sub(bytes)).is_ok()
+            };
+
+            if visible.contains(&id) && (!selective || pinned.contains(&id) || admit()) {
+                let _ = pictures.send((id, result.clone()));
+            }
+
+            if !pending.swap(true, std::sync::atomic::Ordering::AcqRel) {
+                // Coalesce progress notifications until the editor collects them
+                const PROGRESS_INTERVAL_MS: u64 = 16;
+                wake.request_repaint_after(std::time::Duration::from_millis(PROGRESS_INTERVAL_MS));
+            }
+        };
+
+        let observer = snipematerial_engine::eval::CookObserver { focus, previous_ms, finished: &finished };
+        options.observer = Some(&observer);
+        options.gpu_progress = Some(&gpu_count);
+        options.blur_executor = blur_executor.as_deref();
+        options.keep_device_outputs = keep_device_outputs;
+        options.environment = environment;
+        options.cancel = Some(&thread_flag);
+        let cooked = guard("cook", || {
+            if let Some(picture) = screen.and_then(|request| request.cook(&package, graph_index, &options)) {
+                let _ = screen_pictures.send(picture);
+                wake.request_repaint();
+            }
+
+            if selective {
+                options.enable_editor_preview(&package, graph_index, decoder.clone(), blur_executor.clone(), &cache, previous, pinned.clone());
+            }
+
+            Ok(PreviewTargets { graph: graph_index, materials: &materials, image }.cook(&package, &options, &cache, &sampling))
+        });
         let _ = tx.send(cooked);
         wake.request_repaint();
     });
@@ -310,7 +483,9 @@ fn start(app: &mut SnipeMaterialApp, now: f64) {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn cook_here(app: &mut SnipeMaterialApp) {
+    app.cooker.held_pictures = None;
     if let Err(msg) = guard("cook", || {
         let image = crate::view2d::pinned_source(app);
         let materials = whole_graphs(app, image);
@@ -323,9 +498,29 @@ fn cook_here(app: &mut SnipeMaterialApp) {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn start(app: &mut SnipeMaterialApp, _now: f64) {
-    // shortcut: no threads on the web; the cook runs on the UI thread (the page pauses)
-    cook_here(app);
+fn start(app: &mut SnipeMaterialApp, ctx: &egui::Context) {
+    // Reserve part of a 60 Hz frame for drawing and input
+    const SLICE_MS: f64 = 8.0;
+    let image = crate::view2d::pinned_source(app);
+    let materials = whole_graphs(app, image);
+    let session = &mut app.session;
+    let package = session.pkg.clone();
+    let graph = session.graph;
+    let previous = session.preview_sampling();
+    let cache = session.cache.clone();
+    let decode = session.resource_decoder();
+    let environment = session.environment;
+    let (send, receive) = std::sync::mpsc::channel();
+    app.cooker.web_task = Some(Box::pin(async move {
+        let mut options = snipematerial_engine::eval::Options::new(&decode);
+        options.environment = environment;
+        let result = PreviewTargets { graph, materials: &materials, image }.cook_with_slices(&package, &options, &cache, &previous, Some(SLICE_MS)).await;
+        let _ = send.send(Ok(result));
+    }));
+    app.cooker.epoch = session.cook_epoch;
+    app.cooker.started = Some(ctx.input(|i| i.time));
+    app.cooker.rx = Some(receive);
+    session.dirty = false;
 }
 
 #[cfg(test)]

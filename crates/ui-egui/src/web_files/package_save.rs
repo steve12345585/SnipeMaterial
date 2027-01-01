@@ -43,7 +43,7 @@ impl PackageSave {
 
     #[cfg(any(target_arch = "wasm32", test))]
     pub(crate) fn save(app: &mut SnipeMaterialApp) {
-        if let Some(path) = app.session.path.clone() {
+        if let Some(path) = crate::windows::writable_package_path(app).map(str::to_owned) {
             Self::download(app, &path, false, false);
         } else {
             Self::request(app, false);
@@ -52,7 +52,7 @@ impl PackageSave {
 
     /// The unsaved-changes prompt's Save for the active package: the held action waits until the download answers
     pub(crate) fn save_then(app: &mut SnipeMaterialApp) {
-        if let Some(path) = app.session.path.clone() {
+        if let Some(path) = crate::windows::writable_package_path(app).map(str::to_owned) {
             crate::unsaved::wait_for_save(app);
             Self::download(app, &path, false, true);
         } else {
@@ -95,7 +95,7 @@ impl PackageSave {
         let Some(request) = app.ui.windows.package_save.take() else { return };
 
         if accept && app.run("package.activate", serde_json::json!({"document": request.document})).is_some() {
-            let extension = if request.archive { "snipematerial" } else { "sbs" };
+            let extension = if request.archive { "mcraft" } else { "sbs" };
             let path = format!("{}.{extension}", snipematerial_engine::formats::safe_file_name(&request.name));
             Self::download(app, &path, request.copy, request.before_action);
         } else if request.before_action {
@@ -140,8 +140,12 @@ impl PackageSave {
     /// The download of `document` as `path` finished: unless it was a copy, the package now has that path, and no
     /// unsaved changes unless it differs from `saved`, the package the bytes were made from (its resolved linked packages
     /// aside). The package itself is compared, so edits to other packages meanwhile do not count and edits to this one, typed text included, do.
-    // Package saves use the same host file service on every target.
     pub(crate) fn downloaded(app: &mut SnipeMaterialApp, document: u64, copy: bool, path: &str, saved: &snipematerial_engine::core::Package) {
+        if let Some(warning) = snipematerial_engine::file_cmds::save_warning(saved, path) {
+            app.session.warn(warning);
+            app.toast_only(tr(warning).to_owned(), false);
+        }
+
         if copy {
             return;
         }

@@ -4,6 +4,7 @@ use crate::UiState;
 use crate::{
     appearance, commands, control, control_hooks, cook, docking, function, graph, i18n, now_ms, pattern, thumbs, toolbar, view2d, view3d, web_files, windows,
 };
+use embedded_editor_key::EmbeddedEditorKey;
 use snipematerial_engine::Session;
 use serde_json::Value;
 use std::sync::Arc;
@@ -53,7 +54,7 @@ pub struct SnipeMaterialApp {
     /// The control port's listening socket, held while the channel serves.
     #[cfg(not(target_arch = "wasm32"))]
     pub control_listener: Option<craft_automation::server::Listening>,
-    /// Agents in the open window through the Snipe Hub's switch (set by the host)
+    /// Agents in the open window through the ArtCraft Launcher's switch (set by the host)
     #[cfg(not(target_arch = "wasm32"))]
     pub agents: Option<crate::agents::Agents>,
     /// An agent's request is running ([`crate::control`]); what it starts may not reach files
@@ -134,6 +135,8 @@ pub struct SnipeMaterialApp {
     pub pattern_editor: Option<pattern::PatternEditor>,
     pub function_editor: Option<function::FunctionEditor>,
     pub(crate) inspected_graph: Option<snipematerial_engine::GraphTarget>,
+    pub(crate) breadcrumb_properties: Option<crate::properties::BreadcrumbProperties>,
+    pub(crate) pinned_properties: Option<crate::properties::PinnedProperties>,
     pub(crate) inspected_folder: Option<(u64, String)>,
     /// The document of the package row picked in the Explorer
     pub(crate) inspected_package: Option<u64>,
@@ -158,8 +161,11 @@ pub struct SnipeMaterialApp {
     /// The material export jobs, queued through the host (desktop only)
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) material_export: crate::export::PublishJobs,
-    /// Whether a node's width and height are linked, per graph and node
-    pub(crate) size_links: std::collections::HashMap<(usize, snipematerial_engine::core::NodeId), bool>,
+    /// At most one point or stop gesture can be active in Properties.
+    pub(crate) parameter_gesture: egui::util::IdTypeMap,
+    /// Per-node choices follow the lifetime of the graph and its nodes.
+    pub(crate) node_controls:
+        std::collections::HashMap<(snipematerial_engine::GraphTarget, snipematerial_engine::core::NodeId), Box<crate::properties::NodeControls>>,
     /// The name typed for a new preset
     pub(crate) preset_name: String,
     /// The unapplied Function JSON text, by the graph, node and parameter it was typed for
@@ -239,7 +245,26 @@ impl SnipeMaterialApp {
         let legacy = options.legacy_settings.into_iter().map(crate::settings::eframe_legacy).collect();
         let (settings, report) = craft_settings::SettingsStore::open_with(craft_settings::OpenOptions::new(options.settings).legacy(legacy));
         log::info!("settings loaded from {:?}", report.source);
-        let mut app = SnipeMaterialApp::headless(session, settings.get().clone());
+
+        let mut app = Self::for_platform(session, settings.get().clone(), craft_ui::runtime::windows::os_of(&cc.egui_ctx));
+
+        // The window keeps its 3D frame up while a new mesh or environment builds on a worker thread
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            app.view3d.background_builds = true;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(display) = &cc.wgpu_render_state {
+            let health = app.view3d.attach_gpu(display);
+            app.display_loss.watch(display, &cc.egui_ctx, health.clone());
+            if let Some(health) = health {
+                app.view2d.attach_gpu(display, health.clone());
+                let (device, queue, info) = (display.device.clone(), display.queue.clone(), display.adapter.get_info());
+                app.session
+                    .install_blur_factory(move || snipematerial_render::presentation_executor(device.clone(), queue.clone(), info.clone(), health.clone()));
+            }
+        }
+
         app.settings = settings;
         app.frame = options.frame;
         app.ui.windows.home = app.ui.prefs.show_home && app.session.path.is_none() && app.session.load_warnings.is_empty();
@@ -291,18 +316,25 @@ impl SnipeMaterialApp {
     /// translation catalog in the current language.
     fn host_builder() -> craft_host::HostBuilder {
         craft_host::Host::builder(craft_host::AppInfo { id: "snipematerial", name: "SnipeMaterial", version: snipematerial_engine::VERSION })
-            .icon_png(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/com.snipebrowser.snipematerial.png"))
+            .app_icon(craft_host::AppIconSource::new(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/com.snipebrowser.snipematerial.png")))
             .i18n(i18n::host_i18n())
             .lang(i18n::lang())
     }
 
     /// An app without eframe (offscreen snapshots and tests): no runtime and no `Context`; jobs run inline and the
     /// settings live in memory. A test installs the runtime on its own context with [`Self::install_headless_runtime`].
-    pub fn headless(session: Session, mut ui: UiState) -> SnipeMaterialApp {
+    pub fn headless(session: Session, ui: UiState) -> SnipeMaterialApp {
+        Self::for_platform(session, ui, craft_keymap::Platform::current())
+    }
+
+    pub(crate) fn for_platform(mut session: Session, mut ui: UiState, platform: craft_keymap::Platform) -> SnipeMaterialApp {
+        session.use_single_graph_view();
+        session.install_blur_factory(snipematerial_render::blur_executor);
         ui.windows = crate::state::Windows::default();
         ui.frame_all = true;
         i18n::set_language(&ui.prefs.language);
-        let catalog = commands::catalog(craft_keymap::Platform::current(), &session.library_entries(), session.library_generation());
+        let catalog = commands::catalog(platform, &session.library_entries(), session.library_generation());
+
         let mut app = SnipeMaterialApp {
             session,
             ui,
@@ -438,21 +470,10 @@ impl SnipeMaterialApp {
         }
 
         // Bound saved camera values before applying them
-        let default_view = self.ui.prefs.default_view3d.clone().map(|view| {
-            let mut view = view.sanitized();
-            view.target = self.session.camera.clamp_target(view.target);
-            view
-        });
-        if self.session.default_view3d != default_view {
-            self.session.default_view3d = default_view;
-        }
-
-        let preview_size = match self.ui.prefs.preview_size {
-            0 => None,
-            size => Some(size.clamp(64, 8192)),
-        };
-        if self.session.preview_size != preview_size {
-            let _ = snipematerial_engine::execute(&mut self.session, "view.previewSize", &serde_json::json!({"size": preview_size.unwrap_or(0)}));
+        let mut view = self.ui.prefs.initial_view3d().sanitized();
+        view.target = self.session.camera.clamp_target(view.target);
+        if self.session.default_view3d.as_ref() != Some(&view) {
+            self.session.default_view3d = Some(view);
         }
 
         // A new `Arc` rebuilds the runtime's keymap, so only a change replaces it.
@@ -1094,8 +1115,14 @@ impl SnipeMaterialApp {
         let veil = craft_ui::popover::DropVeil::new(i18n::tr("Drop files to open")).show_with_files(ui, |ui, _| {
             craft_ui::shell::AppShell::new(craft_ui::runtime::env::WindowKey::main())
                 // The bars read session state that has no version of its own, so they run every pass.
-                .title_bar(|_: &SnipeMaterialApp| None, |ui, _, app: &mut SnipeMaterialApp| title_bar(app, ui))
-                .options_bar(show_toolbar, |_: &SnipeMaterialApp| None, |ui, cx, app: &mut SnipeMaterialApp| toolbar::main_toolbar(app, ui, cx))
+                .title_bar_if(
+                    !system_frame || in_window,
+                    |app: &SnipeMaterialApp| Some(app.menu.revision().count),
+                    |ui, _, app| {
+                        title_bar(ui, system_frame, in_window.then_some(&app.menu));
+                    },
+                )
+                .options_bar(show_toolbar, |_: &SnipeMaterialApp| Some(0), |ui, cx, app: &mut SnipeMaterialApp| toolbar::main_toolbar(app, ui, cx))
                 .status(true, |_: &SnipeMaterialApp| None, |ui, cx, app: &mut SnipeMaterialApp| toolbar::status_bar(app, ui, cx))
                 .body(|ui, _, app: &mut SnipeMaterialApp| docking::show(app, ui))
                 .show(ui, &mut *self);
@@ -1136,7 +1163,7 @@ fn icon_image() -> egui::ColorImage {
 /// middle, the window buttons at the end where the app draws the frame. Under the system's frame the OS shows the
 /// icon and the title, so the bar shows the menus alone. Its Close asks the root window to close, so the
 /// unsaved-changes check runs as for the OS close button.
-fn title_bar(app: &mut SnipeMaterialApp, ui: &mut egui::Ui) {
+fn title_bar(ui: &mut egui::Ui, system_frame: bool, menu: Option<&craft_tracked::Tracked<craft_menu::MenuBar>>) {
     use craft_ui::contract::Show as _;
     let name = crate::os_window::name_for(crate::os_window::identity());
     let output = craft_ui::shell::TitleBar::new().show_titled(

@@ -1,8 +1,9 @@
 use super::bitmap_placement::BitmapPlacement;
 use super::{ATOMIC, BlurExecution, BlurExecutor, MaterialImage, MaterialInput, MaterialPass, MaterialPlane};
 use crate::{CookContext, CookResult, NodeDefinition, node};
-use craft_texture::Kind;
+use craft_texture::{Image, Kind};
 use snipematerial_core::OutputFormat;
+use std::sync::{Arc, atomic::AtomicBool};
 
 pub(super) fn definition() -> NodeDefinition {
     node("bitmap", "Bitmap", ATOMIC)

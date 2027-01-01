@@ -1,5 +1,8 @@
 use snipematerial_core::{FunctionGraph, GraphPort, Package};
-use std::{collections::BTreeMap, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 
 /// Resolve each distinct source body once for this document edit.
 pub fn resolve_instances(function: &mut FunctionGraph, local: &Package, sources: &BTreeMap<String, Arc<Package>>) {

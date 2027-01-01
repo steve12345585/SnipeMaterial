@@ -1,7 +1,9 @@
-//! The library: a category tree on the left (Favorites, then the library's categories and
-//! sub-categories), the matching entries as preview tiles (or a list) on the right, with search and
-//! filters. Drag an entry into the graph, or double-click it to add it. Entries the open graph
-//! can't take, and library nodes SnipeMaterial doesn't have yet, are dimmed.
+//! The library, laid out as the reference's: a category tree on the left (Favorites, the library's categories and
+//! sub-categories, and the user's own folders and filters) under its own toolbar, and the matching entries as tiles
+//! or a list on the right under the search toolbar: a grip, the search field, Filter by type and the favourite star at
+//! the start, the view menu and Toggle icon label at the end. The editor strip under both panes shows the selected
+//! row, and edits the user's folders and filters. Drag an entry into the graph, or double-click it to add it. Entries
+//! the open graph can't take, and library nodes SnipeMaterial doesn't have yet, are dimmed.
 
 use std::collections::HashMap;
 
@@ -334,43 +336,141 @@ fn panes(app: &mut SnipeMaterialApp, ui: &mut Ui, all: &Arc<Vec<LibraryEntry>>, 
     }
 }
 
-/// The search field with the filter, favourite, reload and view buttons, across the panel: the field takes what the
-/// buttons leave.
+/// The tree's default width, as the reference's tree stands beside its tiles.
+const TREE_WIDTH: f32 = 185.0;
+
+/// The least default width of the tree, so its names stay readable beside one column of tiles in a narrow panel.
+const TREE_LEAST: f32 = 120.0;
+
+/// The width the search field asks for, in characters: the reference's field stops near the middle of its toolbar
+/// with the filter and favourite buttons right after it. A narrow pane narrows it before anything else.
+const SEARCH_CHARS: u16 = 34;
+
+/// The toolbar over the tiles, laid out as the reference's: the grip, the search field, then Filter by type and the
+/// favourite star at the start, and the view menu and Toggle icon label at the end, with the room between them empty.
+/// A pane too narrow for that line gives the field the first line and wraps the buttons under it, so every button
+/// stays in reach.
 fn search_row(app: &mut SnipeMaterialApp, ui: &mut Ui, target: &LibraryTarget) {
-    Row::new().fill_width().show(ui, |ui, _| {
-        let hint = match target.canvas {
-            LibraryCanvas::Function => tr("Search functions"),
-            LibraryCanvas::Pattern => tr("Search FX-Map nodes"),
-            LibraryCanvas::Any | LibraryCanvas::Material => tr("Search"),
-        };
-        let _ = TextField::search(tr("Search the library"), Bind::bound(&mut app.ui.library_search)).placeholder(hint).sizing(Sizing::FillWidth).show(ui);
-        filter_menu(app, ui);
-        let selected = app.ui.library_selected.clone();
-        let favorite = selected.as_ref().is_some_and(|id| app.ui.library_favorites.contains(id));
-        let tooltip = if favorite { tr("Remove from Favorites") } else { tr("Add to Favorites") };
-        let star = IconButton::new(IconId::new("star")).label(tooltip).tooltip(tooltip).enabled(selected.is_some()).selected(favorite).show(ui);
-        if star.clicked()
-            && let Some(id) = selected
-        {
-            toggle_favorite(app, &id);
-        }
-        if IconButton::new(IconId::new("refresh")).label(tr("Reload library")).tooltip(tr("Reload library")).show(ui).clicked() {
-            app.run("library.reload", serde_json::json!({}));
-        }
-        for (as_list, icon, label) in [(false, "grid", tr("Icons")), (true, "list", tr("List"))] {
-            let on = app.ui.prefs.library_list == as_list;
-            if IconButton::new(IconId::new(icon)).label(label).tooltip(label).selected(on).show(ui).clicked() {
-                app.ui.prefs.library_list = as_list;
-            }
+    Bar::new(tr("Library tools"), BarKind::Tool).compact().wrap().show(ui, |ui, cx| {
+        let line = cx.id.with("library-search-line");
+        let one_line = craft_ui::layout::fits_one_line(ui, line, |ui| {
+            Row::new().gap(Gap::Tight).show(ui, |ui, _| {
+                search_start(app, ui, target, false);
+                search_end(app, ui);
+            });
+        });
+        if one_line {
+            Row::new().fill_width().gap(Gap::Tight).align(RowAlign::SpaceBetween).show(ui, |ui, _| {
+                Row::new().gap(Gap::Tight).show(ui, |ui, _| search_start(app, ui, target, false));
+                Row::new().gap(Gap::Tight).show(ui, |ui, _| search_end(app, ui));
+            });
+        } else {
+            search_start(app, ui, target, true);
+            search_end(app, ui);
         }
     });
 }
 
-/// Expose availability and canvas filters without changing the selected category. A `ui.library.filter` request
-/// opens or closes the menu through its `open` binding; it is cleared once the menu reports closed.
+/// The start of the search toolbar: the grip, the search field at the reference's width, Filter and the favourite
+/// star; with `fill`, the field takes the whole line and the grip is left out.
+fn search_start(app: &mut SnipeMaterialApp, ui: &mut Ui, target: &LibraryTarget, fill: bool) {
+    // Omit the grip when it would occupy a line of its own
+    if !fill {
+        let _ = Icon::new(crate::viewport_toolbar::grip_icon()).show(ui);
+    }
+
+    let hint = match target.canvas {
+        LibraryCanvas::Function => tr("Search functions"),
+        LibraryCanvas::Pattern => tr("Search FX-Map nodes"),
+        LibraryCanvas::Any | LibraryCanvas::Material | LibraryCanvas::View3d => tr("Search"),
+    };
+
+    let field = TextField::search(tr("Search the library"), Bind::bound(&mut app.ui.library_search)).placeholder(hint);
+    let _ = if fill { field.sizing(Sizing::FillWidth) } else { field.width_chars(SEARCH_CHARS) }.show(ui);
+    filter_menu(app, ui);
+
+    let selected = app.ui.library_selected.clone();
+    let favorite = selected.as_ref().is_some_and(|id| app.ui.library_favorites.contains(id));
+    let tooltip = if favorite { tr("Remove from favorites") } else { tr("Add to favorites") };
+    let star = IconButton::new(IconId::new("star")).label(tooltip).tooltip(tooltip).enabled(selected.is_some()).selected(favorite).show(ui);
+    if star.clicked()
+        && let Some(id) = selected
+    {
+        toggle_favorite(app, &id);
+    }
+}
+
+/// The end of the search toolbar: the view menu and Toggle icon label, which shows or hides the tiles' names.
+fn search_end(app: &mut SnipeMaterialApp, ui: &mut Ui) {
+    view_menu(app, ui);
+    let name = tr("Toggle icon label");
+    let labels = app.ui.prefs.library_labels;
+    if IconButton::new(IconId::new("captions")).label(name).tooltip(name).selected(labels).show(ui).clicked() {
+        app.ui.prefs.library_labels = !labels;
+    }
+}
+
+/// The views the view menu offers, in order: the label and what it sets (`None` for the list).
+const VIEWS: [(&str, Option<LibraryIcons>); 5] = [
+    ("Large Icons", Some(LibraryIcons::Large)),
+    ("Medium Icons", Some(LibraryIcons::Medium)),
+    ("Small Icons", Some(LibraryIcons::Small)),
+    ("Tiny Icons", Some(LibraryIcons::Tiny)),
+    ("List Icons", None),
+];
+
+/// The button that opens the menu of views: the four tile sizes and the list.
+fn view_menu(app: &mut SnipeMaterialApp, ui: &mut Ui) {
+    let name = tr("View modes");
+    let glyph = if app.ui.prefs.library_list { "list" } else { "grid" };
+    let opener = IconButton::new(IconId::new(glyph)).label(name).tooltip(name).popup(PopupKind::Menu).popup_mark(PopupMark::Menu).show(ui);
+
+    // Measurement must preserve the open menu and its shortcuts
+    if !craft_ui::runtime::measure::effect(ui.ctx(), "Library view menu") {
+        return;
+    }
+
+    Menu::new(name).values().opened_by(&opener.response, Trigger::Press).show(ui, |ui, _| {
+        for (label, icons) in VIEWS {
+            let current = match icons {
+                Some(icons) => !app.ui.prefs.library_list && app.ui.prefs.library_icons == icons,
+                None => app.ui.prefs.library_list,
+            };
+            if MenuItem::new(tr(label)).radio_mark(current).show(ui).ran {
+                app.ui.prefs.library_list = icons.is_none();
+                if let Some(icons) = icons {
+                    app.ui.prefs.library_icons = icons;
+                }
+            }
+        }
+
+        Divider::horizontal().show(ui);
+        if MenuItem::new(tr("Reload library")).show(ui).ran {
+            app.run("library.reload", serde_json::json!({}));
+        }
+    });
+}
+
+/// Filter by type: the graph types the entries are for, as the reference's menu, then SnipeMaterial's own availability
+/// and canvas filters. Checking a type shows its entries from the whole library, so it leaves the selected category.
+/// A `ui.library.filter` request opens or closes the menu through its `open` binding; it is cleared once the menu
+/// reports closed.
 fn filter_menu(app: &mut SnipeMaterialApp, ui: &mut Ui) {
-    let filtered = !app.ui.library_show_missing || !app.ui.library_show_other;
-    let funnel = IconButton::new(IconId::new("funnel")).label(tr("Filter")).tooltip(tr("Filter")).selected(filtered).show(ui).response;
+    let filtered = app.ui.library_types.any() || !app.ui.library_show_missing || !app.ui.library_show_other;
+    let funnel = IconButton::new(IconId::new("funnel"))
+        .label(tr("Filter"))
+        .tooltip(tr("Filter by type..."))
+        .selected(filtered)
+        .popup(PopupKind::Menu)
+        .popup_mark(PopupMark::Menu)
+        .show(ui)
+        .response;
+
+    // Measurement must leave the filter request for the visible menu
+    if !craft_ui::runtime::measure::effect(ui.ctx(), "Library filter menu") {
+        return;
+    }
+
     let request = app.hooks.library_filter;
     app.hooks.library_filter_shown = request.is_some();
     let mut want = request.unwrap_or(false);
@@ -534,6 +634,15 @@ impl DisplayOrder<String> for CategoryRows {
 impl ItemSource<String> for CategoryRows {}
 
 /// Draw known categories first, followed by categories supplied by packages.
+#[derive(craft_ui::contract::MemoProps)]
+struct CategoryTree<'a> {
+    version: u64,
+    #[memo_props(covered_by = "version", reason = "the tree reads the selected category, open rows and favorite count")]
+    app: &'a mut SnipeMaterialApp,
+    #[memo_props(covered_by = "version", reason = "the library generation and the active package version cover the resolved entries")]
+    entries: &'a [LibraryEntry],
+}
+
 fn category_tree(app: &mut SnipeMaterialApp, ui: &mut Ui, entries: &[LibraryEntry]) {
     let rows = CategoryRows::of(app, entries);
     let selection = rows.index_of(&app.ui.library_category).map_or_else(Selection::default, |_| Selection::single(app.ui.library_category.clone()));
@@ -612,11 +721,54 @@ fn category_tree(app: &mut SnipeMaterialApp, ui: &mut Ui, entries: &[LibraryEntr
     }
 }
 
-/// Matching entries ordered by their displayed names in tiles and list views.
-pub(crate) fn visible<'a>(app: &SnipeMaterialApp, entries: &'a [LibraryEntry], target: &LibraryTarget) -> Vec<&'a LibraryEntry> {
-    let search = app.ui.library_search.trim().to_lowercase();
-    let category = app.ui.library_category.as_str();
-    let mut visible: Vec<_> = entries
+/// The last filtered display order. Holding only a weak catalog identity lets replaced packages be released.
+pub(crate) struct LibraryRows {
+    catalog: std::sync::Weak<Vec<LibraryEntry>>,
+    language: craft_i18n::Lang,
+    search: String,
+    category: String,
+    favorites: Vec<String>,
+    canvas: Option<LibraryCanvas>,
+    show_missing: bool,
+    types: LibraryTypes,
+    rules: Option<Vec<FilterRule>>,
+    descending: bool,
+    order: Vec<usize>,
+    at: HashMap<String, usize>,
+}
+
+fn visible(app: &mut SnipeMaterialApp, entries: &Arc<Vec<LibraryEntry>>, target: &LibraryTarget) -> Arc<LibraryRows> {
+    let language = crate::i18n::lang();
+    let search = app.ui.library_search.trim();
+    let category = if search.is_empty() { app.ui.library_category.as_str() } else { "" };
+    let rules = app.ui.library_user.rules(category);
+    let favorites: &[String] = if category == FAVORITES || rules.is_some() { &app.ui.library_favorites } else { &[] };
+    let canvas = (!app.ui.library_show_other).then_some(target.canvas);
+    let show_missing = app.ui.library_show_missing;
+    let types = app.ui.library_types;
+    let descending = app.ui.prefs.library_list && app.ui.library_descending;
+
+    if let Some(rows) = &app.library_rows
+        && rows.catalog.as_ptr() == Arc::as_ptr(entries)
+        && rows.language == language
+        && rows.search == search
+        && rows.category == category
+        && rows.favorites == favorites
+        && rows.canvas == canvas
+        && rows.show_missing == show_missing
+        && rows.types == types
+        && rows.rules.as_deref() == rules
+        && rows.descending == descending
+    {
+        return Arc::clone(rows);
+    }
+
+    let translations = crate::i18n::host_i18n();
+    let query = search.to_lowercase();
+    let uses_favorites = rules.is_some_and(|rules| rules.iter().any(|rule| rule.scope == RuleScope::Favorites));
+    let rule_values: Vec<_> = rules.into_iter().flatten().map(FilterRule::comparison_value).collect();
+
+    let mut order: Vec<_> = entries
         .iter()
         .enumerate()
         .filter(|(_, entry)| {
@@ -821,8 +973,8 @@ fn entry_menu(
 
 /// Draw matching entries and dispatch compatible additions or favorite changes.
 fn items(app: &mut SnipeMaterialApp, ui: &mut Ui, entries: &Arc<Vec<LibraryEntry>>, target: &Arc<LibraryTarget>) {
-    let list = visible(app, entries, target);
-    let rows = EntryRows::new(&list);
+    let order = visible(app, entries, target);
+    let rows = EntryRows { entries, rows: &order };
     let empty = match app.ui.library_category.as_str() {
         FAVORITES if app.ui.library_search.trim().is_empty() => tr("Select an entry and click the star to add it to Favorites"),
         category if app.ui.library_search.trim().is_empty() && app.ui.library_user.get(category).is_some_and(|item| !item.is_filter()) => {

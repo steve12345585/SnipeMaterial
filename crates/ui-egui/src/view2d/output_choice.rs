@@ -19,6 +19,10 @@ impl OutputChoice {
 
     /// The outputs to choose from: every output of the graph when an output node is shown, else the outputs of the shown node
     pub(super) fn all(app: &SnipeMaterialApp, shown: &Shown) -> Vec<OutputChoice> {
+        if super::is_pinned(app) {
+            return Vec::new();
+        }
+
         let Ok(graph) = app.session.graph() else { return Vec::new() };
 
         if Self::shows_output(app, shown) {
@@ -28,7 +32,7 @@ impl OutputChoice {
                 .filter(|node| node.def == "output")
                 .map(|node| {
                     let (label, identifier) = (crate::graph::node_label(node), snipematerial_engine::eval::identifier(node));
-                    let label = if label == identifier { label } else { format!("{label} ({identifier})") };
+                    let label = if label == identifier { format!("({identifier})") } else { format!("{label} ({identifier})") };
                     OutputChoice { label, current: node.id == shown.node, parameters: json!({"node": node.id.0}) }
                 })
                 .collect();

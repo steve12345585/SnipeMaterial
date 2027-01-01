@@ -6,12 +6,9 @@ use craft_ui::{
     primitives::{Draw, IconSpec, PaintShape, TextRun, Thumbnails},
     style::{Corners, DataColor, StyleCx, SurfaceKind},
 };
-use snipematerial_engine::{core::Node, eval::Port};
-
-use crate::{
-    SnipeMaterialApp,
-    graph::node_colors::NodeColors,
-    thumbs::{NodeFace, NodeThumb},
+use snipematerial_engine::{
+    core::{Node, NodeId},
+    eval::Port,
 };
 use std::cell::{Cell, OnceCell};
 use std::sync::Arc;
@@ -184,36 +181,23 @@ impl MaterialKind {
     }
 
     /// Build the graph face from a node and the evaluated port lists.
-    pub(crate) fn new(app: &SnipeMaterialApp, ctx: &egui::Context, node: &Node, ins: Vec<Port>, outs: Vec<Port>) -> Self {
-        let preview = app.ui.prefs.thumbnails && super::node_style::shows_preview(&outs) && !app.graph.thumbnails_cleared;
-        let result = app.session.cooked.nodes.get(&node.id);
-        let image = result.and_then(|r| r.outputs.first()).and_then(snipematerial_engine::eval::NodeOutput::as_image);
-        let thumbnail_side = NODE_W;
-        let texture = image
-            .filter(|_| preview)
-            .map(|image| {
-                app.thumbs.nodes(ctx).state(
-                    ctx,
-                    &NodeFace { image },
-                    &NodeThumb { cook: result.map_or(0, |r| r.key), port: 0 },
-                    &ThumbRequest::for_cell(thumbnail_side, ctx.pixels_per_point()),
-                    Priority::VISIBLE,
-                )
-            })
-            .and_then(|state| state.shown())
-            .map(|texture| (texture.id, texture.uv()));
+    pub(crate) fn new(app: &SnipeMaterialApp, node: &Node, ins: Arc<[Port]>, outs: Arc<[Port]>) -> Self {
+        let result = crate::cook::display_node(app, node.id);
+        let image = result.and_then(|r| r.outputs.first()).and_then(snipematerial_engine::eval::NodeOutput::image_info);
         let graph = app.session.graph().ok();
         let bits = result.map_or_else(|| graph.as_ref().map_or("16", |g| g.format.bits()), |r| r.base.format.bits());
-        let footer = result.and_then(|_| {
-            image.map(|image| {
-                if app.session.preview_size.is_some() {
-                    format!("{}x{} {}", image.width(), image.height(), crate::i18n::tr("Preview"))
-                } else {
-                    format!("{}x{} - {}{bits}", image.width(), image.height(), if image.is_gray() { "L" } else { "C" })
-                }
-            })
-        });
-        let value = result.and_then(|r| r.outputs.first()).and_then(snipematerial_engine::eval::NodeOutput::as_value).map(super::value_text::value_text);
+        let format = image
+            .filter(|_| app.ui.prefs.display_node_format)
+            .map(|([w, h], kind)| format!("{w}x{h} - {}{bits}", if kind == snipematerial_engine::image::Kind::Gray { "L" } else { "C" }));
+
+        // Lead with the last cook time so it survives caption clipping
+        let timing = result.filter(|_| app.ui.prefs.display_timings).map(|r| format!("{:.1} ms", r.ms));
+        let footer = match (format, timing) {
+            (Some(format), Some(timing)) => Some(format!("{timing} · {format}")),
+            (format, timing) => format.or(timing),
+        };
+
+        let value = result.and_then(|r| r.outputs.first()).and_then(snipematerial_engine::eval::NodeOutput::ready_value).map(super::value_text::value_text);
         let status = result
             .map(|r| if r.error.is_some() { "warning".to_string() } else { "".to_string() })
             .filter(|s| !s.is_empty())
@@ -278,28 +262,10 @@ impl MaterialKind {
     }
 }
 
-/// The localized description of a node definition or its limited preview.
-pub(crate) fn tooltip(app: &SnipeMaterialApp, node: snipematerial_engine::core::NodeId) -> Option<String> {
-    let graph = app.session.graph().ok()?;
-    let node = graph.node(node).ok()?;
-    if let Some(error) = app.session.cooked.nodes.get(&node.id).and_then(|result| result.error.as_ref()) {
+/// The localized description of a node or its cook error.
+fn tooltip(app: &SnipeMaterialApp, node: &Node) -> Option<String> {
+    if let Some(error) = crate::cook::display_node(app, node.id).and_then(|result| result.error.as_ref()) {
         return Some(error.clone());
-    }
-    let result = app.session.cooked.nodes.get(&node.id);
-    let image = result.and_then(|result| result.outputs.first()).and_then(snipematerial_engine::eval::NodeOutput::as_image);
-    if let (Some(image), Some(limit), Some(result)) = (image, app.session.preview_size, result)
-        && let Some(graph) = app.session.graph().ok()
-        && let [width, height] = graph.size_px()
-    {
-        let bits = result.base.format.bits();
-        return Some(format!(
-            "{} x {} ({bits}bpc)\n{}: {width} x {height}\n{}: {limit} px\n{}",
-            image.width(),
-            image.height(),
-            crate::i18n::tr("Parent size"),
-            crate::i18n::tr("Preview limit"),
-            crate::i18n::tr("Change Preview size while editing in Edit > Preferences. Exports use each node's configured output size.")
-        ));
     }
     // The hint names the node over its description.
     let description = snipematerial_engine::nodes::find(&node.def).map(|definition| crate::i18n::tr(definition.description).to_string());

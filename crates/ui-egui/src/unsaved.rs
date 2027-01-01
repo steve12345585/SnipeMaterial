@@ -35,6 +35,14 @@ pub(crate) struct Pending {
 /// The window's close decision: `Hold` (starting a quit guard) while unsaved work or a held save exists, `Close` once
 /// the quit is confirmed.
 pub fn close_requested(app: &mut SnipeMaterialApp) -> CloseDecision {
+    #[cfg(not(target_arch = "wasm32"))]
+    if app.material_export.busy() {
+        if !app.material_export.quit_after_export {
+            app.material_export.quit_after_export = true;
+            app.toast(crate::i18n::tr("Finishing the export before closing"), false);
+        }
+        return CloseDecision::Hold;
+    }
     if app.quit_confirmed {
         return CloseDecision::Close;
     }
@@ -99,7 +107,8 @@ fn modified_documents(app: &SnipeMaterialApp) -> Vec<u64> {
 }
 
 fn activate(app: &mut SnipeMaterialApp, document: u64) -> bool {
-    app.run("package.activate", json!({"document": document})).is_some()
+    // Reactivating the current package would reset the graph camera and close its sub-editors
+    document == app.session.document_id || app.run("package.activate", json!({"document": document})).is_some()
 }
 
 /// Carry out the guard's steps until one needs the user (a question, a Save dialog, a download) or the guard ends
@@ -177,7 +186,7 @@ fn save(app: &mut SnipeMaterialApp, mut pending: Pending, document: u64) -> Opti
     }
 
     let archive = app.session.path.as_deref().is_some_and(snipematerial_engine::file_cmds::is_mcraft);
-    let name = format!("{}.{}", snipematerial_engine::formats::safe_file_name(&app.session.pkg.name), if archive { "snipematerial" } else { "sbs" });
+    let name = format!("{}.{}", snipematerial_engine::formats::safe_file_name(&app.session.pkg.name), if archive { "mcraft" } else { "sbs" });
     pending.saving = true;
     app.unsaved = Some(pending);
     let then = crate::native_dialogs::Then::SavePackage { document, copy: false, before_action: true };

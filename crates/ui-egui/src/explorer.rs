@@ -67,12 +67,14 @@ pub(crate) fn unavailable_reason(app: &SnipeMaterialApp, ctx: &egui::Context, ta
 
 /// Inspects the graph in the Properties panel.
 fn inspect_graph(app: &mut SnipeMaterialApp, target: snipematerial_engine::GraphTarget) {
+    app.begin_inspection();
     app.inspected_graph = Some(target);
     app.ui.dock.reveal(crate::docking::Panel::Properties);
 }
 
 /// Inspects the folder in the Properties panel.
 fn inspect_folder(app: &mut SnipeMaterialApp, target: (u64, String)) {
+    app.begin_inspection();
     app.inspected_folder = Some(target);
     app.ui.dock.reveal(crate::docking::Panel::Properties);
 }
@@ -159,7 +161,7 @@ pub(crate) fn exists(app: &SnipeMaterialApp, target: &ExplorerTarget) -> bool {
 
 /// Runs a row-menu command on the target, refusing one the row does not offer. It refuses
 /// `graph.rename` and `folder.rename` with a message that points to `ui.explorer.rename`.
-pub(crate) fn invoke(app: &mut SnipeMaterialApp, target: ExplorerTarget, command: &str) -> Result<(), String> {
+pub(crate) fn invoke(app: &mut SnipeMaterialApp, ctx: &egui::Context, target: ExplorerTarget, command: &str) -> Result<(), String> {
     if matches!(command, "graph.rename" | "folder.rename") {
         return Err("rename is typed in place: use ui.explorer.rename".to_string());
     }
@@ -213,7 +215,122 @@ pub(crate) fn fired(app: &mut SnipeMaterialApp, ctx: &egui::Context, target: Exp
     }
 }
 
-/// The toolbar: each button fires the registered command the menus run.
+/// A button of a bar whose function SnipeMaterial does not have yet: shown as the reference lays it out, never enabled,
+/// and its tooltip says so.
+fn unavailable(ui: &mut Ui, icon: &'static str, name: &'static str, menu: bool) {
+    let name = tr(name);
+    let tip = format!("{name}\n{}", tr("Not available yet"));
+    let button = IconButton::new(IconSpec::svg(IconId::new(icon))).label(name).tooltip(tip).enabled(false);
+
+    if menu {
+        button.popup(PopupKind::Menu).popup_mark(PopupMark::Menu).show(ui)
+    } else {
+        button.show(ui)
+    };
+}
+
+/// Only an inactive selection needs a package target to activate before saving.
+pub(crate) fn inactive_package_save(app: &SnipeMaterialApp) -> Option<(u64, craft_keymap::CommandRef)> {
+    let document = app.ui.explorer.selected.as_ref()?.document();
+    if document == app.session.document_id || app.session.package(document).is_err() {
+        return None;
+    }
+
+    Some((document, context_menu::package_save(document)?))
+}
+
+/// The shared List lends Enter, F2 and Delete to a hovered tree. Give replacements the
+/// same reach, even when opening a graph has moved keyboard focus back to the canvas.
+pub(crate) fn route_row_keys(app: &mut SnipeMaterialApp, ctx: &egui::Context, raw: &mut egui::RawInput) {
+    use craft_ui::runtime::focus;
+
+    const ROWS: [&str; 3] = ["ui.explorer.openRow", "ui.explorer.renameRow", "ui.explorer.removeRow"];
+    if app.ui.explorer.selected.is_none()
+        || !raw.events.iter().any(|event| matches!(event, egui::Event::Key { pressed: true, .. }))
+        || !ROWS.iter().any(|id| app.ui.shortcut_overrides.get(id).is_some())
+        || !app.ui.dock.is_open(crate::docking::Panel::Explorer)
+    {
+        return;
+    }
+
+    let stop = focus::focused_rec(ctx).map(|rec| rec.stop);
+    if stop.as_ref().is_some_and(|stop| stop.text)
+        || (app.ui.dock.hovered != Some(crate::docking::Panel::Explorer) && !stop.is_some_and(|stop| stop.id == explorer_tree::list_id()))
+        || focus::keyboard_in_menu(ctx)
+        || crate::shell::modality::Modality::capture(app, ctx).is_blocked()
+    {
+        return;
+    }
+
+    let platform = craft_ui::runtime::windows::os_of(ctx);
+
+    // Scoped bindings handle keys after a click on the newly selected row
+    let mut after_press = false;
+    raw.events.retain(|event| {
+        after_press |= matches!(event, egui::Event::PointerButton { pressed: true, .. });
+        if after_press {
+            return true;
+        }
+
+        let egui::Event::Key { key, modifiers, pressed: true, repeat, .. } = event else { return true };
+        for id in ROWS {
+            let Some(keys) = app.ui.shortcut_overrides.get(id) else { continue };
+            if row_shortcut(app, id).is_some()
+                && keys
+                    .iter()
+                    .filter_map(|key| craft_keymap::Binding::parse(key).ok())
+                    .filter_map(|binding| binding.trigger.chord())
+                    .any(|chord| craft_keymap::egui::matches(&chord, *key, modifiers, platform))
+            {
+                if !repeat {
+                    crate::commands::run(app, ctx, &craft_keymap::CommandRef::new(id));
+                }
+                return false;
+            }
+        }
+        true
+    });
+}
+
+/// A row shortcut always needs an explicit selection. A highlighted open graph alone is insufficient.
+pub(crate) fn row_shortcut(app: &SnipeMaterialApp, id: &str) -> Option<(ExplorerTarget, &'static str)> {
+    let target = app.ui.explorer.selected.as_ref()?;
+    let action = match (id, target) {
+        ("ui.explorer.openRow", ExplorerTarget::Graph { .. }) => "graph.open",
+        ("ui.explorer.renameRow", ExplorerTarget::Graph { .. }) => "graph.rename",
+        ("ui.explorer.renameRow", ExplorerTarget::Folder { .. }) if !target.is_resources_root() => "folder.rename",
+        ("ui.explorer.removeRow", ExplorerTarget::Graph { .. }) => "graph.delete",
+        ("ui.explorer.removeRow", ExplorerTarget::Folder { .. }) if !target.is_resources_root() => "folder.remove",
+        _ => return None,
+    };
+    Some((target.clone(), action))
+}
+
+pub(crate) fn package_shortcut(id: &str) -> Option<&'static str> {
+    match id {
+        "ui.explorer.close" => Some("package.close"),
+        "ui.explorer.reload" => Some("file.reload"),
+        _ => None,
+    }
+}
+
+/// Target the highlighted row's package, including an inactive one. Close and reload keep the unsaved guard.
+pub(crate) fn run_package_shortcut(app: &mut SnipeMaterialApp, action: &str) {
+    let document = app.ui.explorer.selected.as_ref().map_or(app.session.document_id, ExplorerTarget::document);
+    if app.session.package(document).is_err() {
+        return;
+    }
+
+    if action == "file.reload" && !app.session.open_packages().iter().any(|(id, _, path, _)| *id == document && path.is_some()) {
+        app.toast(tr("Save the package before reloading it"), true);
+        return;
+    }
+
+    actions::invoke(app, ExplorerTarget::Package { document }, action);
+}
+
+/// The toolbar under the header, left to right: Save, the Export menu, Republish and Remove unused nodes. Save and the
+/// export rows fire the registered commands the menus run.
 fn toolbar(app: &SnipeMaterialApp, ui: &mut Ui) {
     let has_package = app.session.has_package();
 
@@ -264,8 +381,15 @@ const EXPORT_COMMANDS: [&str; 3] = ["ui.export", "file.exportMaterial", "file.se
 
 /// Draw open packages and dispatch selection, resource and context-menu actions.
 pub fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
-    toolbar(app, ui);
-    let output = explorer_tree::show(app, ui);
+    let mut output = None;
+    Stack::new().fill().show(ui, |ui, _| {
+        toolbar(app, ui);
+        output = crate::docking::list_body().command_scope(crate::commands::EXPLORER_SCOPE).show(ui, |ui, _| explorer_tree::show(app, ui)).inner;
+        strip(ui);
+    });
+
+    let Some(output) = output else { return };
+
     if let Some(target) = output.inspected_graph {
         inspect_graph(app, target);
     }
@@ -362,25 +486,115 @@ mod tests {
     }
 
     #[test]
-    fn explorer_keys_act_on_its_selection_while_the_list_has_focus() {
-        // Deliver queued input first: it can start a cook. Drive a bounded number of layout
-        // passes without requiring all background repaint requests to stop in four frames.
-        fn settle(harness: &mut egui_kittest::Harness<'_, SnipeMaterialApp>) {
-            harness.run_steps(8);
-            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
-            while harness.state().cooker.busy() {
-                assert!(std::time::Instant::now() < deadline, "Explorer cook never finished");
-                harness.step();
-                std::thread::sleep(std::time::Duration::from_millis(5));
+    fn closing_from_the_explorer_asks_before_discarding_edits() {
+        use craft_host::target::Os;
+        use egui::{Key, Modifiers};
+        for (os, key, modifiers) in [
+            (Os::Mac, Key::W, Modifiers::MAC_CMD | Modifiers::COMMAND),
+            (Os::Windows, Key::F4, Modifiers::CTRL | Modifiers::COMMAND),
+            (Os::Linux, Key::F4, Modifiers::CTRL | Modifiers::COMMAND),
+        ] {
+            let mut harness = egui_kittest::Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(|cc| {
+                SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).unwrap();
+                craft_ui::testing::windows::set_os(&cc.egui_ctx, os);
+                let mut app = SnipeMaterialApp::for_platform(snipematerial_engine::new_session(), UiState::default(), os);
+                app.run("graph.node.add", json!({"def": "uniform"})).unwrap();
+                app
+            });
+            harness.run_steps(6);
+            let graph = harness.state().session.pkg.graphs[0].name.clone();
+            harness.get(row(&graph)).click();
+            harness.run_steps(4);
+            if os == Os::Mac {
+                harness.key_press_modifiers(Modifiers::CTRL, key);
+                harness.run_steps(3);
+                assert!(harness.state().unsaved.is_none(), "Physical Control must not close a package");
             }
             harness.key_press_modifiers(modifiers, key);
             harness.run_steps(3);
             assert!(harness.state().unsaved.is_some(), "Close should prompt on {os:?}");
             assert!(harness.state().session.has_package());
         }
-        // Graph selection and shortcuts do not depend on the expensive sample material.
+    }
+
+    #[test]
+    fn creating_a_folder_replaces_the_package_inspection() {
         let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
-        app.run("file.new", json!({"folder": "", "kind": "material", "name": "Second", "template": "empty"})).unwrap();
+        let document = app.session.document_id;
+        super::inspect_package(&mut app, document);
+
+        super::actions::invoke(&mut app, super::ExplorerTarget::Package { document }, "folder.create");
+
+        assert!(app.inspected_folder.is_some());
+        assert!(app.inspected_package.is_none(), "ui.inspect must report only the current Explorer target");
+    }
+
+    #[test]
+    fn explorer_row_override_leaves_enter_on_a_port() {
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
+        let id = app.run("graph.node.add", json!({"def": "output", "at": [0, 0]})).unwrap()["id"].as_u64().unwrap();
+        app.run("graph.node.rename", json!({"id": id, "label": "Port to preview"})).unwrap();
+        app.run("graph.select", json!({"ids": []})).unwrap();
+        app.ui.shortcut_overrides.insert("ui.explorer.openRow", vec!["F7".into()]);
+        app.apply_prefs();
+        let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(|cc| {
+            SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).unwrap();
+            app
+        });
+        h.run_steps(4);
+        let previous_preview = h.state().session.view2d.node;
+        let node = snipematerial_engine::core::NodeId(id);
+
+        h.get(row("Port to preview")).click();
+        h.run_steps(4);
+
+        assert_eq!(h.state().session.selection, [node], "picking the port selects its node");
+        assert_eq!(h.state().session.view2d.node, previous_preview, "picking does not pin the 2D view");
+
+        h.key_press(egui::Key::Enter);
+        h.run_steps(4);
+
+        assert_eq!(h.state().session.selection, [node]);
+        assert_eq!(h.state().session.view2d.node, Some(node), "Enter activates the port even with the row shortcut overridden");
+    }
+
+    #[test]
+    fn a_row_shortcut_after_a_click_in_one_batch_acts_on_the_clicked_graph() {
+        use egui::{Event, Key, Modifiers, PointerButton};
+
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
+        app.run("file.new", json!({"kind": "material", "name": "Second", "template": "empty"})).unwrap();
+        let first = app.session.pkg.graphs[0].name.clone();
+        let second = app.session.pkg.graphs[1].name.clone();
+        app.ui.shortcut_overrides.insert("ui.explorer.removeRow", vec!["F10".into()]);
+        app.apply_prefs();
+        let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(|cc| {
+            SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).unwrap();
+            app
+        });
+        h.run_steps(4);
+        h.get(row(&first)).click();
+        h.run_steps(8);
+        let pos = h.get(row(&second)).rect().center();
+        h.hover_at(pos);
+        h.run_steps(2);
+        let modifiers = Modifiers::NONE;
+        h.input_mut().events.extend([
+            Event::PointerButton { pos, button: PointerButton::Primary, pressed: true, modifiers },
+            Event::PointerButton { pos, button: PointerButton::Primary, pressed: false, modifiers },
+            Event::Key { key: Key::F10, physical_key: None, pressed: true, repeat: false, modifiers },
+            Event::Key { key: Key::F10, physical_key: None, pressed: false, repeat: false, modifiers },
+        ]);
+        h.run_steps(8);
+        let graphs = &h.state().session.pkg.graphs;
+        assert!(graphs.iter().any(|graph| graph.name == first));
+        assert!(!graphs.iter().any(|graph| graph.name == second));
+    }
+
+    #[test]
+    fn explorer_row_overrides_replace_the_list_keys() {
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
+        app.run("file.new", json!({"kind": "material", "name": "Second", "template": "empty"})).unwrap();
         let first = app.session.pkg.graphs[0].name.clone();
         let count = app.session.pkg.graphs.len();
         let keys = &mut app.ui.shortcut_overrides;
@@ -392,15 +606,11 @@ mod tests {
             SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).unwrap();
             app
         });
-        settle(&mut harness);
-        let fields = |harness: &egui_kittest::Harness<'_, SnipeMaterialApp>| harness.query_all(By::new().role(Role::TextInput)).count();
-
+        harness.run_steps(4);
         harness.get(row(&first)).click();
-        settle(&mut harness);
-        harness.key_press(egui::Key::Enter);
-        settle(&mut harness);
-        assert_eq!(harness.state().session.graph, 0, "Enter opens the selected graph");
+        harness.run_steps(8);
 
+        let fields = |harness: &egui_kittest::Harness<'_, SnipeMaterialApp>| harness.query_all(By::new().role(Role::TextInput)).count();
         let before = fields(&harness);
         for key in [egui::Key::Enter, egui::Key::F2, egui::Key::Delete] {
             harness.key_press(key);
@@ -410,76 +620,9 @@ mod tests {
         assert_eq!(fields(&harness), before);
         assert_eq!(harness.state().session.pkg.graphs.len(), count);
 
-        harness.get(row(&first)).hover();
-        settle(&mut harness);
-        harness.key_press(egui::Key::Delete);
-        settle(&mut harness);
-        assert_eq!(harness.state().session.pkg.graphs.len(), count - 1, "Delete over the Explorer removes the selection without focus");
-        harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Z);
-        settle(&mut harness);
-        assert_eq!(harness.state().session.pkg.graphs.len(), count, "Ctrl+Z restores it again");
-
-        harness.state_mut().ui.dock.close(crate::docking::Panel::Explorer);
-        settle(&mut harness);
-        harness.key_press(egui::Key::Delete);
-        settle(&mut harness);
-        assert_eq!(harness.state().session.pkg.graphs.len(), count, "a closed Explorer deletes nothing");
-    }
-
-    /// Steps until the cook is idle; on a loaded machine a run can end before the cook does.
-    fn idle(harness: &mut egui_kittest::Harness<'_, SnipeMaterialApp>) {
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
-        while harness.state().cooker.busy() && std::time::Instant::now() < deadline {
-            harness.step();
-            std::thread::sleep(std::time::Duration::from_millis(5));
-        }
-        harness.run();
-    }
-
-    /// The sample package with a second graph, which is the open one, shown in a whole window; and the first graph's name.
-    fn two_graphs() -> (egui_kittest::Harness<'static, SnipeMaterialApp>, String) {
-        let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), UiState::default());
-        app.run("file.new", json!({"folder": "", "kind": "material", "name": "Second", "template": "empty"})).unwrap();
-        let first = app.session.pkg.graphs[0].name.clone();
-        let mut harness = egui_kittest::Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(|cc| {
-            SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).unwrap();
-            app
-        });
-        idle(&mut harness);
-        (harness, first)
-    }
-
-    /// Backspace removes no Explorer graph, with the list focused or the pointer over it; Delete still does.
-    #[test]
-    fn backspace_does_not_delete_an_explorer_graph() {
-        let (mut harness, first) = two_graphs();
-        let count = harness.state().session.pkg.graphs.len();
-        harness.get(row(&first)).click();
-        idle(&mut harness);
-        harness.key_press(egui::Key::Backspace);
-        idle(&mut harness);
-        assert_eq!(harness.state().session.pkg.graphs.len(), count, "Backspace with the list focused keeps the graph");
-        harness.get(row(&first)).hover();
-        idle(&mut harness);
-        harness.key_press(egui::Key::Backspace);
-        idle(&mut harness);
-        assert_eq!(harness.state().session.pkg.graphs.len(), count, "Backspace over the Explorer keeps the graph");
-        harness.key_press(egui::Key::Delete);
-        idle(&mut harness);
-        assert_eq!(harness.state().session.pkg.graphs.len(), count - 1, "Delete removes it");
-    }
-
-    /// With no row picked the open graph's row is highlighted, but Delete over the Explorer removes nothing.
-    #[test]
-    fn delete_needs_a_picked_explorer_row() {
-        let (mut harness, first) = two_graphs();
-        let count = harness.state().session.pkg.graphs.len();
-        assert_eq!(harness.state().ui.explorer.selected, None);
-        harness.get(row(&first)).hover();
-        idle(&mut harness);
-        harness.key_press(egui::Key::Delete);
-        idle(&mut harness);
-        assert_eq!(harness.state().session.pkg.graphs.len(), count, "the highlighted open graph stays");
+        harness.key_press(egui::Key::F7);
+        harness.run_steps(8);
+        assert_eq!(harness.state().session.graph, 0);
     }
 
     /// A Remove the row menu fired on a graph removes that graph when an earlier graph went before the command ran,

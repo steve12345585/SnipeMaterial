@@ -226,9 +226,8 @@ fn cook(session: &mut Session, parameters: &J) -> Result<J> {
             "readbackBytes": cooked.gpu_work.readback_bytes,
         },
         "nodes": cooked.nodes.iter().map(|(id, result)| {
-            let node = graph.node(*id).ok();
-            json!({"id": id.0, "def": node.map(|node| node.def.clone()), "ms": result.ms, "cached": result.cached, "error": result.error,
-                   "size": result.outputs.first().and_then(snipematerial_eval::NodeOutput::as_image).map(|image| [image.width(), image.height()])})
+            json!({"id": id.0, "def": definitions.get(id), "ms": result.ms, "cached": result.cached, "backend": result.backend(), "gpu": result.gpu.as_deref(), "error": result.error,
+                   "size": result.outputs.first().and_then(snipematerial_eval::NodeOutput::image_info).map(|(size, _)| size)})
         }).collect::<Vec<_>>(),
     }))
 }

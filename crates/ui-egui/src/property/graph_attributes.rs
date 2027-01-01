@@ -1,14 +1,17 @@
 use super::section;
 use crate::edit_commit::commit_only;
 use crate::{SnipeMaterialApp, i18n::tr};
-use craft_ui::contract::{Bind, FieldLayout, Props as _, Show as _, ShowContainer as _, Sizing};
+use craft_ui::choice::Checkbox;
+use craft_ui::contract::{Bind, Entry, FieldLayout, Props as _, Show as _, ShowContainer as _, Sizing};
 use craft_ui::form::Field;
 use craft_ui::pickers::Select;
 use craft_ui::text::TextField;
 use snipematerial_engine::GraphTarget;
+use snipematerial_engine::core::GRAPH_TYPES;
 use serde_json::json;
 
-/// The attribute fields of a graph: a function graph shows all nine, a material graph its identifier and label.
+/// The attribute fields of a graph: identifier, the descriptive texts and whether the Library lists it; a material
+/// graph also shows its type.
 pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut egui::Ui, target: GraphTarget) {
     let Ok(graph) = target.get(&app.session) else { return };
     let function = graph.function.is_some();

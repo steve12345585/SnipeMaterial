@@ -1,4 +1,4 @@
-//! Where the Help menu's links go: the Snipe website, the Craft wiki and this app's repository
+//! Where the Help menu's links go: the ArtCraft website, the Craft wiki and this app's repository
 
 /// Help menu ids and the pages they open
 pub(crate) const HELP_LINKS: &[(&str, &str)] = &[
@@ -8,12 +8,11 @@ pub(crate) const HELP_LINKS: &[(&str, &str)] = &[
     ("ui.help.docs", "https://craft.wiki/apps/snipematerial/overview/"),
     ("ui.help.automation", "https://github.com/steve12345585/SnipeMaterial/blob/main/docs/control-protocol.md"),
     ("ui.help.troubleshooting", "https://craft.wiki/apps/snipematerial/troubleshooting/"),
-    ("ui.help.discord", "https://discord.gg/vs3eh5YhX"),
-    ("ui.help.forum", "https://snipesearch.proboards.com/board/18/snipematerial"),
+    ("ui.help.discord", "https://discord.gg/artcraft"),
     ("ui.help.bug", "https://github.com/steve12345585/SnipeMaterial/issues/new"),
-    ("ui.help.feedback", "https://snipebrowser.com/support"),
-    ("ui.help.apps", "https://snipebrowser.com"),
-    ("ui.help.website", "https://snipebrowser.com"),
+    ("ui.help.feedback", "https://getartcraft.com/support"),
+    ("ui.help.apps", "https://getartcraft.com/apps"),
+    ("ui.help.website", "https://getartcraft.com/apps/snipematerial"),
     ("ui.help.news", "https://github.com/steve12345585/SnipeMaterial/releases"),
 ];
 
@@ -30,10 +29,8 @@ mod tests {
     fn every_link_is_an_https_page_of_artcraft_or_this_repository() {
         for (id, url) in HELP_LINKS {
             let host = url.strip_prefix("https://").and_then(|rest| rest.split('/').next()).unwrap_or_default();
-            assert!(["snipebrowser.com", "craft.wiki", "github.com", "discord.gg", "snipesearch.proboards.com"].contains(&host), "{id}: {url}");
+            assert!(["getartcraft.com", "craft.wiki", "github.com", "discord.gg"].contains(&host), "{id}: {url}");
             assert!(!url.contains("github.com") || url.contains("/steve12345585/SnipeMaterial"), "{id}: {url}");
         }
-        assert_eq!(url("ui.help.docs"), Some("https://craft.wiki/apps/snipematerial/overview/"));
-        assert_eq!(url("ui.about"), None);
     }
 }

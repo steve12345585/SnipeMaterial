@@ -11,9 +11,7 @@ use super::sbs_value::{constant_xml, exposed_type_code, input_default_xml};
 use super::type_code;
 use super::xml::{format_float, is_parameters_element, xml_escape};
 use crate::{FormatError, Result};
-use snipematerial_core::{
-    BaseParameter, ComponentUsage, Connection, Graph, MAX_SIZE_LOG2, MIN_SIZE_LOG2, MISSING_NODE, Node, NodeId, Package, Value, missing_ports,
-};
+use snipematerial_core::{BaseParameter, Connection, Graph, MAX_SIZE_LOG2, MIN_SIZE_LOG2, MISSING_NODE, Node, NodeId, Package, Value, missing_ports};
 use snipematerial_nodes::find;
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
@@ -283,8 +281,9 @@ impl SbsWriter {
             );
             if let Some(current) = graph.inputs.get(&exposed.id).and_then(constant_xml) {
                 let _ = write!(out, "<snipematerialValue>{current}</snipematerialValue>");
-                // SBS consumers use the current value as the declared default. Retain the
-                // authored reset value separately for our project and portable-material round trip.
+
+                // SBS exposes the current value as its default
+                // Keep the authored reset value for project and portable material round trips
                 if let Some(authored) = input_default_xml(&exposed.default) {
                     let _ = write!(out, "<snipematerialDefault>{authored}</snipematerialDefault>");
                 }

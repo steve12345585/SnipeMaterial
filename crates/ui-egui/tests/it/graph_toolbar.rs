@@ -9,10 +9,10 @@ use egui_kittest::kittest::{By, Queryable};
 use snipematerial_ui_egui::{SnipeMaterialApp, UiState, menus};
 use serde_json::json;
 
-fn harness() -> Harness<'static, SnipeMaterialApp> {
+fn harness(width: f32) -> Harness<'static, SnipeMaterialApp> {
     let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), UiState::default());
     app.ui.windows.home = false;
-    let mut harness = Harness::builder().with_size(vec2(1600.0, 960.0)).with_pixels_per_point(1.0).build_eframe(move |cc| {
+    let mut harness = Harness::builder().with_size(vec2(width, 960.0)).with_pixels_per_point(1.0).build_eframe(move |cc| {
         SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
         app
     });

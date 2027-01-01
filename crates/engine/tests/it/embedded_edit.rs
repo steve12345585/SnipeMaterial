@@ -655,7 +655,7 @@ fn library_samplers_read_image_inputs_in_both_processors() {
         for sampler in ["samplelum", "samplecol"] {
             let mut session = new_session();
             session.graph_mut().unwrap().format = snipematerial_engine::core::OutputFormat::F32;
-            session.preview_size = Some(16);
+            session.graph_mut().unwrap().size = [4; 2];
             let color = [0.25, 0.5, 0.75, 1.0];
             let image = NodeId(
                 execute(&mut session, "graph.node.add", &json!({"def": "uniform", "params": {"color_mode": true, "color": color}})).unwrap()["id"]

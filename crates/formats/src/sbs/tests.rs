@@ -756,7 +756,7 @@ fn published_material_preserves_disabled_nodes_and_localized_typed_interfaces() 
 }
 
 #[test]
-fn inferred_instance_inputs_respect_the_typed_interface_limit() {
+fn inferred_instance_inputs_extend_a_large_typed_interface_and_keep_the_wire() {
     use snipematerial_core::{GraphInstance, GraphPort};
 
     let mut package = Package::new("Package");

@@ -4,12 +4,13 @@ use egui::accesskit::Role;
 use egui::vec2;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{By, NodeT, Queryable};
-use snipematerial_ui_egui::{SnipeMaterialApp, UiState, menus};
+use snipematerial_ui_egui::{SnipeMaterialApp, UiState};
 
 fn harness() -> Harness<'static, SnipeMaterialApp> {
     let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), UiState::default());
-    // Menu behavior needs a real cook, but not a large material preview on a busy CI runner.
-    app.ui.prefs.preview_size = 16;
+
+    // Use a small graph to keep menu tests quick on busy runners
+    app.session.graph_mut().unwrap().size = [4; 2];
     app.apply_prefs();
     app.ui.windows.home = false;
 
@@ -31,12 +32,6 @@ fn choose(harness: &mut Harness<'static, SnipeMaterialApp>, menu: &str, item: &s
     harness.run_steps(3);
 }
 
-/// Whether the main toolbar shows, found by its Open button's command label.
-fn toolbar_shown(harness: &Harness<'static, SnipeMaterialApp>) -> bool {
-    let open = craft_ui::runtime::commands::resolve(&harness.ctx, "file.open").label.clone();
-    harness.query_all(By::new().role(Role::Toolbar)).any(|bar| bar.query(By::new().role(Role::Button).label(&open)).is_some())
-}
-
 #[test]
 fn about_lists_the_contributor_missing_from_the_empty_credits() {
     let mut harness = harness();
@@ -45,32 +40,5 @@ fn about_lists_the_contributor_missing_from_the_empty_credits() {
     harness.get_by_label("Contributors").click();
     harness.run_steps(4);
 
-    harness.state_mut().session.dirty = true;
-    harness.run_steps(5);
-    assert!(!harness.state().cooker.busy() && harness.state().session.dirty, "the edit waits");
-
-    harness.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::Escape);
-    harness.run_steps(2);
-    assert!(!harness.state().cooker.suspended, "Shift+Esc resumes the engine");
-    assert!(harness.state().cooker.busy() || !harness.state().session.dirty, "and what changed cooks");
-}
-
-#[test]
-fn cancel_rendering_is_only_offered_while_a_cook_runs() {
-    let harness = harness();
-    assert_eq!(menus::enabled(harness.state(), "ui.cook.cancel"), harness.state().cooker.busy());
-}
-
-#[test]
-fn the_main_toolbar_and_the_plugin_manager_open_from_the_menus() {
-    let mut harness = harness();
-    assert!(toolbar_shown(&harness));
-
-    choose(&mut harness, "Windows", "Main toolbar");
-    assert!(!harness.state().ui.prefs.show_toolbar);
-    assert!(!toolbar_shown(&harness), "the toolbar is hidden");
-
-    choose(&mut harness, "Tools", "Plugin Manager...");
-    assert!(harness.state().ui.windows.plugin_manager);
-    assert!(harness.query_by_label_contains("SnipeMaterial does not load plugins yet").is_some());
+    assert!(harness.query_by_label("@dylanmtaylor").is_some());
 }

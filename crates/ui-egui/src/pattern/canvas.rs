@@ -20,9 +20,9 @@ use craft_ui::graph::{
 };
 use craft_ui::runtime::env::with_env;
 use egui::{Pos2, Rect, Ui, Vec2, pos2, vec2};
-use snipematerial_engine::PatternEdit;
 use snipematerial_engine::core::NodeId as GraphNodeId;
 use snipematerial_engine::nodes::PortKind;
+use snipematerial_engine::{PatternEdit, PatternPort};
 use serde_json::json;
 use std::collections::{HashMap, HashSet};
 

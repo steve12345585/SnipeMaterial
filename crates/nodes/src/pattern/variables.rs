@@ -1,4 +1,4 @@
-use crate::function::Program;
+use crate::function::ProgramCode;
 use snipematerial_core::{Value, ValueType};
 use std::collections::BTreeMap;
 

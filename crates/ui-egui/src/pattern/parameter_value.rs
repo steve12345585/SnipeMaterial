@@ -18,6 +18,7 @@ pub(super) fn show(
     actions: crate::properties::parameter::Actions<'_>,
 ) {
     let parameter = definition.id;
+    let value = stored.unwrap_or(&definition.default);
     let send = |app: &mut SnipeMaterialApp, events: &EditEvents<Value>| {
         let _ = crate::edit_commit::send(
             app,

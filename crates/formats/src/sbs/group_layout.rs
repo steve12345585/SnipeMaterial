@@ -1,7 +1,26 @@
 use super::{sbs_writer::SbsWriter, xml::xml_escape};
 use crate::{FormatError, Result};
-use snipematerial_core::Package;
-use std::{collections::BTreeSet, fmt::Write};
+use snipematerial_core::{Graph, Package, Resource};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fmt::Write,
+};
+
+enum Item<'a> {
+    Graph(&'a Graph),
+    Resource(&'a Resource),
+    Folder(&'a str),
+    EndFolder,
+}
+
+/// Keep the first appearance of a folder in graph order, including its implicit parents.
+fn add_folder<'a>(mut path: &'a str, linked: &mut BTreeSet<&'a str>, items: &mut BTreeMap<&'a str, Vec<Item<'a>>>) {
+    while !path.is_empty() && linked.insert(path) {
+        let parent = path.rsplit_once('/').map_or("", |(parent, _)| parent);
+        items.entry(parent).or_default().push(Item::Folder(path));
+        path = parent;
+    }
+}
 
 pub(super) fn write(out: &mut String, package: &Package, writer: &mut SbsWriter, self_uid: u64) -> Result<()> {
     let folders = package.folder_paths();

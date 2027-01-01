@@ -188,7 +188,7 @@ fn bundled_vector_equality_compares_each_lane() {
     use std::collections::BTreeMap;
 
     let bytes = snipematerial_formats::sbs::library::read("sbs://functions.sbs").unwrap();
-    let package = read_sbs(&bytes, "functions.sbs", &|_| None).unwrap().pkg;
+    let package = snipematerial_formats::project::read(&bytes, "functions.mcraft").unwrap().pkg;
     for width in [3, 4] {
         let name = format!("Equality_Float{width}");
         let mut graph = package.graph_by_name(&name).unwrap().1.function.clone().unwrap();

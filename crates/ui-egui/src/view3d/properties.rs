@@ -23,13 +23,12 @@ use craft_ui::value_drag::{AngleDial, AngleOrientation, Slider};
 use egui::Ui;
 use snipematerial_engine::View3d;
 use snipematerial_engine::geom::view::{
-    Background, HeightTechnique, MaterialParameter, MaterialValue, MeshInfo, PARAMETERS, ParameterKind, PointLight, Projection, Shader,
+    Background, DiagnosticMode, HeightTechnique, MaterialParameter, MaterialValue, MeshInfo, PARAMETERS, ParameterKind, PointLight, Projection, Shader,
 };
 use snipematerial_engine::image::{linear_to_srgb, srgb_to_linear};
-use snipematerial_engine::view_cmds::ENVIRONMENTS;
 use serde_json::{Value, json};
 
-use super::Subject;
+use super::{Subject, color_target::ColorTarget, for_material};
 use crate::SnipeMaterialApp;
 use crate::i18n::{tr, trf};
 use crate::properties::section;
@@ -39,7 +38,7 @@ const TILING_SLIDER_LIMIT: f32 = 16.0;
 
 /// The panel's title while it shows a part of the 3D view
 pub(crate) fn title(app: &SnipeMaterialApp) -> Option<String> {
-    Some(format!("{} - {}", tr(super::inspected(app)?.label()), tr("Properties")))
+    Some(format!("{} - {}", tr(super::inspected(app)?.properties_label(app)), tr("Properties")))
 }
 
 /// Draw the inspected part of the 3D view. Returns false when the panel shows something else
@@ -49,20 +48,23 @@ pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) -> bool {
     true
 }
 
-/// The parts of the 3D view to switch between, and a button that gives the panel back to the graph
-fn header(app: &mut SnipeMaterialApp, ui: &mut Ui, subject: Subject) {
-    let entries: Vec<Entry<Subject>> = SUBJECTS.iter().map(|&part| Entry::new(part, tr(part.label()))).collect();
-    let mut picked = subject;
-    // The switcher stands in the page's column, where it wraps to the panel's width (in a row it keeps one line and
-    // widens every row below); the back button follows it
-    let _ = Segmented::new(tr("3D view part"), Bind::bound(&mut picked), &entries).layout(SegmentedLayout::Wrap).show(ui);
-    let back = IconButton::new(IconId::new("close")).label(tr("Back to the selection's properties")).show(ui).clicked();
-    if picked != subject {
-        super::inspect(app, picked);
-    }
-    if back {
-        app.view3d.inspected = None;
-    }
+pub(crate) fn show_subject(app: &mut SnipeMaterialApp, ui: &mut Ui, subject: Subject) {
+    // Share the graph inspector inset across subjects
+    crate::properties::inspect(app, ui, ("view3d", subject.label()), |app, ui| match subject {
+        Subject::Mesh => {
+            Text::new(super::scene_label(app)).role(TypeRole::BodyStrong).show(ui);
+            if let Some(frame) = &app.view3d.shown_scene {
+                let mesh = &frame.scene.mesh;
+                Text::new(trf("Faces: {count}", &[("count", &mesh.triangle_count())])).show(ui);
+                Text::new(trf("Vertices: {count}", &[("count", &mesh.vertex_count())])).show(ui);
+            }
+        }
+        Subject::Material => material(app, ui),
+        Subject::Lights => lights(app, ui),
+        Subject::Camera => camera(app, ui),
+        Subject::Environment => environment(app, ui),
+        Subject::Renderer => renderer(app, ui),
+    });
 }
 
 /// Sends a control's edits as `view.3d` commands, `params` building each from the edited value. Only what the user
@@ -200,7 +202,19 @@ fn choice<T: BoundValue>(ui: &mut Ui, label: &'static str, current: &T, entries:
 }
 
 fn camera(app: &mut SnipeMaterialApp, ui: &mut Ui) {
-    let view = app.session.view3d.clone();
+    let View3d {
+        focal_length,
+        projection,
+        background,
+        override_resolution,
+        viewport_resolution,
+        auto_clip,
+        near_clip,
+        far_clip,
+        render_resolution,
+        render_scale,
+        ..
+    } = app.session.view3d;
 
     section(ui, "view3d-camera-component", tr("Camera Component"), |ui| {
         set(app, "focalLength", &slider(ui, "Focal Length (mm)", focal_length, View3d::FOCAL_LENGTH, None, 2, true));
@@ -233,7 +247,7 @@ fn resolution_fields(app: &mut SnipeMaterialApp, ui: &mut Ui, render_resolution:
 }
 
 fn lights(app: &mut SnipeMaterialApp, ui: &mut Ui) {
-    let view = app.session.view3d.clone();
+    let View3d { ambient, lights, .. } = app.session.view3d;
 
     section(ui, "view3d-ambient", tr("Ambient Light"), |ui| {
         light_properties(app, ui, ColorTarget::Ambient, ambient.enabled);
@@ -253,24 +267,14 @@ fn lights(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     }
 }
 
-/// The controls of one point light; `parameter` is its name in `view.3d`
-fn point_light(app: &mut SnipeMaterialApp, ui: &mut Ui, parameter: &str, light: &PointLight) {
-    send(app, &checkbox(ui, "Enabled", light.enabled, true), |enabled| json!({parameter: {"enabled": enabled}}));
-    send(app, &color_row(ui, "Color", light.color, true), |color| json!({parameter: {"color": color}}));
-
-    let numbers = [
-        ("Intensity", "intensity", light.intensity, 0.0..=PointLight::MAX_INTENSITY, 2),
-        ("Angle around the scene", "yaw", light.yaw, 0.0..=360.0, 0),
-        ("Angle above the horizon", "pitch", light.pitch, -89.0..=89.0, 0),
-        ("Distance", "distance", light.distance, PointLight::DISTANCE, 2),
-    ];
-    for (label, field, value, range, decimals) in numbers {
-        send(app, &slider(ui, label, value, range, None, decimals, true), |value| json!({parameter: {field: value}}));
-    }
+fn light_properties(app: &mut SnipeMaterialApp, ui: &mut Ui, light: ColorTarget, created: bool) {
+    send(app, &checkbox(ui, "Created", created, true), |value| json!({light.key(): {"enabled": value}}));
+    Divider::horizontal().show(ui);
+    super::property_colors::row(app, ui, light);
 }
 
 fn environment(app: &mut SnipeMaterialApp, ui: &mut Ui) {
-    let view = app.session.view3d.clone();
+    let View3d { env_enabled, exposure, env_rotation, .. } = app.session.view3d;
 
     set(app, "envEnabled", &checkbox(ui, "Enabled", env_enabled, true));
     Divider::horizontal().show(ui);
@@ -315,7 +319,10 @@ fn environment(app: &mut SnipeMaterialApp, ui: &mut Ui) {
 }
 
 fn renderer(app: &mut SnipeMaterialApp, ui: &mut Ui) {
-    let view = app.session.view3d.clone();
+    // Keep drag ranges fine enough for common values while accepting the full range by keyboard
+    const SLIDER_MAX_SIDE_PX: f64 = 2048.0;
+    const SLIDER_MAX_PATH_SAMPLES: f32 = 1024.0;
+    const SLIDER_GROUND_RANGE: std::ops::RangeInclusive<f32> = -100.0..=100.0;
 
     let View3d {
         path_tracer,
@@ -429,7 +436,13 @@ fn renderer(app: &mut SnipeMaterialApp, ui: &mut Ui) {
 }
 
 fn material(app: &mut SnipeMaterialApp, ui: &mut Ui) {
-    let view = app.session.view3d.clone();
+    // Edit the selected material through the same fields as the default
+    let index = app.view3d.material_index;
+    let Some(view) = app.session.view3d.as_material(index) else { return };
+
+    if let Some(added) = index.checked_sub(1).and_then(|added| app.session.view3d.materials.get(added)) {
+        let _ = Text::new(added.name.clone()).role(TypeRole::BodyStrong).show(ui);
+    }
 
     let shaders = Shader::ALL.iter().map(|&shader| Entry::new(shader, tr(shader.label()))).collect();
     let shader = choice(ui, "Shader", &view.shader, shaders, None, true);
@@ -502,7 +515,7 @@ fn material(app: &mut SnipeMaterialApp, ui: &mut Ui) {
 
 /// One material parameter: a check box that switches it on and its control. One fed by a graph
 /// output shows that in place of the control, since the image replaces the value
-fn parameter_row(app: &mut SnipeMaterialApp, ui: &mut Ui, view: &View3d, parameter: &MaterialParameter, from_graph: bool) {
+fn parameter_row(app: &mut SnipeMaterialApp, ui: &mut Ui, view: &View3d, index: usize, parameter: &MaterialParameter, from_graph: bool) {
     let enabled = !view.disabled.contains(parameter.id);
     let value = view.value(parameter.id).unwrap_or_else(|| parameter.kind.default());
     let name = trf("Use {group} {label}", &[("group", &tr(parameter.group)), ("label", &tr(parameter.label))]);

@@ -590,25 +590,15 @@ mod tests {
     use super::*;
     use crate::UiState;
 
-    /// The Explorer hooks name a package row as the Explorer draws it: an edited package's row carries the unsaved mark.
-    #[test]
-    fn a_package_row_is_named_as_the_explorer_draws_it() {
-        let app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), UiState::default());
-        let mut harness = Harness::builder().with_size(egui::vec2(1600.0, 960.0)).build_eframe(|cc| {
-            SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
-            app
-        });
-        harness.state_mut().run("folder.create", json!({"name": "Folder"}));
-        harness.run_steps(4);
-        assert!(harness.state().session.modified);
-        let target = ExplorerTarget::Package { document: harness.state().session.document_id };
-        let row = explorer_row(harness.state(), &target).expect("the package row");
-        let name = row["name"].as_str().expect("a name");
-        harness.get(By::new().role(egui::accesskit::Role::TreeItem).label(name));
+    fn harness() -> Harness<'static, SnipeMaterialApp> {
+        // A blank graph and no material previews while exercising unrelated hooks.
+        let mut ui = UiState::default();
+        ui.library_category = "Graph items".into();
+        window(snipematerial_engine::new_session(), ui)
     }
 
-    fn harness() -> Harness<'static, SnipeMaterialApp> {
-        let app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), UiState::default());
+    fn window(session: snipematerial_engine::Session, ui: UiState) -> Harness<'static, SnipeMaterialApp> {
+        let app = SnipeMaterialApp::headless(session, ui);
         let mut harness = Harness::builder().with_size(egui::vec2(1600.0, 960.0)).build_eframe(|cc| {
             SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
             app

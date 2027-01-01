@@ -1,4 +1,4 @@
-use super::{Program, function_call::PatternAccess, instruction::Instruction, vector::PatternComponent};
+use super::{ProgramCode, function_call::PatternAccess, instruction::Instruction, vector::PatternComponent};
 use snipematerial_core::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;

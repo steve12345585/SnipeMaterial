@@ -1,5 +1,6 @@
 use craft_texture::{Image, Kind, Limits};
 use snipematerial_core::OutputFormat;
+use rayon::prelude::*;
 use std::sync::Arc;
 
 use super::{

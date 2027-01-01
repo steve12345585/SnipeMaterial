@@ -40,14 +40,20 @@ fn harness(render: bool) -> Harness<'static, SnipeMaterialApp> {
     function.attributes.description = "A reusable function.\nAnother line.".into();
     function.attributes.label = "Readable helper".into();
     function.attributes.author_url = "https://example.org".into();
-    package.graphs = vec![Graph::new("Material"), function];
+    let mut material = Graph::new("Material");
+    let output = material.add_node("output", [0.0; 2]);
+    material.node_mut(output).unwrap().label = "Albedo_out".into();
+    package.graphs = vec![material, function];
     let mut app = SnipeMaterialApp::headless(Session::new(package), UiState::default());
     app.run("file.newPackage", json!({"name": "Canvas"})).unwrap();
     app.run("file.new", json!({"template": "empty", "name": "Open_graph"})).unwrap();
     app_harness(app, render)
 }
 
-fn app_harness(app: SnipeMaterialApp, render: bool) -> Harness<'static, SnipeMaterialApp> {
+fn app_harness(mut app: SnipeMaterialApp, render: bool) -> Harness<'static, SnipeMaterialApp> {
+    if !render {
+        app.ui.library_category = "Graph items".into();
+    }
     let builder = Harness::builder().with_size(vec2(1600.0, 1000.0)).with_step_dt(1.0 / 60.0);
     let builder = if render { builder.wgpu() } else { builder };
     let mut harness = builder.build_eframe(|cc| {
@@ -97,6 +103,7 @@ fn explorer_inspects_unopened_graphs_and_edits_the_selected_package() {
     select(&mut harness, "Material");
 
     let source = snipematerial_engine::GraphTarget { document: 0, graph: 0 }.package(&harness.state().session).unwrap();
+
     assert_eq!(source.graphs[1].attributes.description, "First edited line\nSecond edited line");
     assert_eq!(harness.get(field("Identifier")).value().as_deref(), Some("Material"));
     assert!(harness.query(field("Label")).is_some());
@@ -110,6 +117,7 @@ fn explorer_inspects_unopened_graphs_and_edits_the_selected_package() {
     type_field(&mut harness, "Label", "Surface label");
     harness.key_press(Key::Enter);
     harness.run_steps(4);
+
     assert_eq!(snipematerial_engine::GraphTarget { document: 0, graph: 0 }.get(&harness.state().session).unwrap().attributes.label, "Surface label");
     assert_eq!(snipematerial_engine::GraphTarget { document: 0, graph: 0 }.get(&harness.state().session).unwrap().name, "Material");
     assert_eq!((harness.state().session.document_id, harness.state().session.graph), active);

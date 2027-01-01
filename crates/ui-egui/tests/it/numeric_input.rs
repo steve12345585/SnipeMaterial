@@ -5,11 +5,11 @@ use egui_kittest::{
     kittest::{By, Queryable},
 };
 use snipematerial_engine::core::{NodeId, Value};
-use snipematerial_ui_egui::{SnipeMaterialApp, UiState};
+use snipematerial_ui_egui::SnipeMaterialApp;
 use serde_json::json;
 
 fn harness(render: bool) -> (Harness<'static, SnipeMaterialApp>, NodeId) {
-    let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), UiState::default());
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), super::input_test_ui());
     app.run("file.new", json!({"template":"empty"})).unwrap();
     let id = NodeId(app.run("graph.node.add", json!({"def":"transformation"})).unwrap()["id"].as_u64().unwrap());
     app.session.reset_history();
@@ -34,11 +34,18 @@ fn focus_x(h: &mut Harness<'static, SnipeMaterialApp>, index: usize) {
     h.key_press_modifiers(Modifiers::COMMAND, Key::A);
     h.step();
 }
+
 fn type_text(h: &mut Harness<'static, SnipeMaterialApp>, text: &str) {
     h.event(Event::Text(text.into()));
     h.step();
     h.run_steps(4);
 }
+
+/// The decimal separator used by the headless app's system number format.
+fn decimal_separator() -> char {
+    craft_i18n::Format::new(&craft_i18n::Region::system(), craft_i18n::Digits::Locale).separators().0
+}
+
 fn pair(h: &Harness<'static, SnipeMaterialApp>, id: NodeId, param: &str) -> [f32; 2] {
     match h.state().session.graph().unwrap().node(id).unwrap().params.get(param) {
         Some(Value::Float2(v)) => *v,
@@ -52,7 +59,7 @@ fn pair(h: &Harness<'static, SnipeMaterialApp>, id: NodeId, param: &str) -> [f32
 
 #[test]
 fn graph_name_typed_across_frames_commits_on_focus_loss() {
-    let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), UiState::default());
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), super::input_test_ui());
     app.run("file.new", json!({"template":"empty"})).unwrap();
     app.session.reset_history();
     let builder = Harness::builder().with_size(vec2(1600.0, 960.0)).with_step_dt(1.0 / 60.0);

@@ -9,6 +9,7 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+pollster = "0.4"
 snipematerial-core = { workspace = true }
 craft-texture = { workspace = true }
 half = { workspace = true }

@@ -3,6 +3,7 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use craft_texture::Image;
 use snipematerial_nodes::BitmapColorSpace;
+use snipematerial_nodes::image_storage::{ImageStorage, pixel_allocation};
 
 const DEFAULT_LIMIT_BYTES: usize = 128 << 20;
 const MAX_ENTRIES: usize = 128;

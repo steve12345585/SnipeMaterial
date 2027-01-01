@@ -85,7 +85,6 @@ impl Snapshot {
 /// The inspector of a graph: attributes, and for a material graph its base parameters, and for the active one its
 /// inputs, input previews and outputs.
 pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, target: GraphTarget) {
-    super::graph_attributes::show(app, ui, target);
     let Ok(graph) = target.get(&app.session) else {
         let _ = Text::new(tr("No graph is open")).show(ui);
         return;
@@ -265,28 +264,24 @@ pub(super) fn input_preview(app: &mut SnipeMaterialApp, ui: &mut Ui, target: Gra
     let resources: Vec<String> = app.session.pkg.resources.iter().map(|resource| resource.name.clone()).collect();
     let mut entries: Vec<Entry<Option<String>>> = vec![Entry::new(None, tr("None").to_owned())];
     entries.extend(resources.iter().map(|name| Entry::new(Some(name.clone()), name.clone())));
-    section(ui, "graph-input-images", tr("Input previews"), |ui| {
-        for (id, bound) in &graph.images {
-            let _ = Field::new(id.clone()).layout(FieldLayout::Above).id_salt(id).show(ui, |ui, _| {
-                Row::new().show(ui, |ui, _| {
-                    let events = Select::new(id.clone(), Bind::given(bound.clone()), &entries).sizing(Sizing::FillWidth).show(ui).events;
-                    for event in events.iter() {
-                        if let EditEvent::Set { after, .. } | EditEvent::Commit { after, .. } = event {
-                            match after {
-                                Some(resource) => app.run("graph.input.bind", params(target, json!({"identifier": id, "resource": resource}))),
-                                None => app.run("graph.input.unbind", params(target, json!({"identifier": id}))),
-                            };
-                        }
-                    }
-                    #[cfg(not(target_arch = "wasm32"))]
-                    if IconButton::new(IconId::new("folder_open")).label(tr("Pick an image file (a mesh map baked in TextureCraft)")).show(ui).clicked() {
-                        let request = craft_host::PickRequest::open("import").filter("Images", snipematerial_engine::formats::IMAGE_EXTENSIONS);
-                        let then = crate::native_dialogs::Then::BindInput(json!({"identifier": id}), crate::native_dialogs::GraphRef::active(app));
-                        crate::native_dialogs::ask(app, request, then);
-                    }
-                });
-            });
-        }
+    let _ = Field::new(label.to_owned()).layout(FieldLayout::Above).id_salt(id).show(ui, |ui, _| {
+        Row::new().show(ui, |ui, _| {
+            let events = Select::new(label.to_owned(), Bind::given(bound.cloned()), &entries).sizing(Sizing::FillWidth).show(ui).events;
+            for event in events.iter() {
+                if let EditEvent::Set { after, .. } | EditEvent::Commit { after, .. } = event {
+                    match after {
+                        Some(resource) => app.run("graph.input.bind", params(target, json!({"identifier": id, "resource": resource}))),
+                        None => app.run("graph.input.unbind", params(target, json!({"identifier": id}))),
+                    };
+                }
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            if IconButton::new(IconId::new("folder_open")).label(tr("Pick an image file (a mesh map baked in TextureCraft)")).show(ui).clicked() {
+                let request = craft_host::PickRequest::open("import").filter("Images", snipematerial_engine::formats::IMAGE_EXTENSIONS);
+                let then = crate::native_dialogs::Then::BindInput(json!({"identifier": id}), crate::native_dialogs::GraphRef::active(app));
+                crate::native_dialogs::ask(app, request, then);
+            }
+        });
     });
 }
 

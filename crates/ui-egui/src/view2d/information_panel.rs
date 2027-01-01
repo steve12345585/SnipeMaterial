@@ -15,6 +15,9 @@ use serde_json::{Value, json};
 
 use super::pixel_readout::PixelReadout;
 use super::shown::Shown;
+use super::shown_image::ShownImage;
+use super::texel_probe::{POINTER, SAMPLER};
+use super::texel_read::TexelRead;
 use crate::SnipeMaterialApp;
 use crate::i18n::tr;
 
@@ -93,7 +96,7 @@ fn pixel(app: &SnipeMaterialApp, ctx: &egui::Context, shown: &Shown, position: [
 }
 
 /// One readout: its color, its columns and, for the sampler, a button that removes it. True when that button was clicked
-fn readout(ui: &mut Ui, readout: &PixelReadout, levels: Option<u32>, sampler: bool, view: &snipematerial_engine::View2d) -> bool {
+fn readout(ui: &mut Ui, reading: &Reading, levels: Option<u32>, sampler: bool, view: &snipematerial_engine::View2d) -> bool {
     let mut remove = false;
     let name = if sampler { tr("The pixel under the color sampler") } else { tr("The pixel under the pointer") };
 

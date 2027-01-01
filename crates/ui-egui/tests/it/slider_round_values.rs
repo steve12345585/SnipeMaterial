@@ -5,7 +5,7 @@ use egui_kittest::{
     kittest::{By, Queryable},
 };
 use snipematerial_engine::core::{NodeId, Value};
-use snipematerial_ui_egui::{SnipeMaterialApp, UiState};
+use snipematerial_ui_egui::SnipeMaterialApp;
 use serde_json::json;
 
 /// The step the Properties slider gives an angle, in degrees (one decimal).
@@ -17,7 +17,7 @@ const FINE_STEP: f32 = 0.001;
 const AIM_OFFSET_STEPS: f32 = 0.1;
 
 fn harness(ppp: f32, definition: &str) -> (Harness<'static, SnipeMaterialApp>, NodeId) {
-    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), super::input_test_ui());
     let id = NodeId(app.run("graph.node.add", json!({"def":definition})).unwrap()["id"].as_u64().unwrap());
     app.session.reset_history();
     let mut h = Harness::builder()

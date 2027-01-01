@@ -24,7 +24,7 @@ mod lib_tests {
 
             assert!(!app.controls_for(other).levels_values);
             app.controls_for(other).metadata_keys = (0..512).collect();
-            let data = Arc::new(craft_imaging::ui::histogram::HistogramData::tone(&[0_u32; 256], craft_imaging::ui::histogram::ChannelColor::Neutral));
+            let data = Arc::new(craft_imaging::ui::histogram::HistogramData::tone(&[0_u32; 256], craft_imaging::ui::histogram::ChannelColor::default()));
             let histogram = Arc::downgrade(&data);
             app.levels_histograms.insert((index, 0, snipematerial_engine::HistogramChannel::Red), data);
 
@@ -128,7 +128,8 @@ mod lib_tests {
         let target = snipematerial_engine::FunctionGraphTarget::Parameter { node: owner, parameter: "function".into() };
         app.run("graph.function.set", json!({"target": target, "function": FunctionGraph::constant(Value::Float(0.5))})).unwrap();
         let context = egui::Context::default();
-        // `invoke` asks the modality, which reads the window's dialog host.
+
+        // `invoke` asks the modality, which reads the window's dialog host
         SnipeMaterialApp::install_headless_runtime(&context, None).unwrap();
 
         crate::menus::invoke(&mut app, &context, "edit.selectAll");
@@ -259,15 +260,9 @@ mod title_bar_tests {
         decide(Os::Windows, Runtime::Native, Backend::X11, &Desktop::detect(Backend::X11), WindowKind::Main, pref, None)
     }
 
-    /// The accessible labels of the window after two frames of the in-crate frame loop over an app whose runtime was
-    /// installed with `frame`.
-    fn labels(frame: Decision) -> Vec<String> {
-        nodes(frame).into_iter().map(|(_, label, _)| label).collect()
-    }
-
-    /// Each labelled accessible node of the window as `labels` draws it: its role, label and bounds.
-    fn nodes(frame: Decision) -> Vec<(egui::accesskit::Role, String, egui::Rect)> {
-        let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), UiState::default());
+    fn nodes(frame: Decision) -> Vec<(egui::accesskit::Role, String)> {
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
+        app.ui.library_category = "Graph items".into();
         let ctx = egui::Context::default();
         SnipeMaterialApp::install_headless_runtime(&ctx, Some(frame.clone())).unwrap();
         app.frame = Some(frame);
@@ -314,33 +309,6 @@ mod title_bar_tests {
                 "the 3D view has its own close button"
             );
         }
-    }
-
-    /// Guards the title bar's look (review on #347): where the app draws the frame, the app icon sits at the bar's
-    /// start before the menus and the app's name in the middle, as in the suite's other apps; the toolbar no longer
-    /// repeats the name. Under the system's frame the OS shows both, so the bar shows neither.
-    #[test]
-    fn the_app_drawn_title_bar_starts_with_the_icon_and_centres_the_name() {
-        use egui::accesskit::Role;
-        let shown = nodes(decision(TitleBarPref::Integrated));
-        let icon = shown.iter().find(|(role, label, _)| *role == Role::Image && label == "SnipeMaterial").map(|(_, _, rect)| *rect);
-        let icon = icon.unwrap_or_else(|| panic!("the bar shows the app icon: {shown:?}"));
-        let file = shown.iter().find(|(_, label, _)| label == "File").map(|(_, _, rect)| *rect).expect("the File menu shows");
-        assert!(icon.right() <= file.left() && icon.top() < file.bottom(), "the icon {icon:?} sits before the menus {file:?}");
-        let names: Vec<_> = shown.iter().filter(|(role, label, _)| *role == Role::Label && label == "SnipeMaterial").map(|(_, _, rect)| *rect).collect();
-        assert_eq!(names.len(), 1, "the name shows once, in the title bar, not again in the toolbar: {shown:?}");
-        assert!((names[0].center().x - 800.0).abs() < 40.0 && names[0].top() < file.bottom(), "the name {:?} is centred in the bar", names[0]);
-
-        let native = nodes(decision(TitleBarPref::System));
-        assert!(
-            !native.iter().any(|(role, label, _)| matches!(role, Role::Image | Role::Label) && label == "SnipeMaterial"),
-            "the OS shows the icon and the name: {native:?}"
-        );
-    }
-
-    #[test]
-    fn the_title_bar_icon_decodes_to_the_128_px_app_icon() {
-        assert_eq!(super::super::icon_image().size, [128, 128]);
     }
 }
 

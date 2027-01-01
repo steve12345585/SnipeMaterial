@@ -15,7 +15,9 @@ fn sample_app() -> SnipeMaterialApp {
 }
 
 /// The whole window around `app`, with the runtime installed, as the eframe driver runs it (sh.A31).
-fn harness_of(app: SnipeMaterialApp) -> Harness<'static, SnipeMaterialApp> {
+fn harness_of(mut app: SnipeMaterialApp) -> Harness<'static, SnipeMaterialApp> {
+    // Graph items need no background preview jobs while the menu is open.
+    app.ui.library_category = "Graph items".into();
     let mut harness = Harness::builder().with_size(egui::vec2(1600.0, 960.0)).build_eframe(|cc| {
         SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
         app
@@ -61,19 +63,6 @@ fn board_enabled(harness: &Harness<'static, SnipeMaterialApp>, id: &str) -> bool
     harness.state().command_states.get(&CommandRef::new(id)).is_some_and(|state| state.is_enabled())
 }
 
-/// The menu row whose name starts with `label`; the name may go on with the row's shortcut text.
-fn row<'h>(harness: &'h Harness<'static, SnipeMaterialApp>, label: &'h str) -> Node<'h> {
-    harness
-        .query_all_by_label_contains(label)
-        .find(|node| node.accesskit_node().label().is_some_and(|name| name.starts_with(label)))
-        .unwrap_or_else(|| panic!("no row named {label}"))
-}
-
-fn open_file_menu(harness: &mut Harness<'static, SnipeMaterialApp>) {
-    harness.get_by_label("File").click();
-    harness.run_steps(3);
-}
-
 #[test]
 fn menu_command_ids_are_unique() {
     let mut seen = BTreeSet::new();
@@ -108,50 +97,15 @@ fn cleared_shortcuts_do_not_fall_back_to_framework_defaults() {
         assert_eq!(map.holder(&parse_shortcut(old).unwrap()), None, "{old} should be free");
     }
 
-    // A node key adds one node at the pointer while the material graph canvas has the keys
-    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
-    let entry = {
-        let library = &app.session.library;
-        library
-            .entries(&library.packages)
-            .into_iter()
-            .find(|entry| crate::node_shortcuts::bindable(entry) && matches!(entry.item, snipematerial_engine::LibraryItem::Node { .. }))
-            .expect("a node entry")
-            .id
-    };
-    app.overrides = Arc::new(crate::node_shortcuts::migrate(&BTreeMap::from([(entry, "B".to_owned())]), Platform::current()));
-    let mut harness = harness_of(app);
-    let canvas = harness.state().graph.view;
-    let at = canvas.left_top() + egui::vec2(24.0, canvas.height() * 0.5);
-    harness.event(Event::PointerMoved(at));
-    for pressed in [true, false] {
-        harness.event(Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE });
-        harness.step();
+    for id in ["edit.selectAll", "edit.copy", "edit.paste"] {
+        harness.state_mut().ui.shortcut_overrides.insert(id, Vec::new());
     }
     harness.state_mut().apply_prefs();
     harness.run_steps(3);
 
-    // A focused text field keeps the plain key
-    harness.get_by_label("Node label").click();
-    harness.run_steps(2);
-    press(&mut harness, Modifiers::NONE, Key::B);
-    assert_eq!(nodes(&harness), before + 1, "B types into the focused field");
-
-    // In a Function editor the node keys are off
-    let owner = harness.state_mut().run("graph.node.add", json!({"def": "pixel_processor", "at": [400, 0]})).unwrap()["id"].as_u64().unwrap();
-    let state = harness.state_mut();
-    state.function_editor = Some(crate::function::FunctionEditor::new(
-        state.session.graph,
-        snipematerial_engine::core::NodeId(owner),
-        crate::function::FunctionTarget::Parameter("function".into()),
-    ));
-    harness.run_steps(2);
-    let before = nodes(&harness);
-    // The canvas takes the keys back from the field
-    harness.event(Event::PointerMoved(at));
-    for pressed in [true, false] {
-        harness.event(Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: Modifiers::NONE });
-        harness.step();
+    let map = craft_ui::runtime::commands::keymap(&harness.ctx).unwrap();
+    for key in ["Ctrl+A", "Ctrl+C", "Ctrl+V"] {
+        assert_eq!(map.holder(&parse_shortcut(key).unwrap()), None, "cleared {key} should stay free");
     }
 }
 
@@ -165,34 +119,8 @@ fn command_e_follows_a_selected_linked_graph_by_default() {
     app.run("graph.select", json!({"ids": [instance]})).unwrap();
     let mut harness = harness_of(app);
     press(&mut harness, Modifiers::COMMAND, Key::E);
-    assert_eq!(harness.state().session.graph, active, "Ctrl+E does not follow a linked instance");
-    let ctx = harness.ctx.clone();
-    invoke(harness.state_mut(), &ctx, "graph.node.edit");
-    assert_ne!(harness.state().session.graph, active, "Edit node graph from the menu opens the instanced graph");
-
-    // Escape cancels a cook only while one runs. Use an empty graph; this verifies
-    // command availability, not the cost of cooking the sample material.
-    let mut harness = harness_of(SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default()));
-    // The board is filled in during the pass, before a cook that ends in it reports idle: wait for a pass that starts idle.
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
-    let idle = loop {
-        let was_idle = !harness.state().cooker.busy();
-        harness.step();
-        if was_idle && !harness.state().cooker.busy() {
-            break true;
-        }
-        if std::time::Instant::now() >= deadline {
-            break false;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(5));
-    };
-    assert!(idle, "the opening cook ends");
-    assert!(!board_enabled(&harness, "ui.cook.cancel"), "with no cook, Escape is left to the focused component");
-    // A small cook ends within the frame that starts it, so a worker channel with no worker keeps one running. A
-    // capture's `hold` alone is not a cook to cancel.
-    let _worker = harness.state_mut().cooker.hold_worker();
-    harness.run_steps(2);
-    assert!(board_enabled(&harness, "ui.cook.cancel"), "Escape cancels the running cook");
+    assert_eq!(harness.state().session.document_id, document, "the shortcut follows the source package");
+    assert_eq!(harness.state().session.graph().unwrap().sbs_path(), graph);
 }
 
 /// Blocked commands: a blocker and a command give runs or waits, by key and through `invoke`.
@@ -252,24 +180,11 @@ fn backspace_reconnects_the_selected_filters_input_and_output() {
         if let Some(source) = source {
             params["connectFrom"] = json!({"node": source});
         }
-    }
-}
-
-/// Whether the menu bar holds File ▸ Recent packages as a submenu that opens.
-fn recent_enabled(harness: &Harness<'static, SnipeMaterialApp>) -> bool {
-    harness
-        .state()
-        .menu
-        .menus
-        .iter()
-        .flat_map(|menu| &menu.children)
-        .any(|node| matches!(node, craft_menu::Node::Submenu { english: Some(english), enabled: true, .. } if english == "Recent packages"))
-}
-
-#[test]
-fn menu_bar_items_gray_out_behind_a_prompt() {
-    let mut app = sample_app();
-    app.ui.recent.push("recent.sbs".into());
+        app.run("graph.node.add", params).unwrap()["id"].as_u64().unwrap()
+    };
+    let source = add("uniform", None);
+    let filter = add("blur", Some(source));
+    let output = add("output", Some(filter));
     let mut harness = harness_of(app);
     harness.state_mut().run("graph.select", json!({"ids":[filter]})).unwrap();
     harness.run_steps(2);

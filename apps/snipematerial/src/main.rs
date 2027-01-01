@@ -2,7 +2,7 @@
 //! Usage: `snipematerial [package.sbs] [--control <port>] [--empty] [--version]`
 //!
 //! A Nightly build self-isolates into `craft_nightly::canonical_profile_root("snipematerial")`
-//! on direct launch, and also accepts Snipe Hub's protocol:
+//! on direct launch, and also accepts ArtCraft Launcher's protocol:
 //! `snipematerial --launch-profile nightly-v1 --profile-root <abs> -- [files…]`, answering
 //! `… --version` before any profile, window or logging work.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -261,7 +261,7 @@ fn settings_location() -> craft_settings::Location {
 }
 
 /// Agents in the open window: while agents may use SnipeMaterial (with the suite's `AI-MCP` flag the
-/// Snipe Hub's switch, Settings › AI agents; without it Edit › Preferences › AI Agents › Let AI agents use this window),
+/// ArtCraft Launcher's switch, Settings › AI agents; without it Edit › Preferences › AI Agents › Let AI agents use this window),
 /// the agent link serves the control channel for `snipematerial-cli mcp` and publishes
 /// `agent-connection.json` in the settings folder `dir` (`snipematerial_ui_egui::agents`), with the
 /// agent settings Edit › Preferences › AI Agents saves there. `--control` manages its own server for
@@ -302,8 +302,8 @@ fn main() {
     let args = match parse_args(&arguments) {
         Ok(Some(parsed)) => parsed,
         Ok(None) => return,
-        Err(e) => {
-            eprintln!("snipematerial: {e}");
+        Err(error) => {
+            eprintln!("snipematerial: {error}");
             std::process::exit(2);
         }
     };
@@ -311,7 +311,7 @@ fn main() {
     let previous_panic_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         eprintln!("snipematerial: internal error: {info}");
-        prev(info);
+        previous_panic_hook(info);
     }));
 
     let session = initial_session(&args);
@@ -331,21 +331,18 @@ fn main() {
     if let Some(icon) = icon() {
         viewport = viewport.with_icon(icon);
     }
-    // Scripted runs (agents, tests) set SNIPEMATERIAL_NO_PREFS so they neither read nor overwrite the user's saved layout and settings: state goes to a throwaway file
+
+    // Scripted runs with SNIPEMATERIAL_NO_PREFS use temporary settings and layout files
     let persistence_path = persistence_path();
 
     // Look up legacy eframe settings by the old window name
     let legacy_settings = persistence_path.clone().or_else(|| eframe::storage_dir(os_window::name_for(os_window::identity())).map(|dir| dir.join("app.ron")));
     let start = snipematerial_ui_egui::StartOptions { frame: Some(window_frame), settings: settings_location(), legacy_settings };
     let control = args.control;
-    // Throwaway preferences are SNIPEMATERIAL_NO_PREFS, not "a persistence path exists": a stable
-    // run that only redirects SNIPEMATERIAL_DATA_DIR keeps its storage and its update prompt.
+
+    // Redirecting SNIPEMATERIAL_DATA_DIR still permits update checks and persistent settings
     let throwaway_prefs = std::env::var_os("SNIPEMATERIAL_NO_PREFS").is_some();
     let startup_update_check = !nightly && checks_for_updates_at_start(control, throwaway_prefs);
-    // A Nightly profile is not the app the launcher's switch names, and a scripted run keeps no
-    // settings: neither takes agents.
-    let agents_dir = (!nightly && !throwaway_prefs).then(snipematerial_automation::agents::settings_dir);
-    let options = eframe::NativeOptions { viewport, renderer: eframe::Renderer::Wgpu, persistence_path, ..Default::default() };
 
     // Only a regular stable run uses the Launcher's agent setting
     let agents_dir = (!nightly && !throwaway_prefs).then(snipematerial_automation::agents::settings_dir);
@@ -385,6 +382,15 @@ fn main() {
         os_window::name_for(os_window::identity()),
         options,
         Box::new(move |cc| {
+            #[cfg(windows)]
+            if cc.wgpu_render_state.as_ref().is_some_and(|state| state.adapter.get_info().backend == eframe::wgpu::Backend::Dx12)
+                && let Some(window) = cc.winit_window().filter(|window| !window.is_decorated())
+            {
+                use winit::platform::windows::WindowExtWindows as _;
+
+                // DXGI stretches the surface over the extra pixel from the undecorated shadow
+                window.set_undecorated_shadow(false);
+            }
             let mut app = SnipeMaterialApp::new(cc, session, start);
             app.build_version = BUILT_VERSION.to_owned();
             app.build_commit = BUILD_SHA.to_owned();
@@ -422,10 +428,9 @@ fn main() {
 
     // A handled startup failure can return without creating a window or calling the exit hook
     nightly_session::finish_once(&shared_session, unclean_notice_shown.load(std::sync::atomic::Ordering::Relaxed));
-    if let Err(e) = r {
-        eprintln!("snipematerial: {e}");
-        // Say why instead of exiting silently (`start_failure`).
-        start_failure::report(&e);
+    if let Err(error) = run_result {
+        eprintln!("snipematerial: {error}");
+        start_failure::report(&error);
         std::process::exit(1);
     }
 }
@@ -433,6 +438,31 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mac_bundles_keep_their_own_icon_and_standalone_runs_leave_a_margin() {
+        use std::path::Path;
+        let bundled = Path::new("/Applications/SnipeMaterial Nightly.app/Contents/MacOS/snipematerial");
+        let standalone = Path::new("target/release/snipematerial");
+
+        for nightly in [false, true] {
+            let bundle = window_icon(true, Some(bundled), nightly).unwrap();
+            let dock = window_icon(true, Some(standalone), nightly).unwrap();
+            let desktop = window_icon(false, Some(bundled), nightly).unwrap();
+
+            assert!(bundle.is_empty(), "eframe must leave the bundle icon in place");
+            let opaque_span = |icon: &egui::IconData| {
+                let middle = icon.rgba.chunks_exact(icon.width as usize * 4).nth(icon.height as usize / 2).unwrap();
+                let mut pixels = middle.as_chunks::<4>().0.iter();
+                let left = pixels.position(|pixel| pixel[3] > 0).unwrap();
+                let right = pixels.rev().position(|pixel| pixel[3] > 0).unwrap();
+                assert_eq!(left, right, "the icon stays centred");
+                icon.width as usize - left - right
+            };
+            assert!(opaque_span(&dock) < dock.width as usize);
+            assert_eq!(opaque_span(&desktop), desktop.width as usize);
+        }
+    }
 
     /// `snipematerial-cli mcp` finds the window's connection file in the folder the app keeps its
     /// settings in; it looks it up without eframe, so the two must name the same folder.

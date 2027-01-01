@@ -127,19 +127,21 @@ pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, shown: Option<&Shown
 /// Choose the image file to cross-fade with the picture
 #[cfg(not(target_arch = "wasm32"))]
 fn background_image(app: &mut SnipeMaterialApp) {
-    if app.session.view2d.background.is_some() {
-        app.run("view.2d", json!({"background": serde_json::Value::Null}));
-    } else {
-        let dialog = craft_host::PickRequest::open("import").filter("Images", &["png", "jpg", "jpeg", "tga", "bmp", "tif", "tiff", "exr", "hdr", "dds", "svg"]);
-        crate::native_dialogs::ask(app, dialog, crate::native_dialogs::Then::BackgroundImage);
-    }
+    let dialog = craft_host::PickRequest::open("import").title(tr("Load Background Image")).filter("Images", snipematerial_engine::formats::IMAGE_EXTENSIONS);
+    crate::native_dialogs::ask(app, dialog, crate::native_dialogs::Then::BackgroundImage);
 }
 
 /// Put the image on the clipboard as the view draws it; `None` when nothing was copied (no image, a refused buffer, a
 /// clipboard that would not take it), each with a toast saying so.
 pub(crate) fn copy_image(app: &mut SnipeMaterialApp, context: &egui::Context) -> Option<serde_json::Value> {
-    let Some((width, height, pixels)) = &app.view2d.shown else { return None };
-    let snapshot = snipematerial_engine::DisplaySnapshot::image(*width, *height, pixels.clone(), app.view2d.shown_premultiplied);
+    let snapshot = match super::copy_snapshot(app) {
+        Ok(snapshot) => snapshot?,
+        Err(message) => {
+            app.toast(message.to_owned(), false);
+            return None;
+        }
+    };
+
     let (result, output) = app.run_with_display_snapshot("view.2d.copyImage", json!({}), snapshot);
     let (width, height, pixels, premultiplied) = output?.into_image()?;
 

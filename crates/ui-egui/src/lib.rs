@@ -32,6 +32,8 @@ pub mod function;
 mod gesture;
 pub mod graph;
 mod graph_drag_payload;
+#[cfg(not(target_arch = "wasm32"))]
+mod screen_preview;
 use snipematerial_engine::graph_pixels;
 mod help_links;
 mod history;
@@ -115,6 +117,10 @@ pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
 pub use material_craft_app::SnipeMaterialApp;
 pub use material_craft_app::StartOptions;
 pub use snipematerial_engine::eval::now_ms;
+#[cfg(not(target_arch = "wasm32"))]
+pub use snipematerial_render::configure_material_device;
+#[cfg(windows)]
+pub use snipematerial_render::configure_windows_dxc;
 pub use state::UiState;
 #[cfg(not(target_arch = "wasm32"))]
 pub use user_directory::user_dir;

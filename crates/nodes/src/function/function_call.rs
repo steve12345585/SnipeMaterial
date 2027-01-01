@@ -1,4 +1,4 @@
-use super::{FunctionDefinition, Program};
+use super::{FunctionDefinition, ProgramCode};
 use snipematerial_core::Value;
 use std::collections::BTreeMap;
 

@@ -26,17 +26,15 @@ use crate::SnipeMaterialApp;
 use crate::i18n::tr;
 use crate::viewport_toolbar::Toolbar;
 
-pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
-    // A narrow view wraps the strip onto a second row instead of growing past its panel
-    let _ = Bar::new(tr("3D view tools"), BarKind::Tool).wrap().show(ui, |ui, body| {
-        let browser = app.view3d.scene_browser;
-        if button(ui, "tree-view", "Scene browser", browser).1 {
-            app.view3d.scene_browser = !browser;
-        }
-        tool(app, ui, "mouse_pointer_2", "Select: click the mesh (Shift+click with any tool)", Tool::Select);
-        tool(app, ui, "video-camera", "Camera: drag to orbit, pan and zoom (C)", Tool::Camera);
-        tool(app, ui, "lightbulb", "Light: drag to move the first point light, which switches it on (L)", Tool::Light);
-        Divider::vertical().show(ui);
+const BUTTON_GAP_POINTS: f32 = 1.0;
+const DIVIDER_SPAN_POINTS: f32 = 3.0;
+const DIVIDER_STROKE_POINTS: f32 = 1.0;
+const TOOL_BUTTON_COUNT: usize = 10;
+const TOOL_DIVIDER_COUNT: usize = 2;
+const HELPER_BUTTON_COUNT: usize = 6;
+const MIN_GROUP_GAP_POINTS: f32 = 8.0;
+const STRIP_BOTTOM_PADDING_POINTS: f32 = 4.0;
+const STACKED_BAR_ROWS: NonZeroU8 = NonZeroU8::MIN.saturating_add(1);
 
 /// Spare room pushes the display helpers to the far end of the strip.
 fn group_gap(length_points: f32, button_pitch_points: f32, grip_side: f32) -> f32 {
@@ -180,15 +178,16 @@ fn toggle_available(ui: &mut Ui, glyph: &'static str, name: &'static str, on: bo
 }
 
 /// A button that makes `tool` the one dragging uses
-fn tool(app: &mut SnipeMaterialApp, ui: &mut Ui, icon: &'static str, tooltip: &'static str, tool: Tool) {
-    if button(ui, icon, tooltip, app.view3d.tool == tool).1 {
+fn tool(app: &mut SnipeMaterialApp, ui: &mut Ui, glyph: &'static str, name: &'static str, tool: Tool) {
+    if toggle(ui, glyph, name, app.view3d.tool == tool) {
         app.view3d.tool = tool;
     }
 }
 
 /// A toggle button for one boolean `view.3d` setting
-fn setting(app: &mut SnipeMaterialApp, ui: &mut Ui, icon: &'static str, tooltip: &'static str, parameter: &str, on: bool) {
-    if button(ui, icon, tooltip, on).1 {
+fn setting(app: &mut SnipeMaterialApp, ui: &mut Ui, glyph: &'static str, name: &'static str, parameter: &str, enabled: impl FnOnce(&View3d) -> bool) {
+    let on = enabled(&app.session.view3d);
+    if toggle(ui, glyph, name, on) {
         app.run("view.3d", json!({parameter: !on}));
     }
 }
@@ -199,8 +198,7 @@ fn wide(range: RangeInclusive<f32>) -> RangeInclusive<f64> {
 
 /// The button that opens the displacement sliders: how far the height output raises the mesh,
 /// which height stays on the surface and how finely the mesh is subdivided
-fn displacement(app: &mut SnipeMaterialApp, ui: &mut Ui, body: &mut BodyCx<'_>, view: &View3d) {
-    let (response, clicked) = button(ui, "mountains", "Displacement", view.displacement);
+fn displacement(app: &mut SnipeMaterialApp, ui: &mut Ui, body: &mut BodyCx<'_>) {
     let mut open = *body.memory_at::<bool>("displacement");
     let button = action(ui, "seal-bold", "Displacement", Some(open));
     if button.clicked() {

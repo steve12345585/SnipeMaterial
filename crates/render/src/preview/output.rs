@@ -1,4 +1,4 @@
-use snipematerial_geom::view::Shader;
+use snipematerial_geom::view::{DiagnosticMode, Shader};
 
 use super::Settings;
 

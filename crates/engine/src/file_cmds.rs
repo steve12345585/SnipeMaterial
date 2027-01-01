@@ -108,6 +108,7 @@ fn new_graph(session: &mut Session, parameters: &J) -> Result<J> {
     } else {
         template(template_id, &name, width_log2)?
     };
+
     if kind == snipematerial_core::GraphKind::Material {
         graph.size = [width_log2, height_log2];
     }
@@ -182,7 +183,7 @@ pub fn package_path(path: &str) -> String {
 }
 
 pub fn is_mcraft(path: &str) -> bool {
-    has_extension(path, snipematerial_formats::project::EXT) || has_extension(path, snipematerial_formats::project::LEGACY_EXT)
+    has_extension(path, snipematerial_formats::project::EXT)
 }
 
 pub fn open_bytes(session: &mut Session, bytes: &[u8], name: Option<String>) -> Result<()> {
@@ -255,12 +256,12 @@ fn open_package_bytes(
 }
 
 pub(crate) fn read_package_bytes(bytes: &[u8], name: &str, linked: &dyn Fn(&str) -> Option<Vec<u8>>) -> Result<snipematerial_formats::sbs::SbsRead> {
-    // Linked-material cooks can pass SBS XML under a .mcraft name.
+    // Linked-material cooks can pass SBS XML under a .mcraft name
     if snipematerial_formats::project::is_archive(bytes) {
         return Ok(snipematerial_formats::project::read(bytes, name)?);
     }
 
-    let mut read = snipematerial_formats::sbs::read_sbs(bytes, name, linked)?;
+    let mut read = crate::linked_resource::read_with_recovery(bytes, name, linked)?;
     if !name.is_empty() {
         crate::linked_files::normalize_references(&mut read.pkg, name);
     }
@@ -380,9 +381,7 @@ fn verified_library_reference(session: &Session, root: &std::path::Path, source:
             Some(known) => (**known).clone(),
             None => {
                 let bytes = library::read(package_uri).ok()?;
-                let mut read = snipematerial_formats::sbs::read_sbs(&bytes, package_uri, &linked_files(package_uri)).ok()?;
-                crate::linked_files::normalize_references(&mut read.pkg, package_uri);
-                read.pkg
+                read_package_bytes(&bytes, package_uri, &linked_files(package_uri)).ok()?.pkg
             }
         };
 
@@ -416,19 +415,40 @@ fn verified_library_reference(session: &Session, root: &std::path::Path, source:
 }
 
 pub fn save_files_at(session: &Session, path: &str) -> Result<snipematerial_formats::project::ProjectFiles> {
+    save_files_with_dependency_paths_at(session, path).map(|(files, _)| files)
+}
+
+/// Keep the writer's dependency filenames available for publishing a successful save to the registry.
+pub fn save_files_with_dependency_paths_at(session: &Session, path: &str) -> Result<(snipematerial_formats::project::ProjectFiles, BTreeMap<String, String>)> {
+    use snipematerial_formats::project::ProjectFiles;
+
     let active_package = session.package(session.document_id)?;
     let filename = std::path::Path::new(path).file_name().and_then(|name| name.to_str()).unwrap_or("package.sbs");
     if is_mcraft(path) {
-        return Ok(snipematerial_formats::project::ProjectFiles::build(active_package, filename, true)?);
+        return Ok(ProjectFiles::build_with_dependency_paths(active_package, filename, true, false)?);
     }
 
     let package = package_for_save(session, Some(path));
     #[cfg(not(target_arch = "wasm32"))]
     if snipematerial_formats::sbs::library::contains_file(std::path::Path::new(path)) {
-        return Ok(snipematerial_formats::project::ProjectFiles::build_linked(&package, filename)?);
+        return Ok(ProjectFiles::build_with_dependency_paths(&package, filename, false, true)?);
     }
 
-    Ok(snipematerial_formats::project::ProjectFiles::build(&package, filename, false)?)
+    Ok(ProjectFiles::build_with_dependency_paths(&package, filename, false, false)?)
+}
+
+/// Check the resolved package destination before writing the document or its sidecars.
+pub fn check_save_path(path: &str) -> Result<()> {
+    if path.contains("://") {
+        return Err(bad("file.save", "Library aliases are read-only. Save to a local .sbs or .mcraft file."));
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    if snipematerial_formats::sbs::library::is_app_asset(std::path::Path::new(path)) {
+        return Err(bad("file.save", "Bundled packages are read-only. Use Save as to save outside the app’s assets folder."));
+    }
+
+    Ok(())
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -445,8 +465,10 @@ pub(crate) fn write_package_with_dependency_paths_at(session: &Session, path: &s
         files.write_archive(std::path::Path::new(path))?
     } else {
         snipematerial_formats::project::write_files(std::path::Path::new(path), &files)?;
-        Ok(files.xml()?.len())
-    }
+        files.xml()?.len()
+    };
+
+    Ok((bytes, dependency_paths))
 }
 
 /// Open the package file at `path` (native), with the bitmaps an SBS package keeps next to it
@@ -550,11 +572,16 @@ pub fn export_outputs(s: &Session, request: &ExportRequest) -> Result<Vec<Export
     Ok(files)
 }
 
-pub(crate) fn encode_outputs(graph: &snipematerial_core::Graph, cooked: &snipematerial_eval::Cooked, request: &ExportRequest) -> Result<Vec<Exported>> {
-    let mut files = Vec::new();
-    let mut names = std::collections::HashSet::new();
+pub(crate) fn encode_outputs(
+    graph: &snipematerial_core::Graph,
+    cooked: &snipematerial_eval::Cooked,
+    request: &ExportRequest,
+    emit: &mut dyn FnMut(Exported) -> Result<()>,
+) -> Result<()> {
+    let mut names = std::collections::HashMap::new();
+    let mut planned = Vec::new();
     for (id, usage, identifier, image) in snipematerial_eval::outputs(graph, cooked) {
-        let Some(image) = image.filter(|_| request.includes(&identifier)) else { continue };
+        let Some(image) = image else { continue };
 
         let file = format!("{}.{}", output_name(&request.pattern, &graph.name, &identifier, usage), request.format);
         let selected = request.includes(&identifier);
@@ -571,9 +598,13 @@ pub(crate) fn encode_outputs(graph: &snipematerial_core::Graph, cooked: &snipema
         }
     }
 
-        let node = graph.node(id)?;
-        let output_format = if node.base.format == snipematerial_core::OutputFormat::Inherit { graph.format } else { node.base.format };
-        let depth = request.depth.unwrap_or_else(|| Depth::from_format(output_format));
+    if planned.is_empty() {
+        let reason = if request.outputs.is_some() { "the selected outputs are not connected" } else { "the graph has no connected output nodes" };
+        return Err(bad("file.export", reason));
+    }
+
+    for (id, usage, identifier, image, file) in planned {
+        let depth = request.depth.unwrap_or_else(|| Depth::from_format(cooked.nodes.get(&id).map_or(graph.format, |result| result.base.format)));
 
         // Keep grayscale float exports scene-linear unless the caller picks a color space
         let srgb = request.color_space(&identifier, usage).encodes_srgb()
@@ -613,10 +644,13 @@ fn export(s: &mut Session, p: &J) -> Result<J> {
         Ok(())
     })?;
     let mut written = Vec::new();
-    for exported in files {
-        let path = folder.join(&exported.file);
-        snipematerial_formats::write_atomic(&path, &exported.bytes)?;
-        written.push(path.display().to_string());
+    for (name, file, selected) in staged {
+        if selected {
+            file.publish_new().map_err(|error| bad("file.export", format!("{error}. Textures already published by this export: {}", json!(written))))?;
+        } else {
+            file.publish(replace)?;
+        }
+        written.push(name);
     }
     s.log(format!("Exported {} files to {dir}", written.len()));
     report["files"] = json!(written);

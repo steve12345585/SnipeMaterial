@@ -301,23 +301,6 @@ fn encode_maps(
             image
         };
 
-        let float = height || request.depth == Some(Depth::F32) || image.data().iter().any(|value| !(0.0..=1.0).contains(value));
-        if float && request.color_spaces.get(&identifier).is_some_and(|space| space.encodes_srgb()) {
-            return Err(bad("file.export", format!("EXR output `{identifier}` requires linear values; omit the sRGB override or select raw or linear")));
-        }
-
-        let (ext, depth) = if float {
-            ("exr", Depth::F32)
-        } else {
-            let depth = request.depth.unwrap_or(if color { Depth::U8 } else { Depth::U16 });
-            ("png", depth)
-        };
-        let stem = snipematerial_formats::safe_file_name(&identifier);
-        if !names.insert(format!("{stem}.{ext}").to_lowercase()) {
-            return Err(bad("file.export", format!("duplicate output filename `{stem}.{ext}`; give each output a unique identifier")));
-        }
-
-        let srgb = !float && space.encodes_srgb();
         let bytes = encode(image, ext, depth, srgb)?;
         let file = if materialx {
             // Keep every texture referenced by the last complete document until the new write succeeds

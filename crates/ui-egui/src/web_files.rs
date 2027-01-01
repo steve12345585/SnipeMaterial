@@ -203,7 +203,7 @@ pub use web::*;
 
 #[cfg(target_arch = "wasm32")]
 mod web {
-    use super::zip_files;
+
     use crate::SnipeMaterialApp;
     use crate::i18n::tr;
 
@@ -230,11 +230,7 @@ mod web {
     /// Export outputs: one file downloads as is, several as `<graph>_outputs.zip`
     pub fn export(app: &mut SnipeMaterialApp, params: &serde_json::Value) {
         let result = snipematerial_engine::ExportRequest::from_params(&app.session, params)
-            .and_then(|request| {
-                let files = snipematerial_engine::file_cmds::export_outputs(&app.session, &request)?;
-                let graph = app.session.pkg.graph(request.graph)?.name.clone();
-                Ok((graph, files))
-            })
+            .and_then(|request| Ok(app.session.pkg.graph(request.graph)?.name.clone()))
             .map_err(|error| error.to_string())
             .and_then(|graph| super::export_download(&app.session, params, format!("{graph}_outputs.zip"), false));
 

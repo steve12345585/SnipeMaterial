@@ -1,6 +1,6 @@
 //! Fixed-point reciprocal used by runtime pixel division.
 
-use super::{EvaluationState, Program, fixed_point::square_fraction, function_call::FunctionCall, returned_product::forwarded, value_type};
+use super::{EvaluationState, ProgramCode, fixed_point::square_fraction, function_call::FunctionCall, returned_product::forwarded, value_type};
 use snipematerial_core::Value;
 use std::collections::BTreeMap;
 

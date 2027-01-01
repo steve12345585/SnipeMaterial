@@ -2,6 +2,7 @@
 //! `edit_commit::send`, so one gesture is one undo step.
 
 use super::caption::{caption, line, marked};
+use crate::view3d::property_colors::{self, Channels};
 use crate::{SnipeMaterialApp, i18n::tr};
 use craft_behavior::IconId;
 use craft_behavior::value::{EditEvent, EditEvents, GestureId};

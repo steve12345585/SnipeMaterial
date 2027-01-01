@@ -4,7 +4,7 @@ use crate::{
     atomic::{BlurExecution, BlurExecutor, ComputedImage},
 };
 use craft_texture::{Image, Kind, Limits};
-use snipematerial_core::Value;
+use snipematerial_core::{OutputFormat, Value};
 use rayon::prelude::*;
 use std::sync::atomic::{AtomicBool, Ordering};
 

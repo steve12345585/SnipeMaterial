@@ -10,6 +10,7 @@ use craft_ui::canvas::{CanvasTool, ToolAction, ToolContext, ToolKey, ToolPath, T
 use craft_ui::primitives::Draw;
 use egui::{Pos2, Rect, Vec2};
 use snipematerial_engine::View3d;
+use snipematerial_engine::geom::glam::Vec3;
 use snipematerial_engine::geom::view::PointLight;
 use snipematerial_render::Settings;
 use serde_json::json;
@@ -18,6 +19,7 @@ use super::Tool;
 use super::pending_pick::PendingPick;
 use super::sight::Sight;
 use crate::SnipeMaterialApp;
+use crate::gesture::{Button, Gesture, Pointer};
 
 /// Degrees the camera or a light turns for each point the pointer moves
 const ORBIT_SPEED: f32 = 0.4;
@@ -169,23 +171,35 @@ fn pan(app: &mut SnipeMaterialApp, delta: Vec2, area: Rect) {
     let preferences = app.session.camera;
     let speed = preferences.pan_speed / area.height().max(1.0);
     let target = snipematerial_render::pan(scene, &Settings::for_view(&app.session.view3d), delta.x * speed, delta.y * speed);
-    app.session.view3d.target = preferences.clamp_target(target);
+
+    app.run("view.3d", json!({"target": target}));
 }
 
-/// Turn the first point light around the scene, switching it on so the drag shows
+/// Turn the active point light around the scene
 fn turn_light(app: &mut SnipeMaterialApp, delta: Vec2) {
-    let light = &mut app.session.view3d.lights[0];
-    *light = PointLight { enabled: true, yaw: light.yaw + delta.x * ORBIT_SPEED, pitch: light.pitch - delta.y * ORBIT_SPEED, ..*light }.sanitized();
+    let index = app.view3d.active_light();
+    let light = app.session.view3d.lights[index];
+    if light.enabled {
+        let key = if index == 1 { "light2" } else { "light1" };
+        app.run("view.3d", json!({key: {"yaw": light.yaw + delta.x * ORBIT_SPEED, "pitch": light.pitch - delta.y * ORBIT_SPEED}}));
+    }
 }
 
-/// Move the first point light nearer to the scene or farther from it
+/// Move the active point light nearer to the scene or farther from it
 fn move_light(app: &mut SnipeMaterialApp, delta: Vec2) {
-    let light = &mut app.session.view3d.lights[0];
-    *light = PointLight { enabled: true, distance: light.distance + delta.y * LIGHT_DISTANCE_SPEED, ..*light }.sanitized();
+    let index = app.view3d.active_light();
+    let light = app.session.view3d.lights[index];
+    if light.enabled {
+        let key = if index == 1 { "light2" } else { "light1" };
+        app.run("view.3d", json!({key: {"distance": light.distance + delta.y * LIGHT_DISTANCE_SPEED}}));
+    }
 }
 
-/// The ray from the camera through the pointer meets the mesh
-fn hits_mesh(app: &mut SnipeMaterialApp, pointer: Pos2, area: Rect) -> bool {
+/// Select the mesh when the ray from the camera through the pointer meets it. A relief raised on the device is
+/// tested on its host copy; while the relief worker builds that, a ray that misses the raised bounds selects
+/// nothing and one that meets them waits for the copy ([`settle_click`]) and leaves the selection as it is
+fn pick(app: &mut SnipeMaterialApp, pointer: Pos2, area: Rect) {
+    app.view3d.pending_pick = None;
     if area.width() <= 0.0 || area.height() <= 0.0 {
         app.view3d.selected = false;
         return;

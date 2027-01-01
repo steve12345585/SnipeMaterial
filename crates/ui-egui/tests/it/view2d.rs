@@ -61,7 +61,7 @@ fn fit_can_show_an_image_wider_than_the_manual_zoom_limit() {
 /// Presses "Copy Image to Clipboard", replaces the displayed buffer with `pixels` while the button is held, and
 /// releases it: the copy reads the buffer at the click
 fn copy_with(harness: &mut Harness<'static, SnipeMaterialApp>, pixels: (u32, u32, Vec<u8>)) {
-    let position = harness.get_by_role_and_label(egui::accesskit::Role::Button, "Copy image to the clipboard").rect().center();
+    let position = harness.get_by_role_and_label(egui::accesskit::Role::Button, "Copy Image to Clipboard").rect().center();
     harness.event(Event::PointerMoved(position));
     harness.event(Event::PointerButton { pos: position, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
     harness.step();
@@ -484,7 +484,7 @@ fn view2d_panel() {
         let mut app = app(true);
         if name == "dark" {
             let pro = craft_theme::ThemePair::same(craft_theme::ThemeId::parse("craft.pro").unwrap());
-            app.ui.prefs.appearance = craft_theme::AppChoice::new(Some(pro), Some(craft_theme::ModeChoice::Dark), None);
+            app.ui.prefs.appearance = snipematerial_ui_egui::state::AppearanceChoice::new(Some(pro), Some(craft_theme::ModeChoice::Dark), None);
         }
 
         let mut harness = Harness::builder().with_size(vec2(1500.0, 1100.0)).wgpu().build_eframe(|cc| {

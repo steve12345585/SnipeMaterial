@@ -243,18 +243,8 @@ fn read_embedded_alias(relative: &str) -> Result<Vec<u8>, String> {
         return read_embedded(relative).map_err(|error| format!("{error}; build with CRAFT_FONTS_DIR containing Liberation Mono Regular"));
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        let root = root();
-        if root.exists() || std::env::var_os("SNIPEMATERIAL_SBS_DIR").is_some() {
-            let root = root.canonicalize().map_err(|error| error.to_string())?;
-            let file = root.join(relative).canonicalize().map_err(|error| format!("Missing library asset {uri}: {error}"))?;
-            if !file.starts_with(&root) {
-                return Err("SBS library symlink escapes its asset directory".into());
-            }
-
-            return std::fs::read(file).map_err(|error| error.to_string());
-        }
+    if let Some(stem) = relative.strip_suffix(".sbs") {
+        return read_embedded(&format!("{stem}.mcraft"));
     }
 
     read_embedded(relative)

@@ -1,3 +1,4 @@
+use crate::PatternPort;
 use snipematerial_core::{PatternGraph, PatternNodeKind, Value};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value as Json, json};

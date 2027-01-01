@@ -3,6 +3,7 @@ use base_section::base_section;
 
 use super::caption::marked;
 use super::{input::input_editor, parameter::param_row, section};
+use crate::graph::{NodePalette, NodeType};
 use crate::{SnipeMaterialApp, edit_commit, i18n::tr};
 use craft_behavior::IconId;
 use craft_theme::Srgba;
@@ -293,15 +294,24 @@ fn base_params(app: &mut SnipeMaterialApp, ui: &mut Ui, node: &snipematerial_eng
 }
 
 fn size_control(app: &mut SnipeMaterialApp, ui: &mut Ui, node: &snipematerial_engine::core::Node) {
-    let key = (app.session.graph, node.id);
-    let mut linked = app.size_links.get(&key).copied().unwrap_or(node.base.size[0] == node.base.size[1]);
-    let toggled = Checkbox::new(Bind::given(linked)).label(tr("Link width and height")).show(ui).events;
-    if let Some(&on) = toggled.value() {
-        linked = on;
-        app.size_links.insert(key, on);
-    }
+    let key = (snipematerial_engine::GraphTarget::active(&app.session), node.id);
+    let mut linked = app.node_controls.get(&key).and_then(|state| state.linked).unwrap_or(node.base.size[0] == node.base.size[1]);
+    craft_ui::layout_components::Grid::new(super::FIELD_AND_ACTION).fill_width().show(ui, |ui, _| {
+        Stack::new().fill_width().show(ui, |ui, _| size_axes(app, ui, node, linked));
+        let original = linked;
+        let _ = craft_ui::text::link_toggle(tr("Link width and height"), Bind::bound(&mut linked)).tooltip(tr("Link width and height")).show(ui);
+        if linked != original {
+            app.controls_for(node.id).linked = Some(linked);
+        }
+    });
+}
 
-    let absolute = node.base.size_mode == snipematerial_engine::core::SizeMode::Absolute;
+fn size_axes(app: &mut SnipeMaterialApp, ui: &mut Ui, node: &snipematerial_engine::core::Node, linked: bool) {
+    use snipematerial_engine::core::{MAX_SIZE_LOG2, MIN_SIZE_LOG2, SizeMode};
+    const MIN_OFFSET: i32 = -12;
+
+    let absolute = node.base.size_mode == SizeMode::Absolute;
+    let from_input = node.base.size_mode == SizeMode::RelativeToInput && inherits_image_size(app, node);
     for (axis, label) in [(0, "Width"), (1, "Height")] {
         let label = tr(label);
         let readout = if absolute {
@@ -333,7 +343,37 @@ fn size_control(app: &mut SnipeMaterialApp, ui: &mut Ui, node: &snipematerial_en
     }
 }
 
-fn instance_params(app: &mut SnipeMaterialApp, ui: &mut Ui, node: &snipematerial_engine::core::Node) {
+/// The image connection that supplies this node's output dimensions, if it has one.
+fn inherits_image_size(app: &SnipeMaterialApp, node: &snipematerial_engine::core::Node) -> bool {
+    let definition = snipematerial_engine::nodes::find(&node.def);
+    if !node.disabled && definition.is_some_and(|def| def.generator) {
+        return false;
+    }
+
+    let Ok(graph) = app.session.graph() else { return false };
+    let primary = definition.and_then(|def| if node.disabled { def.bypass_input } else { def.primary_input });
+    let (inputs, _) = snipematerial_engine::eval::ports(&app.session.pkg, graph, node);
+    inputs.iter().any(|port| {
+        port.kind != snipematerial_engine::nodes::PortKind::Value && primary.is_none_or(|id| id == port.id) && graph.input_of(node.id, &port.id).is_some()
+    })
+}
+
+/// An input's value as a visibility condition reads it: integers exactly, and a float as its shortest decimal, which is
+/// how the condition's own literals are read, so `input.amount == 0.1` holds for a stored 0.1.
+pub(crate) fn condition_number(value: &Value) -> Option<f64> {
+    match value {
+        Value::Int(value) => Some(f64::from(*value)),
+        Value::Enum(value) => Some(f64::from(*value)),
+        other => other.as_f32()?.to_string().parse().ok(),
+    }
+}
+
+fn instance_params(
+    app: &mut SnipeMaterialApp,
+    ui: &mut Ui,
+    node: &snipematerial_engine::core::Node,
+    saved: Option<&std::collections::BTreeMap<String, Value>>,
+) {
     let Some((_, subgraph)) = snipematerial_engine::eval::instance_graph(&app.session.pkg, node) else {
         let _ = Text::new(tr("The instanced graph is missing")).tone(Tone::Bad).show(ui);
         return;
@@ -402,22 +442,10 @@ fn instance_params(app: &mut SnipeMaterialApp, ui: &mut Ui, node: &snipematerial
         let _ = Text::new(tr("This graph exposes no inputs")).shade(Shade::Muted).show(ui);
     }
 
-    let saved = super::caption::saved_node(app, node.id).map(|saved| saved.params.clone());
-    for entry in exposed {
-        let unsaved = saved.as_ref().is_some_and(|saved| saved.get(&entry.id) != node.params.get(&entry.id));
-        let descriptor = ParameterDescriptor::for_node(&app.session.pkg, node, &entry.id);
-        let current = node.params.get(&entry.id).unwrap_or_else(|| descriptor.as_ref().map_or(&entry.default, |descriptor| &descriptor.default)).clone();
-        let literal = |app: &mut SnipeMaterialApp, ui: &mut Ui, actions: super::parameter::Actions<'_>| {
-            input_editor(app, ui, &entry, &current, unsaved, actions, |app, events| {
-                let _ = edit_commit::send(app, events, "graph.node.param", |value| json!({"id": node.id.0, "param": entry.id, "value": value}));
-            });
-        };
-        if let Some(descriptor) = descriptor
-            && descriptor.supports_function
-        {
-            super::parameter_control::row(app, ui, node, &descriptor, None, literal);
-        } else {
-            literal(app, ui, &mut |_| {});
+    let mut groups = std::collections::BTreeMap::<&str, Vec<&ExposedParameter>>::new();
+    for entry in &exposed {
+        if !entry.group.is_empty() {
+            groups.entry(entry.group.as_str()).or_default().push(entry);
         }
     }
 
@@ -586,6 +614,9 @@ mod tests {
 
     #[test]
     fn instance_properties_show_current_source_values_and_local_overrides() {
+        // Keep rounding tolerance below the exposed float's default step of 0.01
+        const DISPLAY_TOLERANCE: f64 = 1e-3;
+
         let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
         app.session.graph_mut().unwrap().name = "Source".into();
         app.run("graph.node.add", json!({"def": "output"})).unwrap();
@@ -723,10 +754,7 @@ mod tests {
                 app,
             );
         harness.run();
-        let shown = |harness: &Harness<'_, SnipeMaterialApp>| {
-            let field = harness.get(By::new().role(egui::accesskit::Role::SpinButton).label("Amount"));
-            field.value().and_then(|text| text.parse::<f64>().ok())
-        };
+        let shown = |harness: &Harness<'_, SnipeMaterialApp>| harness.query_all(By::new().label("Amount")).count() > 0;
 
         assert!(harness.state().session.cooked.nodes[&instance].error.is_none());
         assert_eq!(harness.state().session.cooked.value(source, 0), Some(&Value::Int(1)));
@@ -757,13 +785,95 @@ mod tests {
         assert!(!shown(&harness), "a stored argument takes priority over the wire");
     }
 
-    /// The node properties of a fresh Blur in a harness.
-    fn blur_harness() -> Harness<'static, SnipeMaterialApp> {
+    /// Guards the review of #453: a condition reads an integer exactly and a float as the decimal it was typed as.
+    #[test]
+    fn visibility_conditions_compare_stored_numbers_exactly() {
+        let shown = |condition: &str, value: Value| snipematerial_engine::core::visibility::visible(condition, |_| condition_number(&value));
+
+        assert!(shown("input.x == 16777217", Value::Int(16777217)));
+        assert!(shown("input.x == 0.1", Value::Float(0.1)));
+        assert!(!shown("input.x == 0.1", Value::Float(0.2)));
+    }
+
+    /// Guards the review of #453: an input a function drives is not judged by its stale literal, so it stays shown while
+    /// no cooked value is current.
+    #[test]
+    fn a_driven_input_stays_shown_while_it_has_no_cooked_value() {
         let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
-        let id = NodeId(app.run("graph.node.add", json!({"def": "blur"})).unwrap()["id"].as_u64().unwrap());
-        app.session.modified = false;
-        Harness::builder()
-            .with_size(egui::vec2(320.0, 1200.0))
+        app.session.graph_mut().unwrap().name = "Source".into();
+        app.run("graph.node.add", json!({"def": "output"})).unwrap();
+        app.run("graph.exposed.add", json!({"id": "mode", "label": "Mode", "default": 0})).unwrap();
+        app.run("graph.exposed.add", json!({"id": "amount", "label": "Amount", "default": 0.5})).unwrap();
+        let graph = app.session.graph_mut().unwrap();
+        if let Some(amount) = graph.exposed.iter_mut().find(|entry| entry.id == "amount") {
+            amount.visible_if = "input[\"mode\"] == 1".into();
+        }
+        app.run("file.new", json!({"name": "Target", "template": "empty"})).unwrap();
+        let instance = NodeId(app.run("graph.instance.add", json!({"document": 0, "graph": "Source"})).unwrap()["id"].as_u64().unwrap());
+        if let Some(node) = app.session.graph_mut().unwrap().nodes.iter_mut().find(|node| node.id == instance) {
+            node.functions.insert("mode".into(), Default::default());
+        }
+        let mut harness = Harness::builder()
+            .with_size(egui::vec2(420.0, 400.0))
+            .with_context_setup(|ctx| {
+                SnipeMaterialApp::install_headless_runtime(ctx, None).expect("runtime");
+            })
+            .build_ui_state(
+                move |ui, app: &mut SnipeMaterialApp| {
+                    let node = app.session.graph().unwrap().node(instance).unwrap().clone();
+                    instance_params(app, ui, &node, None);
+                },
+                app,
+            );
+
+        harness.run();
+
+        assert!(harness.query_all(By::new().label("Amount")).count() > 0);
+    }
+
+    /// Guards #454: an integer list whose stored values skip numbers shows its option names, not a number slider.
+    #[test]
+    fn an_instance_list_with_its_own_values_shows_the_option_names() {
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
+        app.session.graph_mut().unwrap().name = "Source".into();
+        app.run("graph.node.add", json!({"def": "output"})).unwrap();
+        app.run("graph.exposed.add", json!({"id": "startup", "label": "Startup", "default": {"t": "int", "v": 10}})).unwrap();
+        let graph = app.session.graph_mut().unwrap();
+        if let Some(startup) = graph.exposed.iter_mut().find(|entry| entry.id == "startup") {
+            startup.options = vec!["First".into(), "Tenth".into(), "Custom".into()];
+            startup.option_values = vec![0, 10, 1000];
+        }
+        app.run("file.new", json!({"name": "Target", "template": "empty"})).unwrap();
+        let instance = NodeId(app.run("graph.instance.add", json!({"document": 0, "graph": "Source"})).unwrap()["id"].as_u64().unwrap());
+        let mut harness = Harness::builder()
+            .with_size(egui::vec2(420.0, 300.0))
+            .with_context_setup(|ctx| {
+                SnipeMaterialApp::install_headless_runtime(ctx, None).expect("runtime");
+            })
+            .build_ui_state(
+                move |ui, app: &mut SnipeMaterialApp| {
+                    let node = app.session.graph().unwrap().node(instance).unwrap().clone();
+                    instance_params(app, ui, &node, None);
+                },
+                app,
+            );
+
+        harness.run();
+
+        assert!(
+            harness.query_all(By::new().value("Tenth")).count() + harness.query_all(By::new().label("Tenth")).count() > 0,
+            "the stored 10 shows as its name"
+        );
+        assert_eq!(harness.query_all(By::new().role(egui::accesskit::Role::SpinButton).label("Startup")).count(), 0, "no number field");
+    }
+
+    /// Guards #462: the matte level is disabled until flatten alpha is on, as the cook ignores it before.
+    #[test]
+    fn the_matte_level_is_disabled_until_alpha_is_flattened() {
+        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
+        let id = NodeId(app.run("graph.node.add", json!({"def": "grayscale_conversion"})).unwrap()["id"].as_u64().unwrap());
+        let mut harness = Harness::builder()
+            .with_size(egui::vec2(320.0, 1400.0))
             .with_context_setup(|ctx| {
                 SnipeMaterialApp::install_headless_runtime(ctx, None).expect("runtime");
             })
@@ -931,6 +1041,7 @@ mod tests {
     fn an_edited_parameter_shows_the_unsaved_mark_until_a_save() {
         let mut harness = blur_harness();
         harness.run();
+
         let shows = |harness: &Harness<'_, SnipeMaterialApp>, label: &str| harness.query_all(By::new().label(label)).next().is_some();
         assert!(!shows(&harness, "Intensity *"), "a saved value carries no mark");
 

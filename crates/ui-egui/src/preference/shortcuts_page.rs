@@ -25,6 +25,9 @@ use snipematerial_engine::node_library::LibraryItem;
 
 use super::preferences_page::{SHORTCUTS, SHORTCUTS_TITLE};
 use crate::SnipeMaterialApp;
+use crate::commands::{EXPLORER_SCOPE, GRAPH_SCOPE, VIEW2D_SCOPE, VIEW3D_SCOPE};
+use crate::gesture::{Gesture, Pointer};
+use crate::graph::editor_target::EditorTarget;
 use crate::i18n::{tr, trf};
 use crate::node_shortcuts::creation;
 use crate::state::Prefs;
@@ -39,8 +42,12 @@ const CLEAR_GLYPH: &str = "rotate_ccw";
 // Some font stacks lack Mac key symbols. Keep the keymap's names and press count in that case
 fn shortcut_label(ctx: &egui::Context, platform: Platform, trigger: &Trigger) -> String {
     let text = trigger.display(platform);
-    if platform.is_mac() && !text.is_ascii() && !ctx.fonts_mut(|fonts| fonts.has_glyphs(&egui::FontId::default(), &text)) {
-        return text.replace(&trigger.chord.display(platform), &trigger.chord.spoken(platform));
+    if let Some(chord) = trigger.chord()
+        && platform.is_mac()
+        && !text.is_ascii()
+        && !ctx.fonts_mut(|fonts| fonts.has_glyphs(&egui::FontId::default(), &text))
+    {
+        return text.replace(&chord.display(platform), &chord.spoken(platform));
     }
 
     text
@@ -95,11 +102,26 @@ pub(super) fn reset(state: &mut super::preferences_state::State, platform: Platf
     }
 }
 
-/// The page's rows: the heading with the clear-all button, the searches, and a row per node entry with its picture,
-/// its name and the field that records its keys. Returns whether the draft changed.
-pub(super) fn rows(app: &mut SnipeMaterialApp, ui: &mut Ui) -> bool {
-    let Some(overrides) = app.ui.preferences.draft.as_ref().map(|draft| draft.overrides.clone()) else { return false };
-    let ctx = ui.ctx().clone();
+fn select_tab<T: Copy + Eq + std::hash::Hash + std::fmt::Debug + Send + Sync + 'static>(
+    ui: &mut Ui,
+    name: &'static str,
+    tabs: &[T],
+    label: fn(T) -> &'static str,
+    current: &mut T,
+) -> bool {
+    let source = keyed(tabs, |tab: &T| *tab).with_text(|tab| Cow::Borrowed(tr(label(*tab))));
+    let out = TabStrip::new(tr(name)).kind(TabKind::Text).shown(*current).natural_height(true).show_items(ui, &source, &mut |tab, _| Tab::new(tr(label(*tab))));
+    for event in out.response.events {
+        if let CollectionEvent::Selection { change: SelectionChange::Set(keys), .. } = event
+            && let Some(&chosen) = keys.last()
+            && chosen != *current
+        {
+            *current = chosen;
+            return true;
+        }
+    }
+    false
+}
 
 fn tabs(ui: &mut Ui, state: &mut super::preferences_state::State) {
     let mut switched = select_tab(ui, "Shortcut categories", &ShortcutTab::ALL, ShortcutTab::label, &mut state.shortcut_tab);
@@ -335,10 +357,12 @@ fn picture(ui: &mut Ui, store: &Thumbnails<LibraryThumb>, source: &LibrarySource
     }
 }
 
-/// What a chord recorded for `command` does: bare Escape stops recording, bare Backspace or Delete clears the entry,
-/// a chord an app command holds is refused with an error toast, and any other chord becomes the entry's shortcut in
-/// the draft, taken off another node entry that had it. Returns whether the draft changed.
-fn take_chord(app: &mut SnipeMaterialApp, ctx: &egui::Context, command: &CommandRef, chord: Chord) -> bool {
+/// Replace just the recorded slot. Pointer alternatives follow the command's keyboard keys.
+fn take_chord(app: &mut SnipeMaterialApp, ctx: &egui::Context, command: &CommandRef, slot: usize, edit: Edit) -> bool {
+    if edit == Edit::TooMany {
+        app.ui.preferences.recorded = Some(edit);
+        return false;
+    }
     app.ui.preferences.capturing = None;
     app.ui.preferences.recorded = None;
     let chord = match edit {
@@ -396,7 +420,7 @@ fn take_chord(app: &mut SnipeMaterialApp, ctx: &egui::Context, command: &Command
         keys = keymap.default_bindings(command);
         pointers.clear();
     } else if let Some(key) = chord {
-        if !keys.iter().any(|binding| binding.trigger.chord == key) {
+        if !keys.iter().any(|binding| binding.trigger.chord() == Some(key)) {
             keys.insert(slot.min(keys.len()), Binding::new(key));
         }
     } else if let Edit::Pointer(input) = edit
@@ -408,7 +432,8 @@ fn take_chord(app: &mut SnipeMaterialApp, ctx: &egui::Context, command: &Command
     // A global or shared graph binding would hide a node key on at least one canvas
     if !node && keymap.bindable(command).is_some_and(|def| def.scope.is_app() || def.scope.as_str() == GRAPH_SCOPE.name()) {
         for key in &keys {
-            if let Some(holder) = keymap.holders(&key.trigger.chord).into_iter().find(|holder| creation(&holder.id).is_some()) {
+            let Some(chord) = key.trigger.chord() else { continue };
+            if let Some(holder) = keymap.holders(&chord).into_iter().find(|holder| creation(&holder.id).is_some()) {
                 taken(app, &keymap, &holder, shortcut_label(ctx, keymap.platform(), &key.trigger));
                 return false;
             }

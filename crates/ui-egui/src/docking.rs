@@ -464,6 +464,7 @@ fn logical_label(app: &SnipeMaterialApp, panel: Panel) -> String {
 
 /// Draw the dock (graph and panels) into `ui`.
 pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
+    title_controls::keyboard_navigation(ui.ctx());
     let labels = Panel::ALL.map(|panel| logical_label(app, panel));
     let inactive = Panel::ALL.map(|panel| app.ui.dock.workspace.layout().panel_state(&panel) == PanelState::Open);
     if app.ui.dock.specs.labels != labels || app.ui.dock.specs.inactive != inactive {
@@ -529,6 +530,25 @@ pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
 /// The panels' bodies for the dock area.
 struct Panels<'a> {
     app: &'a mut SnipeMaterialApp,
+    docked_graphs: Vec<(usize, String)>,
+    caption: Option<(Panel, egui::Rect)>,
+    grouped: Vec<(Panel, egui::LayerId, bool)>,
+}
+
+impl Panels<'_> {
+    fn paint_group_titles(&self, ui: &Ui, tabs: &[DockSource<Panel>]) {
+        for source in tabs {
+            let SourceKind::Tab(panel) = source.kind else { continue };
+            if source.viewport != ui.ctx().viewport_id() {
+                continue;
+            }
+
+            let Some(&(_, layer, active)) = self.grouped.iter().find(|(p, _, _)| *p == panel) else { continue };
+            let target = if panel == Panel::Properties { title_actions::PanelTitleTarget::Properties } else { title_actions::PanelTitleTarget::Panel(panel) };
+            let focused = craft_ui::runtime::access::focused_node(ui.ctx()) == Some(source.id);
+            title_controls::grouped_heading(ui, layer, target, &logical_label(self.app, panel), source.rect, active, focused);
+        }
+    }
 }
 
 impl DockPanels<Panel> for Panels<'_> {

@@ -14,8 +14,9 @@ pub use path_pass::PathPass;
 
 use crate::{Displacement, Light, Look, Relief};
 use craft_texture::{Image, linear_to_srgb};
+use snipematerial_geom::camera::RayCaster;
 use snipematerial_geom::glam::{Vec2, Vec3};
-use snipematerial_geom::view::{Background, ColorSpace, MeshInfo, Shader, View3d, ViewChannels};
+use snipematerial_geom::view::{Background, ColorSpace, DiagnosticMode, MeshInfo, Shader, View3d, ViewChannels};
 use snipematerial_geom::{Bvh, Mesh, OrbitCamera};
 use rayon::prelude::*;
 
@@ -1135,7 +1136,7 @@ fn jitter(x: u32, y: u32) -> Vec2 {
 }
 
 /// Where a camera ray starts and how far it reaches: the automatic near plane, or the view's own clip planes
-fn clipped(cam: &OrbitCamera, ray: &snipematerial_geom::Ray, clip: Option<[f32; 2]>) -> (Vec3, f32) {
+fn clipped(rays: &RayCaster, ortho: bool, ray: &snipematerial_geom::Ray, clip: Option<[f32; 2]>) -> (Vec3, f32) {
     let Some([near, far]) = clip else { return (ray.origin, f32::MAX) };
     let near = if near.is_finite() { near.max(0.0) } else { 0.0 };
     let far = if far.is_finite() { far.max(near) } else { f32::MAX };

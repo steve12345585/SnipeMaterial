@@ -24,11 +24,7 @@ pub(crate) fn title(app: &SnipeMaterialApp) -> String {
 }
 
 pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
-    let Some(mut editor) = app.pattern_editor.take() else { return };
-    let Some(graph) = editor.current(app) else {
-        app.pattern_editor = Some(editor);
-        return;
-    };
+    let Some(editor) = app.pattern_editor.as_ref() else { return };
     let inspected = crate::graph::node_selection::inspected(&editor.selection, editor.inspected_node);
     show_at(app, ui, snipematerial_engine::GraphTarget::active(&app.session), editor.node, inspected);
 }
@@ -53,7 +49,16 @@ pub(crate) fn show_at(app: &mut SnipeMaterialApp, ui: &mut Ui, target: snipemate
         if root == Some(node.id) {
             let _ = craft_ui::display::Text::new(tr("Root node")).show(ui);
         }
+
         let Some(definition) = snipematerial_engine::nodes::pattern::definition(node.kind) else { return };
+
+        // Image settings apply only to a pattern that draws an image input
+        let pattern = node
+            .parameters
+            .get("patterntype")
+            .or_else(|| definition.params.iter().find(|other| other.id == "patterntype").map(|other| &other.default))
+            .and_then(Value::as_i32);
+
         for parameter in &definition.params {
             let value = node.parameters.get(parameter.id).unwrap_or(&parameter.default);
             if !active {
@@ -124,7 +129,7 @@ mod tests {
     use egui::accesskit::Role;
     use egui_kittest::Harness;
     use egui_kittest::kittest::{By, NodeT as _, Queryable};
-    use snipematerial_engine::core::{NodeId, PatternGraph, PatternNodeKind};
+    use snipematerial_engine::core::{FunctionGraph, NodeId, PatternGraph, PatternNodeKind, Value};
     use serde_json::json;
 
     /// An agent's `graph.select` aimed at the open FX-Map graph selects in its editor, so Properties and `ui.inspect` show

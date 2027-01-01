@@ -21,18 +21,37 @@ pub(crate) fn title(app: &SnipeMaterialApp) -> Option<String> {
 }
 
 pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) -> bool {
-    let Some((graph, id)) = current(app) else { return false };
+    let Some((_, id)) = current(app) else { return false };
+    let Some(target) = app.function_editor.as_ref().and_then(|editor| editor.command_target()) else { return false };
+    show_at(app, ui, snipematerial_engine::GraphTarget::active(&app.session), &target, id)
+}
+
+pub(crate) fn show_at(
+    app: &mut SnipeMaterialApp,
+    ui: &mut Ui,
+    document_graph: snipematerial_engine::GraphTarget,
+    target: &snipematerial_engine::FunctionGraphTarget,
+    id: u32,
+) -> bool {
+    let Ok(graph) = document_graph.get(&app.session).and_then(|graph| target.in_graph(graph)) else { return false };
     let Some(node) = graph.node(id) else { return false };
     let op = node.op.clone();
     let value = node.value.clone();
     let instance = node.instance.clone();
     let source = node.source.clone();
     let missing = node.missing.is_some();
-    let output = snipematerial_engine::nodes::function::output_node(graph).is_some_and(|n| n.id == id);
-    let target = app.function_editor.as_ref().and_then(|e| e.command_target());
-    let Some(target) = target else { return false };
-    // The material panel's container, so every graph type's Properties keep one inset; the dock tab names the node.
-    let salt = (app.session.graph, "function-node", id);
+    let portal = (op == "passthrough").then(|| {
+        let peers = graph
+            .nodes
+            .iter()
+            .filter(|n| n.id != id && n.op == "passthrough")
+            .filter_map(|n| Some((u64::from(n.id), n.portal.as_deref()?.name.clone())))
+            .collect::<Vec<_>>();
+        (node.portal.clone(), node.inputs.first().copied().flatten().map(u64::from), peers)
+    });
+
+    // Match the material panel inset and leave the node name to the title
+    let salt = (document_graph, target, "function-node", id);
     crate::properties::inspect(app, ui, salt, |app, ui| {
         if let Some(instance) = &instance {
             let package = if instance.package.is_empty() { tr("This package") } else { tr(&instance.package) };
@@ -181,25 +200,15 @@ pub(crate) fn image_slots(
 
 #[cfg(test)]
 mod tests {
+    use crate::function::{FunctionEditor, FunctionTarget};
     use crate::{SnipeMaterialApp, UiState};
     use egui::accesskit::Role;
     use egui_kittest::Harness;
-    use egui_kittest::kittest::{By, NodeT as _, Queryable};
-    use snipematerial_engine::core::{FunctionGraph, Value};
+    use egui_kittest::kittest::{By, Queryable};
+    use snipematerial_engine::core::{FunctionGraph, NodeId, Value};
     use serde_json::json;
 
-    /// Guards the function node panel (review on #347): a constant's value has its caption above it, and a vector's
-    /// components carry their letters and share one line inside the panel.
-    #[test]
-    fn a_vector_constant_shows_its_caption_and_its_named_components_on_one_line() {
-        let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
-        app.run("file.new", json!({"kind": "function"})).unwrap();
-        let mut graph = FunctionGraph::default();
-        let id = graph.add_constant(Value::Int3([1, 2, 3]));
-        app.run("graph.function.set", json!({"function": graph})).unwrap();
-        let mut editor = crate::function::FunctionEditor::standalone(app.session.graph);
-        editor.selection = vec![id];
-        app.function_editor = Some(editor);
+    fn inspect_selection(app: SnipeMaterialApp) -> Harness<'static, SnipeMaterialApp> {
         let mut harness = Harness::builder()
             .with_size(egui::vec2(320.0, 600.0))
             .with_context_setup(|ctx| {

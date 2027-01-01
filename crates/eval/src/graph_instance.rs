@@ -1,6 +1,6 @@
-use crate::{Cache, MAX_DEPTH, NodeOutput, Options, Port, cook, identifier};
+use crate::{NodeOutput, Options, Port, identifier};
 use snipematerial_core::{Graph, Node, Package, Value};
-use std::{collections::BTreeMap, sync::Mutex};
+use std::{collections::BTreeMap, sync::LazyLock};
 
 pub(crate) fn resolve<'a>(registry: &'a Package, current: &'a Package, node: &Node) -> Option<(&'a Package, usize, &'a Graph)> {
     let package = match &node.instance {
@@ -62,16 +62,20 @@ pub(crate) async fn cook_instance<'a>(
     }
 
     let root_resource = options.resource_root.unwrap_or(options.resource);
-    let resource = |name: &str| match &node.instance {
-        Some(instance) if !instance.package.is_empty() => {
-            let (name, space) = snipematerial_nodes::BitmapColorSpace::split_resource_key(name);
-            root_resource(&space.resource_key(&format!("{}\0{name}", instance.package)))
-        }
-        _ => (options.resource)(name),
-    };
-    let mut source_options = Options::new(&resource);
-    let empty = crate::PreviewSampling::default();
-    source_options.previous_sampling = options.previous_sampling.map(|_| previous.unwrap_or(&empty));
+    let mut source_options = Options::new(options.resource);
+    if let Some(instance) = &node.instance
+        && !instance.package.is_empty()
+    {
+        source_options.resource = root_resource;
+        source_options.resource_package = Some(&instance.package);
+    } else {
+        source_options.resource_package = options.resource_package;
+    }
+    static EMPTY: LazyLock<crate::PreviewSampling> = LazyLock::new(crate::PreviewSampling::default);
+    source_options.previous_sampling = options.previous_sampling.map(|_| previous.unwrap_or(&EMPTY));
+    source_options.blur_executor = options.blur_executor;
+    source_options.device_work = options.device_work;
+    source_options.gpu_progress = options.gpu_progress;
     source_options.environment = options.environment;
     source_options.parent_tiling = Some(base.tiling);
     source_options.parent_pixel_ratio = Some(base.pixel_ratio);

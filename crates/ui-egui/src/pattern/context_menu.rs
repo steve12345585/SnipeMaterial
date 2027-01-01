@@ -13,7 +13,7 @@ use super::PatternEditor;
 use crate::graph::{add_node_menu, edit_menu, wire_actions};
 use crate::{SnipeMaterialApp, i18n::tr};
 
-pub(super) fn show(app: &mut SnipeMaterialApp, editor: &mut PatternEditor, ui: &mut Ui, graph: &NodeGraphResponse<()>, pointer: Option<Pos2>) {
+pub(super) fn show(app: &mut SnipeMaterialApp, editor: &mut PatternEditor, ui: &mut Ui, graph: &NodeGraphResponse<()>, menu_at: Pos2) {
     let requested = graph
         .collection
         .events

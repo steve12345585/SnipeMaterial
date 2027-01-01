@@ -292,6 +292,11 @@ impl<'text> SbsReader<'text, '_> {
 
             let mut node = self.read_node(&mut graph, *comp_node, &image_inputs, &outputs);
             if let Some(document_node) = graph.nodes.get_mut(node.index) {
+                if document_node.def == "dot"
+                    && let Some(name) = child_value(*comp_node, "userId").filter(|s| !s.is_empty())
+                {
+                    document_node.portal.get_or_insert_with(Default::default).name = name.into();
+                }
                 document_node.disabled = child_value(*comp_node, "snipematerialDisabled") == Some("1");
             }
             for input in child_element(*comp_node, "inputValues").into_iter().flat_map(|inputs| children_named(inputs, "compInputValue")) {
@@ -331,50 +336,14 @@ impl<'text> SbsReader<'text, '_> {
                 continue;
             }
 
-            if graph.exposed.iter().any(|e| e.id == id) {
-                continue;
-            }
-
-            let default = exposed_default(
-                code,
-                child_element(input, "snipematerialDefault").or_else(|| child_element(input, "defaultValue")).and_then(sbs_constant).as_ref(),
-            );
-            let connectable = child_value(input, "isConnectable") == Some("1");
-            if connectable && !element.has_tag_name("function") {
-                image_inputs.insert(
-                    child_value(input, "uid").unwrap_or("").to_string(),
-                    InputBridge { identifier: id, type_code: code as u32, usage: component_usage::read(input), default },
-                );
-                continue;
-            }
-
-            let label = child_element(input, "attributes").and_then(|a| child_value(a, "label")).filter(|l| !l.is_empty()).unwrap_or(&id).to_string();
-            let (mut min, mut max) = (0.0, 1.0);
-            let widget_options = child_element(input, "defaultWidget").and_then(|w| child_element(w, "options"));
-            for option in widget_options.into_iter().flat_map(|o| children_named(o, "option")) {
-                let value =
-                    child_value(option, "value").and_then(|v| v.split_whitespace().next()).and_then(|v| v.parse::<f32>().ok()).filter(|v| v.is_finite());
-                match (child_value(option, "name"), value) {
-                    (Some("min"), Some(v)) => min = v,
-                    (Some("max"), Some(v)) => max = v,
-                    _ => {}
-                }
-            }
-
-            let group = child_value(input, "group").unwrap_or("").to_string();
-            let mut exposed = ExposedParameter {
-                id,
-                label,
-                group,
-                default,
-                connectable,
-                min,
-                max,
-                options: Vec::new(),
-                description: String::new(),
-                editor: None,
-                clamp: false,
-                step: None,
+            let mut default = if image {
+                let fallback = Value::Color([0.0, 0.0, 0.0, if code == type_code::GRAY_IMAGE { 1.0 } else { 0.0 }]);
+                child_element(input, "defaultValue").and_then(sbs_constant).and_then(|value| to_param_value(&fallback, &value, 0)).unwrap_or(fallback)
+            } else {
+                exposed_default(
+                    code,
+                    child_element(input, "snipematerialDefault").or_else(|| child_element(input, "defaultValue")).and_then(sbs_constant).as_ref(),
+                )
             };
             let connectable = child_value(input, "isConnectable") == Some("1");
             if image || (connectable && !element.has_tag_name("function")) {
@@ -402,7 +371,10 @@ impl<'text> SbsReader<'text, '_> {
             exposed.group = child_value(input, "group").unwrap_or_default().into();
             exposed.connectable = connectable;
             super::parameter_widget::read(input, &mut exposed);
-            if let Some(current) =
+            exposed.clamp_default();
+            exposed.user_data = child_element(input, "attributes").and_then(|a| child_value(a, "usertags")).unwrap_or_default().into();
+            exposed.visible_if = child_value(input, "visibleIf").unwrap_or_default().to_string();
+            if let Some(mut current) =
                 child_element(input, "snipematerialValue").and_then(sbs_constant).and_then(|raw| to_param_value(&exposed.default, &raw, exposed.options.len()))
             {
                 exposed.clamp_value(&mut current);
@@ -450,6 +422,9 @@ impl<'text> SbsReader<'text, '_> {
                                     continue;
                                 }
 
+                                let known = known_ports.get_or_insert_with(|| instance.inputs.iter().map(|p| p.identifier.clone()).collect::<HashSet<_>>());
+                                if !known.contains(sbs_input) {
+                                    known.insert(sbs_input.to_string());
                                     instance.inputs.push(snipematerial_core::GraphPort { identifier: sbs_input.into(), type_code: 1 });
                                 }
                             } else {

@@ -3,6 +3,7 @@
 use craft_behavior::ColumnWidth;
 use craft_imaging::ui::histogram::{ChannelColor, Histogram as Plot, HistogramData, HistogramScale, LevelRange, PlotHeight};
 use craft_ui::buttons::ToggleButton;
+use craft_ui::style::DataChannel;
 use craft_ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _};
 use craft_ui::display::{Shade, Text};
 use craft_ui::layout_components::{Grid, Row, Stack};
@@ -34,9 +35,9 @@ pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, shown: &Shown, weigh
     let selection = app.session.view2d.histogram_selection;
 
     let data = match &histogram.series[..] {
-        [one] => HistogramData::tone(&one[..], ChannelColor::Neutral),
+        [one] => HistogramData::tone(&one[..], ChannelColor::Channel(DataChannel::Luma)),
         [red, green, blue] => HistogramData::rgb([&red[..], &green[..], &blue[..]]),
-        _ => HistogramData::tone(&[0_u32; 0][..], ChannelColor::Neutral),
+        _ => HistogramData::tone(&[0_u32; 0][..], ChannelColor::Channel(DataChannel::Luma)),
     };
     let data = if sqrt { data.scale(HistogramScale::Sqrt) } else { data };
 
@@ -111,8 +112,9 @@ fn fraction(level: f32) -> f32 {
     level / (BINS - 1) as f32
 }
 
-/// The histogram of the shown image, counted once per image and channel
-fn counted(app: &mut SnipeMaterialApp, shown: &Shown, channel: HistogramChannel) -> Histogram {
+/// The histogram of the shown image, counted once per image and channel. A device image counts once its host pixels
+/// arrive, read back in the background while the panel is open; until then `None`
+fn counted(app: &mut SnipeMaterialApp, ctx: &egui::Context, shown: &Shown, channel: HistogramChannel) -> Option<Histogram> {
     let key = shown.key ^ (channel as u64 + 1).wrapping_mul(0x5851_f42d_4c95_7f2d);
     match &app.view2d.histogram {
         Some((cached, histogram)) if *cached == key => Some(histogram.clone()),

@@ -11,40 +11,27 @@ use craft_ui::style::TypeRole;
 use egui::Ui;
 use snipematerial_engine::Viewpoint;
 use snipematerial_engine::geom::view::{HeightTechnique, MeshInfo, Shader};
-use snipematerial_engine::view_cmds::{PLAIN_SCENES, SCENES};
+use snipematerial_engine::view_cmds::SCENES;
 use serde_json::json;
 
-use super::Subject;
+use super::{Subject, for_material};
 use crate::SnipeMaterialApp;
 use crate::i18n::tr;
 
+type MenuBody = fn(&mut SnipeMaterialApp, &mut Ui);
+const MENUS: &[(&str, MenuBody)] = &[
+    ("Scene", scene),
+    ("Materials", materials),
+    ("Lights", lights),
+    ("Camera", camera),
+    ("Environment", environment),
+    ("Display", display),
+    ("Renderer", renderer),
+];
+
 pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
-    // The bar holds every title's body at once; the bar runs one body per pass and a body never runs inside another,
-    // so the borrows never overlap.
-    let app = RefCell::new(app);
-    let titles = vec![
-        MenuTitle::new(tr("Scene"), |ui| scene(&mut app.borrow_mut(), ui)),
-        MenuTitle::new(tr("Materials"), |ui| materials(&mut app.borrow_mut(), ui)),
-        MenuTitle::new(tr("Lights"), |ui| {
-            let app = &mut app.borrow_mut();
-            edit_properties(app, ui, Subject::Lights);
-            command(app, ui, "Reset Lights", "view.3d.resetLights");
-        }),
-        MenuTitle::new(tr("Camera"), |ui| camera(&mut app.borrow_mut(), ui)),
-        MenuTitle::new(tr("Environment"), |ui| {
-            let app = &mut app.borrow_mut();
-            edit_properties(app, ui, Subject::Environment);
-            command(app, ui, "Reset Environment", "view.3d.resetEnvironment");
-        }),
-        MenuTitle::new(tr("Display"), |ui| display(&mut app.borrow_mut(), ui)),
-        MenuTitle::new(tr("Renderer"), |ui| {
-            if MenuItem::new(tr("Edit settings")).show(ui).ran {
-                super::inspect(&mut app.borrow_mut(), Subject::Renderer);
-            }
-            Divider::horizontal().show(ui);
-            MenuItem::new(tr("CPU ray tracer")).radio_mark(true).enabled(false).show(ui);
-        }),
-    ];
+    let app = &RefCell::new(app);
+    let titles = MENUS.iter().map(|&(label, body)| MenuTitle::new(tr(label), move |ui| menu_body(&mut app.borrow_mut(), ui, body))).collect();
     MenuBar::new(tr("3D view menu"), titles).in_view(true).keyboard(false).show(ui);
 }
 
@@ -125,9 +112,18 @@ fn toggle(app: &mut SnipeMaterialApp, ui: &mut Ui, label: &'static str, paramete
     }
 }
 
+/// The regular primitives and the material preview meshes.
+const SCENE_GROUPS: [&[&str]; 2] =
+    [&["cube", "cylinder", "plane", "plane_hi_res", "sphere"], &["cloth", "material_ball", "rounded_cube", "rounded_cylinder", "sphere_2_tiles", "torus"]];
+
+/// A menu row for a feature the view does not have yet: shown switched off, with a tooltip that says so
+fn unavailable(ui: &mut Ui, label: &'static str) {
+    MenuItem::new(tr(label)).enabled(false).tooltip(tr("Not available yet")).show(ui);
+}
+
 fn scene(app: &mut SnipeMaterialApp, ui: &mut Ui) {
-    for (index, (id, label)) in SCENES.iter().enumerate() {
-        if index == PLAIN_SCENES {
+    for (index, group) in SCENE_GROUPS.iter().enumerate() {
+        if index > 0 {
             Divider::horizontal().show(ui);
         }
         scene_meshes(app, ui, group);
@@ -193,19 +189,17 @@ fn scene(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     command(app, ui, "Reset Scene", "view.3d.reset");
 }
 
-fn materials(app: &mut SnipeMaterialApp, ui: &mut Ui) {
-    Menu::submenu_row(ui, tr("Default"), |ui, _| {
-        edit_properties(app, ui, Subject::Material);
-        Divider::horizontal().show(ui);
-        for &shader in Shader::ALL {
-            shader_item(app, ui, shader);
+fn scene_meshes(app: &mut SnipeMaterialApp, ui: &mut Ui, meshes: &[&str]) {
+    for (id, label) in meshes.iter().filter_map(|id| SCENES.iter().find(|(scene, _)| scene == id)) {
+        if MenuItem::new(tr(label)).check(app.session.view3d.scene == *id).show(ui).ran {
+            app.run("view.3d", json!({"scene": id}));
         }
     }
 }
 
-/// A shader in the Materials menu: one with height opens its techniques, the mesh information
-/// shader opens what it can show
-fn shader_item(app: &mut SnipeMaterialApp, ui: &mut Ui, shader: Shader) {
+fn materials(app: &mut SnipeMaterialApp, ui: &mut Ui) {
+    let mesh = app.view3d.shown_scene.as_ref().map(|frame| frame.scene.mesh.clone());
+    let parts = mesh.as_ref().map_or(&[][..], |mesh| mesh.materials.as_slice());
     let view = &app.session.view3d;
     let label = if view.material.is_empty() && view.disabled.is_empty() { tr("Default").to_string() } else { tr("Default (overridden)").to_string() };
     Menu::submenu_row(ui, label, |ui, _| material_menu(app, ui, 0, parts));
@@ -341,8 +335,11 @@ fn camera(app: &mut SnipeMaterialApp, ui: &mut Ui) {
 }
 
 fn display(app: &mut SnipeMaterialApp, ui: &mut Ui) {
-    let view = app.session.view3d.clone();
-    toggle(app, ui, "Wireframe", "wireframe", view.wireframe);
+    let snipematerial_engine::View3d {
+        wireframe, show_axis, backface_culling, bounding_box, show_grid, light_helpers, show_resolution, scene_stats, fps, ..
+    } = app.session.view3d;
+
+    toggle(app, ui, "Wireframe", "wireframe", wireframe);
 
     Divider::horizontal().show(ui);
     toggle(app, ui, "Axis", "axis", show_axis);

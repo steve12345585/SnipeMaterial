@@ -7,20 +7,34 @@ use craft_ui::buttons::{ActiveLook, IconButton, PopupMark};
 use craft_ui::contract::{Bind, Entry, Gap, PadEdges, PopupKind, Props as _, Show as _, ShowContainer as _, Trigger};
 use craft_ui::menu::{Menu, MenuItem};
 use craft_ui::pickers::Select;
-use egui::Ui;
-use snipematerial_engine::geom::view::{ColorSpace, ViewChannels};
-use snipematerial_engine::view_cmds::SCENES;
+use craft_ui::primitives::IconSpec;
+use craft_ui::runtime::env::{Env, with_env};
+use craft_ui::style::{GlyphRole, rgba_color};
+use egui::{Rect, Sense, Ui, WidgetInfo, vec2};
+use snipematerial_engine::geom::view::{ColorSpace, DiagnosticMode, ViewChannels};
 use serde_json::json;
 
 use crate::SnipeMaterialApp;
 use crate::i18n::tr;
 use crate::viewport_toolbar::Toolbar;
 
-pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
-    // The body and the trailing group are both held by the bar for the pass, and each runs on its own.
-    let app = RefCell::new(app);
-    let _ = Bar::new(tr("3D view display"), BarKind::Options).trailing(|ui, _| scene_menu(&mut app.borrow_mut(), ui)).show(ui, |ui, _| {
-        let app = &mut app.borrow_mut();
+/// The size of the render progress, in points
+const PROGRESS: egui::Vec2 = vec2(88.0, 18.0);
+/// The width of the color space box, in points
+const COLOR_SPACE_WIDTH: f32 = 128.0;
+
+pub(super) fn floating_width(side: f32) -> f32 {
+    COLOR_SPACE_WIDTH + PROGRESS.x + 5.0 * side
+}
+
+pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) -> bool {
+    let mut moving = false;
+    let progress = app.view3d.render_progress();
+    let side = Env::of(ui).tokens.size.control.md;
+    let bar = Bar::new(tr("3D view display"), BarKind::Tool).gap(Gap::Tight).pad_edges(PadEdges::Inline);
+    let _ = bar.trailing(|ui, _| render_progress(ui, side, progress)).show(ui, |ui, _| {
+        moving = Toolbar::Display.grip(ui, &mut app.ui.view_toolbars);
+        shading_menu(app, ui);
         channel_menu(app, ui);
         color_space_menu(app, ui, side);
     });
@@ -78,7 +92,7 @@ fn channel_menu(app: &mut SnipeMaterialApp, ui: &mut Ui) {
 }
 
 /// Choose how rendered light becomes display colors
-fn color_space_menu(app: &mut SnipeMaterialApp, ui: &mut Ui) {
+fn color_space_menu(app: &mut SnipeMaterialApp, ui: &mut Ui, height: f32) {
     let entries: Vec<Entry<String>> = ColorSpace::ALL.iter().map(|space| Entry::new(space.id().to_string(), tr(space.label()))).collect();
     let current = app.session.view3d.color_space.id().to_string();
     let (rect, _) = ui.allocate_exact_size(vec2(COLOR_SPACE_WIDTH, height), Sense::hover());
@@ -88,12 +102,18 @@ fn color_space_menu(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     }
 }
 
-fn scene_menu(app: &mut SnipeMaterialApp, ui: &mut Ui) {
-    let entries: Vec<Entry<String>> = SCENES.iter().map(|(id, label)| Entry::new((*id).to_string(), tr(label)).icon(IconId::new("sphere"))).collect();
-    let current = app.session.view3d.scene.clone();
-    // The custom mesh is no entry: the face shows its name as the placeholder.
-    let picked = Select::new(tr("Scene"), Bind::given(current), &entries).placeholder(super::scene_label(app)).show(ui);
-    if let Some(scene) = picked.events.committed() {
-        app.run("view.3d", json!({"scene": scene}));
+/// How far the path tracer is with the shown frame, on the middle of a bar `height` high: an empty field while no frame
+/// is being gathered
+fn render_progress(ui: &mut Ui, height: f32, fraction: Option<f32>) {
+    let (slot, response) = ui.allocate_exact_size(vec2(PROGRESS.x, height), Sense::hover());
+    let rect = Rect::from_center_size(slot.center(), PROGRESS);
+    let name = fraction.map_or_else(|| tr("Render progress").to_string(), |done| format!("{}: {:.0} %", tr("Render progress"), done * 100.0));
+    response.widget_info(|| WidgetInfo::labeled(egui::Role::ProgressIndicator, true, &name));
+
+    let colors = Env::of(ui).tokens.color;
+    ui.painter().rect_filled(rect, 0.0, rgba_color(colors.surface.control));
+    if let Some(done) = fraction {
+        let filled = Rect::from_min_size(rect.min, vec2(rect.width() * done, rect.height()));
+        ui.painter().rect_filled(filled, 0.0, rgba_color(colors.accent.indicator));
     }
 }

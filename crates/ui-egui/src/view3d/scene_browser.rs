@@ -6,9 +6,8 @@ use craft_ui::contract::{ActivateOn, Bind, CollectionEvent, RowHeight, SelectMod
 use craft_ui::list::{List, ListRow};
 use egui::Ui;
 
-use super::Subject;
-use crate::SnipeMaterialApp;
-use crate::i18n::tr;
+use super::{Subject, scene_item::SceneItem, scene_rows::SceneRows};
+use crate::{SnipeMaterialApp, i18n::tr};
 
 pub(super) struct SceneBrowser {
     pub(super) selected: Option<SceneItem>,
@@ -22,40 +21,14 @@ impl Default for SceneBrowser {
 }
 
 pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
-    let inspected = super::inspected(app);
-    let shader = tr(app.session.view3d.shader.label());
-    // Icon, name and the part a click shows in the Properties panel; the mesh has none, a click selects it.
-    let rows: [(&'static str, String, Option<Subject>); ROWS] = [
-        ("cube", super::scene_label(app), None),
-        ("palette", format!("{} ({shader})", tr("Default")), Some(Subject::Material)),
-        ("lightbulb", tr("Ambient Light").to_string(), Some(Subject::Lights)),
-        ("lightbulb", tr("Point Light 1").to_string(), Some(Subject::Lights)),
-        ("lightbulb", tr("Point Light 2").to_string(), Some(Subject::Lights)),
-        ("video-camera", tr("Camera").to_string(), Some(Subject::Camera)),
-        ("globe-hemisphere-west", tr("Environment").to_string(), Some(Subject::Environment)),
-    ];
-    let selected: Vec<usize> = (0..ROWS)
-        .filter(|&at| match rows[at].2 {
-            None => app.view3d.selected,
-            Some(subject) => inspected == Some(subject),
-        })
-        .collect();
-
-    let selection = Selection::new(selected, None, None);
-    let mut activated = Vec::new();
-    let _ = Stack::new().show(ui, |ui, _| {
-        Text::new(tr("Scene")).role(TypeRole::Caption).show(ui);
-        let out = List::<usize>::new("Scene")
-            .select(SelectMode::Multi)
-            .activate(ActivateOn::Click)
-            .row_height(RowHeight::Text)
-            .selection(Bind::given(selection.clone()))
-            .show_items(ui, &Rows, &mut |key, _| ListRow::new(rows[*key].1.clone()).icon(IconId::new(rows[*key].0).into()));
-        for event in &out.events {
-            if let CollectionEvent::Activate(key) = event {
-                activated.push(*key);
-            }
-        }
+    let rows = SceneRows::of(app);
+    let selection = app.view3d.browser.selected.filter(|key| rows.index_of(key).is_some()).map_or_else(Selection::default, Selection::single);
+    let tree =
+        List::new(tr("Scene")).tree(true).select(SelectMode::Single).activate(ActivateOn::Click).row_height(RowHeight::Text).selection(Bind::given(selection));
+    let out = tree.show_items(ui, &rows, &mut |_, cell| {
+        let row = &rows.0[cell.at];
+        let item = ListRow::new(row.name.clone()).icon(IconId::new(row.icon).into()).depth(row.depth);
+        if let Some(open) = row.open { item.group(open) } else { item }
     });
     for event in out.events {
         match event {

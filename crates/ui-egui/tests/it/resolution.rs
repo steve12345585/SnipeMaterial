@@ -1,12 +1,15 @@
-//! Resolution changes must reach both material maps and the displayed image, and survive frames.
-use egui::vec2;
-use egui_kittest::{Harness, kittest::Queryable};
-use snipematerial_ui_egui::{SnipeMaterialApp, UiState, control, view2d};
+//! Parent size drives the cooked material maps and the texture displayed in the 2D view.
+use egui::{accesskit::Role, vec2};
+use egui_kittest::{
+    Harness,
+    kittest::{By, Queryable},
+};
+use snipematerial_ui_egui::{SnipeMaterialApp, UiState, control, graph, view2d};
 use serde_json::json;
 
 fn app() -> SnipeMaterialApp {
     let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
-    app.run("file.new", json!({"template": "empty", "size": 4096})).unwrap();
+    app.run("file.new", json!({"template": "empty", "size": 256})).unwrap();
     let node = app.run("graph.node.add", json!({"def": "uniform", "params": {"color_mode": false}})).unwrap()["id"].as_u64().unwrap();
     let usage = snipematerial_engine::core::ComponentUsage::index("baseColor");
     app.run("graph.node.add", json!({"def": "output", "params": {"usage": usage}, "connectFrom": {"node": node}})).unwrap();
@@ -15,11 +18,23 @@ fn app() -> SnipeMaterialApp {
     app
 }
 
-fn choose_4k(h: &mut Harness<'static, SnipeMaterialApp>) {
-    h.get_by_label("Preview resolution").click();
-    h.run();
-    h.get_by_label("4096 px").click();
-    h.run();
+fn harness() -> Harness<'static, SnipeMaterialApp> {
+    Harness::builder()
+        .with_context_setup(|ctx| {
+            SnipeMaterialApp::install_headless_runtime(ctx, None).expect("runtime");
+        })
+        .with_size(vec2(2000.0, 800.0))
+        .build_ui_state(
+            |ui, app: &mut SnipeMaterialApp| {
+                app.apply_prefs();
+                ui.columns(2, |columns| {
+                    graph::show(app, &mut columns[0]);
+                    view2d::show(app, &mut columns[1]);
+                });
+            },
+            app(),
+        )
+}
 
 fn assert_shown(app: &SnipeMaterialApp, size: (u32, u32)) {
     let (_, image) = app.session.view2d_image().unwrap();
@@ -29,18 +44,7 @@ fn assert_shown(app: &SnipeMaterialApp, size: (u32, u32)) {
 
 #[test]
 fn selecting_4k_cooks_and_displays_4k_material_maps() {
-    let mut h = Harness::builder()
-        .with_context_setup(|ctx| {
-            SnipeMaterialApp::install_headless_runtime(ctx, None).expect("runtime");
-        })
-        .with_size(vec2(1200.0, 800.0))
-        .build_ui_state(
-            |ui, app: &mut SnipeMaterialApp| {
-                app.apply_prefs();
-                view2d::show(app, ui);
-            },
-            app(),
-        );
+    let mut h = harness();
     h.input_mut().max_texture_side = Some(4096);
 
     // The split view folds the parent size controls into a popover
@@ -81,18 +85,7 @@ fn selecting_4k_cooks_and_displays_4k_material_maps() {
 
 #[test]
 fn four_k_preview_refreshes_texture_after_size_change() {
-    let mut h = Harness::builder()
-        .with_context_setup(|ctx| {
-            SnipeMaterialApp::install_headless_runtime(ctx, None).expect("runtime");
-        })
-        .with_size(vec2(1200.0, 800.0))
-        .build_ui_state(
-            |ui, app: &mut SnipeMaterialApp| {
-                app.apply_prefs();
-                view2d::show(app, ui);
-            },
-            app(),
-        );
+    let mut h = harness();
     h.input_mut().max_texture_side = Some(4096);
     let node = h.state().session.view2d.node.unwrap();
     for (w, hgt) in [(4096, 4096), (256, 512)] {

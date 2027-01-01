@@ -1,5 +1,6 @@
 use snipematerial_core::{BaseParameter, Value, ValueType};
-use snipematerial_nodes::function::{EvaluationContext, EvaluationState, FunctionScope, Program};
+use snipematerial_nodes::function::{EvaluationContext, EvaluationState, FunctionScope, GpuFunction, Program, gpu_parameter};
+use snipematerial_nodes::{NodeDefinition, clamp_params};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Copy)]

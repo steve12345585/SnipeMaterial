@@ -3,7 +3,7 @@ use super::input_resize::{InputResize, converted_color, resized_input};
 use crate::ops;
 use crate::ops::{BLEND_MODES, SWITCH_BLEND_MODE};
 use crate::{CookContext, CookResult, NodeDefinition, node};
-use craft_texture::{Image, Kind};
+use craft_texture::{Image, Kind, StoredSamples};
 use snipematerial_core::OutputFormat;
 
 pub(super) fn definition() -> NodeDefinition {
@@ -123,6 +123,7 @@ pub fn blend_with_opacity(context: &CookContext, dynamic_opacity: bool) -> CookR
     let blend_alpha = context.b("alpha") && !foreground.is_gray();
     let clamp =
         matches!(context.format, snipematerial_core::OutputFormat::U8 | snipematerial_core::OutputFormat::U16 | snipematerial_core::OutputFormat::Inherit);
+    let (w, h) = (context.w as f32, context.h as f32);
     Ok(vec![Image::generate(context.w, context.h, kind, |x, y| {
         // Outside the cropping area the background passes as if the foreground had no weight
         let inside = crop.is_none_or(|[left, right, top, bottom]| {

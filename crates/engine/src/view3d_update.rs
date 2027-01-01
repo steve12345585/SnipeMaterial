@@ -2,7 +2,8 @@
 //! anything changes, so a rejected parameter leaves the view as it was.
 
 use snipematerial_geom::view::{
-    AmbientLight, Background, ColorSpace, HeightTechnique, MaterialParameter, MaterialValue, MeshInfo, PointLight, Projection, Shader, View3d, ViewChannels,
+    AmbientLight, Background, ColorSpace, DiagnosticMode, HeightTechnique, MaterialParameter, MaterialValue, MeshInfo, PointLight, Projection, Shader, View3d,
+    ViewChannels,
 };
 use serde_json::Value as J;
 

@@ -8,9 +8,9 @@ use snipematerial_engine::core::NodeId;
 use snipematerial_ui_egui::{SnipeMaterialApp, UiState};
 use serde_json::json;
 
-fn harness(preview: u32) -> (Harness<'static, SnipeMaterialApp>, NodeId) {
-    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
-    app.ui.prefs.preview_size = preview;
+fn harness(size: [u32; 2], ui: UiState) -> (Harness<'static, SnipeMaterialApp>, NodeId) {
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), ui);
+    app.run("graph.size", json!({"width": size[0], "height": size[1]})).unwrap();
     app.ui.graph_camera.zoom = 1.0;
     app.ui.library_category = "Graph items".into();
     let id = NodeId(app.run("graph.node.add", json!({"def":"uniform"})).unwrap()["id"].as_u64().unwrap());

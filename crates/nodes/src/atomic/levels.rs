@@ -4,6 +4,7 @@ use super::ATOMIC;
 use super::input_resize::{InputResize, resized_input};
 use crate::{CookContext, CookResult, NodeDefinition, node};
 use craft_texture::{Image, Kind};
+pub use levels_curve::LevelsCurve;
 use snipematerial_core::{OutputFormat, Value};
 
 pub(super) fn definition() -> NodeDefinition {

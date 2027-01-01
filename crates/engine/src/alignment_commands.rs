@@ -2,7 +2,7 @@ use crate::aligned_node::AlignedNode;
 use crate::commands::{CommandSpec, bad, has_graph, strp};
 use crate::selection_target::SelectionTarget;
 use crate::{Result, Session, cmd};
-use snipematerial_core::Value;
+use snipematerial_core::{PatternNodeKind, Value};
 use serde_json::Value as Json;
 
 pub(crate) fn specs() -> Vec<CommandSpec> {

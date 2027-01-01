@@ -1,4 +1,4 @@
-use snipematerial_core::Value;
+use snipematerial_core::{GraphPortMetadata, Value};
 
 pub(super) struct InputBridge {
     pub identifier: String,

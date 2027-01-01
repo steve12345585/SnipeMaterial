@@ -187,42 +187,43 @@ fn library_render(library: &Arc<NodeLibrary>, key: &LibraryThumb, side: u32, can
 #[path = "template_preview.rs"]
 mod template_preview;
 
-impl ThumbSource<ThumbKey> for TemplateSource {
-    // Templates are built into the app, so their pictures never change within a run
-    fn revision(&self, _key: &ThumbKey, _request: &ThumbRequest) -> Revision {
-        Revision::new(0)
-    }
-
-    fn render(&self, key: &ThumbKey, request: &ThumbRequest) -> ThumbRender {
-        match key {
-            ThumbKey::Template(id) if id != crate::template_card::FUNCTION_TEMPLATE => {
-                let (id, side) = (id.clone(), request.side);
-                ThumbRender::Later(Box::new(move |cancel: &Cancel| render_template(&id, side, cancel)))
-            }
-            _ => ThumbRender::Blank,
-        }
-    }
-}
-
-/// Cooks template `id` and renders it on the studio sphere at `side`.
-fn render_template(id: &str, side: u32, cancel: &Cancel) -> Result<LoadedPicture, LoadFailure> {
-    let light = snipematerial_render::Lighting::new("studio");
-    let scene = snipematerial_render::Scene::builtin("sphere");
-    let settings = snipematerial_render::Settings { distance: 2.7, supersample: 2, ..Default::default() };
-    let mut session = snipematerial_engine::Session::new(snipematerial_engine::core::Package::new("t"));
-    session.pkg.graphs.push(snipematerial_engine::samples::template(id, "t", 8).map_err(|_| LoadFailure::Missing)?);
-    session.material_preview = snipematerial_engine::MaterialPreview::for_graph(&session.pkg, 0);
-    session.preview_size = Some(256);
-    session.cook();
-    let maps = snipematerial_render::Maps::from_usages(session.material_maps());
-    let rgba = snipematerial_render::render_cancellable(&scene, &maps, &light, &settings, side, side, cancel.flag()).ok_or(LoadFailure::Missing)?;
-    Ok(LoadedPicture::Image(ColorImage::from_rgba_unmultiplied([side as usize; 2], &rgba)))
-}
+#[path = "template_source.rs"]
+mod template_source;
+pub use template_source::TemplateSource;
 
 impl Thumbs {
     /// The store of node output pictures, kept in the context.
     pub fn nodes(&self, ctx: &egui::Context) -> Thumbnails<NodeThumb> {
-        Thumbnails::in_context(ctx, "snipematerial-node-thumbs", ThumbnailOptions::new().max_side(96))
+        let options = ThumbnailOptions::new().max_side(NODE_FACE_SIDE).lanes(usize::from(!cfg!(target_arch = "wasm32")));
+        #[cfg(not(target_arch = "wasm32"))]
+        let options = options.jobs(craft_host::default_jobs());
+        Thumbnails::in_context(ctx, NODE_THUMB_STORE, options)
+    }
+
+    pub(crate) fn node_face<'a, T>(&self, ctx: &egui::Context, store: &Thumbnails<NodeThumb>, key: &NodeThumb, image: &'a T) -> TextureState
+    where
+        NodeFace<'a, T>: ThumbSource<NodeThumb>,
+    {
+        let state = NodeFace { image }.state(ctx, store, key);
+        if matches!(state, TextureState::Loading { .. }) {
+            self.last_pending_face.set(Some(ctx.cumulative_frame_nr_for(egui::ViewportId::ROOT)));
+        }
+        state
+    }
+
+    /// Give a hidden graph one more frame to release abandoned thumbnail requests.
+    pub(crate) fn finish_node_frame(&self, ctx: &egui::Context) {
+        let Some(last) = self.last_pending_face.get() else { return };
+        match ctx.cumulative_frame_nr_for(egui::ViewportId::ROOT).saturating_sub(last) {
+            0 => {}
+            1 => ctx.request_repaint(),
+            _ => {
+                // Service the loader using a port index that no output can have
+                let loader = craft_ui::primitives::TextureLoader::in_context(ctx, NODE_THUMB_STORE, Default::default());
+                let _ = loader.ask(ctx, &NodeThumb { cook: 0, port: usize::MAX }, Revision::new(0), Priority::VISIBLE);
+                self.last_pending_face.set(None);
+            }
+        }
     }
 
     /// The store of the library's pictures, kept in the context: one render at a time, so the foreground cook keeps
@@ -248,12 +249,17 @@ impl Thumbs {
         // Use native workers even when the headless host runs its jobs inline
         #[cfg(not(target_arch = "wasm32"))]
         let options = options.jobs(craft_host::default_jobs());
-        Thumbnails::in_context(ctx, "snipematerial-library-thumbs", options)
+        Thumbnails::in_context(ctx, name, options)
     }
 
     /// The store of template pictures, kept in the context.
     pub fn templates(&self, ctx: &egui::Context) -> Thumbnails<ThumbKey> {
-        Thumbnails::in_context(ctx, "snipematerial-template-thumbs", ThumbnailOptions::new().max_side(96))
+        const MAX_TEMPLATE_SIDE_PX: u32 = 96;
+        let options = ThumbnailOptions::new().max_side(MAX_TEMPLATE_SIDE_PX);
+        #[cfg(not(target_arch = "wasm32"))]
+        let options = options.lanes(1).jobs(craft_host::default_jobs());
+
+        Thumbnails::in_context(ctx, TEMPLATE_STORE, options)
     }
 
     pub(crate) fn template_source(&self) -> template_preview::TemplatePreview {
@@ -299,7 +305,7 @@ impl Thumbs {
         self.persistence = Some(preview_cache_settings::PreviewCacheMaintenance::new(prefs));
     }
 
-    /// Applies the cache preferences; a new `clear_epoch` drops every library picture so they render again.
+    /// Applies the cache preferences; a new `clear_epoch` drops every library and template picture so they render again.
     pub fn configure_cache(&mut self, ctx: &egui::Context, _prefs: snipematerial_engine::LibraryCachePrefs, clear_epoch: u64) {
         let clear = clear_epoch != self.clear_epoch;
         self.clear_epoch = clear_epoch;

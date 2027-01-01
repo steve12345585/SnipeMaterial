@@ -312,23 +312,19 @@ mod tests {
             }))
             .unwrap();
             let state = State { app: SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default()), value: Value::Float(0.5) };
-            let mut harness = Harness::builder()
-                .with_step_dt(1.0 / 60.0)
-                .with_context_setup(|ctx| {
-                    SnipeMaterialApp::install_headless_runtime(ctx, None).expect("runtime");
-                })
-                .build_ui_state(
-                    |ui, state: &mut State| {
-                        let State { app, value } = state;
-                        let shown = value.clone();
-                        input_editor(app, ui, &input, &shown, false, &mut |_| {}, |_, events| {
-                            for event in events.iter() {
-                                event.apply(value);
-                            }
-                        });
-                    },
-                    state,
-                );
+            let mut harness = Harness::builder().with_step_dt(1.0 / 60.0).with_context_setup(install_decimal_point_runtime).build_ui_state(
+                |ui, state: &mut State| {
+                    let State { app, value } = state;
+                    let shown = value.clone();
+                    input_editor(app, ui, &input, &shown, false, &mut |_| {}, |_, events| {
+                        for event in events.iter() {
+                            event.apply(value);
+                        }
+                    });
+                },
+                state,
+            );
+
             harness.run();
 
             let field = harness
@@ -401,18 +397,15 @@ mod tests {
         }))
         .unwrap();
         let state = State { app: SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default()), value: Value::Float2([1.0, 1.0]) };
-        let mut harness = Harness::builder()
-            .with_context_setup(|ctx| {
-                SnipeMaterialApp::install_headless_runtime(ctx, None).expect("runtime");
-            })
-            .build_ui_state(
-                |ui, state: &mut State| {
-                    let State { app, value } = state;
-                    let shown = value.clone();
-                    input_editor(app, ui, &input, &shown, false, &mut |_| {}, |_, _| {});
-                },
-                state,
-            );
+        let mut harness = Harness::builder().with_context_setup(install_decimal_point_runtime).build_ui_state(
+            |ui, state: &mut State| {
+                let State { app, value } = state;
+                let shown = value.clone();
+                input_editor(app, ui, &input, &shown, false, &mut |_| {}, |_, _| {});
+            },
+            state,
+        );
+
         harness.run();
 
         let shown: Vec<String> =

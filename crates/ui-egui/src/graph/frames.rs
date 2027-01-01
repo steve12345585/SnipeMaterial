@@ -24,7 +24,9 @@ impl Frames {
         let ctx = egui::Context::default();
         // The passes' access trees are read by `rect_of`; a context makes none unless asked
         ctx.enable_accesskit();
-        let app = SnipeMaterialApp::headless(session, crate::UiState::default());
+        let mut app = SnipeMaterialApp::headless(session, crate::UiState::default());
+        // Keep the Library in the layout without cooking unrelated material previews.
+        app.ui.library_category = "Graph items".into();
         let mut f =
             Frames { ctx, app, time: 0.0, canvas_text: Vec::new(), canvas_runs: Vec::new(), access: None, textured: Vec::new(), size: vec2(1600.0, 960.0) };
         SnipeMaterialApp::install_headless_runtime(&f.ctx, None).expect("runtime");

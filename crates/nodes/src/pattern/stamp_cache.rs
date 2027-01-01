@@ -1,5 +1,5 @@
 use super::pattern_stamp::PatternStamp;
-use crate::function::Program;
+use crate::function::ProgramCode;
 use snipematerial_core::{PatternNode, Value};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 

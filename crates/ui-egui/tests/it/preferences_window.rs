@@ -4,10 +4,10 @@ use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{By, Queryable};
-use snipematerial_ui_egui::{SnipeMaterialApp, UiState};
+use snipematerial_ui_egui::SnipeMaterialApp;
 
 fn app() -> SnipeMaterialApp {
-    let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), UiState::default());
+    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), super::input_test_ui());
     app.ui.windows.home = false;
     app
 }
@@ -48,6 +48,13 @@ fn open(harness: &mut Harness<'static, SnipeMaterialApp>) {
     harness.run_steps(4);
 }
 
+fn open_shortcuts() -> Harness<'static, SnipeMaterialApp> {
+    let mut harness = app_harness(app());
+    harness.state_mut().ui.preferences_page = "shortcuts".into();
+    open(&mut harness);
+    harness
+}
+
 fn click(harness: &mut Harness<'static, SnipeMaterialApp>, role: Role, label: &str) {
     harness.get(By::new().role(role).label(label)).click();
     harness.run_steps(4);
@@ -65,14 +72,6 @@ fn type_number(harness: &mut Harness<'static, SnipeMaterialApp>, label: &str, te
 }
 
 /// Picks `option` on the choice row named `row`, a segment or an entry of its drop-down.
-fn choose(harness: &mut Harness<'static, SnipeMaterialApp>, row: &str, option: &str) {
-    if harness.query(By::new().role(Role::Button).label(option)).is_none() {
-        click(harness, Role::ComboBox, row);
-    }
-    harness.get_by_label(option).click();
-    harness.run_steps(4);
-}
-
 #[test]
 fn draft_limits_preserve_recents_and_undo_until_applied() {
     let mut harness = window_harness(app());

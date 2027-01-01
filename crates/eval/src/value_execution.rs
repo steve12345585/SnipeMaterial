@@ -1,5 +1,5 @@
-use craft_texture::Image;
-use snipematerial_core::{OutputFormat, Value};
+use craft_texture::Kind;
+use snipematerial_core::Value;
 use std::collections::BTreeMap;
 
 pub(crate) fn evaluate_value(

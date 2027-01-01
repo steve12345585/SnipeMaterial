@@ -5,7 +5,11 @@ use craft_behavior::PixelSize;
 use craft_ui::canvas::{PixelRect, RasterSource};
 use craft_ui::primitives::Revision;
 use egui::{Color32, ColorImage};
-use snipematerial_engine::image::Image;
+
+use super::background_mix::BackgroundMix;
+
+/// Shares use the same thousandths as the device shader
+pub(super) const MIX_ONE: u32 = 1000;
 
 /// What lies under the image's transparent pixels in the texels themselves.
 pub(super) enum Backdrop {

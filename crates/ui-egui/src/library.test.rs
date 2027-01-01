@@ -8,7 +8,7 @@ fn app() -> SnipeMaterialApp {
 }
 
 /// Collect labels visible under the current library filter.
-fn labels(app: &SnipeMaterialApp) -> Vec<String> {
+fn labels(app: &mut SnipeMaterialApp) -> Vec<String> {
     let entries = app.session.library_entries();
     let target = LibraryTarget::of(app);
     visible(app, &entries, &target).order.iter().map(|&index| entries[index].label.clone()).collect()

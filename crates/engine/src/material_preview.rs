@@ -3,7 +3,8 @@ use std::hash::{Hash, Hasher};
 use std::sync::{Arc, PoisonError, Weak};
 
 use craft_texture::Image;
-use snipematerial_core::{MaterialChannel, Package};
+use snipematerial_core::{GraphData, MaterialChannel, Package};
+use snipematerial_eval::NodeOutput;
 use serde::{Deserialize, Serialize};
 
 use crate::{MaterialSource, Session};
@@ -163,7 +164,28 @@ impl Session {
         self.preview_generation
     }
 
-    fn preview_cooked(&self, graph: usize) -> Option<&snipematerial_eval::Cooked> {
+    /// Release results no longer needed by either preview panel without disturbing the editor.
+    pub fn retain_background_previews(&mut self, graphs: &BTreeSet<usize>) {
+        let previous = self.material_cooked.len();
+        self.material_cooked.retain(|graph, _| graphs.contains(graph));
+        if self.material_cooked.len() != previous {
+            self.preview_generation = self.preview_generation.wrapping_add(1);
+        }
+    }
+
+    pub fn material_image(&self, source: &MaterialSource) -> Option<&Image> {
+        self.material_output(source)?.as_image()
+    }
+
+    /// The cooked port of an explicit channel source, including a device-resident image.
+    pub fn material_output(&self, source: &MaterialSource) -> Option<&NodeOutput> {
+        let port = source.port_index(&self.pkg)?;
+        let cooked = self.preview_cooked(source.graph)?;
+        cooked.nodes.get(&source.node)?.outputs.get(port)
+    }
+
+    /// Last published preview for a graph in the active package, including additional displayed graphs.
+    pub fn preview_cooked(&self, graph: usize) -> Option<&snipematerial_eval::Cooked> {
         if self.cooked_graph == Some(graph) { Some(&self.cooked) } else { self.material_cooked.get(&graph) }
     }
 

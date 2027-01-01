@@ -3,7 +3,12 @@ mod recovery;
 
 use crate::document_path;
 use snipematerial_core::Package;
-use std::{collections::BTreeSet, sync::Arc};
+use snipematerial_formats::sbs::SbsRead;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    io,
+    sync::Arc,
+};
 
 pub(crate) fn normalize_references(package: &mut Package, path: &str) {
     for resource in &mut package.resources {
@@ -225,7 +230,30 @@ impl crate::Session {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    pub(crate) fn refresh_saved_links(&mut self, path: &str) {
+    pub(crate) fn record_saved_sbs_copy(&mut self, path: &str, mut dependency_paths: BTreeMap<String, String>) {
+        if dependency_paths.is_empty() {
+            self.record_saved_copy(path, None);
+            return;
+        }
+
+        if !self.linked_sources.contains_key(path) {
+            return;
+        }
+
+        let mut changed = self.install_saved_sbs_dependencies(path, &mut dependency_paths);
+        let mut snapshot = self.pkg.clone();
+        snapshot.dependencies.clear();
+        snipematerial_formats::project::remap_package_references(&mut snapshot, &dependency_paths);
+        changed.extend(self.replace_saved_link(path, Some(snapshot)));
+
+        let modified = self.modified;
+        self.refresh_links_from(changed);
+        self.modified = modified;
+        self.library_installed();
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn refresh_saved_links(&mut self, path: &str, mut dependency_paths: BTreeMap<String, String>) {
         use snipematerial_formats::sbs::library;
         use std::path::Path;
 
@@ -358,9 +386,9 @@ pub(crate) fn load_scoped(package: &mut Package, owner: Option<&str>, read: &dyn
     )
 }
 
-fn load_file(path: &str) -> Result<snipematerial_formats::sbs::SbsRead, String> {
+fn load_file(path: &str) -> io::Result<SbsRead> {
     let bytes = if path.starts_with("sbs://") {
-        snipematerial_formats::sbs::library::read(path)?
+        snipematerial_formats::sbs::library::read(path).map_err(io::Error::other)?
     } else {
         #[cfg(target_arch = "wasm32")]
         return Err(io::Error::other("external file is unavailable in the browser"));
@@ -372,18 +400,15 @@ fn load_file(path: &str) -> Result<snipematerial_formats::sbs::SbsRead, String> 
 
 const MAX_DEPENDENCY_READS: usize = 4096;
 
-fn resolve(package: &mut Package, pending: Vec<String>, read: &dyn Fn(&str) -> Result<snipematerial_formats::sbs::SbsRead, String>) -> Vec<String> {
-    resolve_with_catalog(package, pending, read, |_, _| {})
-}
-
-fn read_references(package: &mut Package, pending: Vec<String>, catalog_read: impl FnMut(&str, &Arc<Package>)) -> Vec<String> {
-    resolve_with_catalog(package, pending, &load_file, catalog_read)
+fn resolve(package: &mut Package, pending: Vec<String>, read: &dyn Fn(&str) -> io::Result<SbsRead>) -> Vec<String> {
+    resolve_with_catalog(package, None, pending, read, |_, _| {})
 }
 
 fn resolve_with_catalog(
     package: &mut Package,
-    mut pending: Vec<String>,
-    read: &dyn Fn(&str) -> Result<snipematerial_formats::sbs::SbsRead, String>,
+    owner: Option<&str>,
+    pending: Vec<String>,
+    read: &dyn Fn(&str) -> io::Result<SbsRead>,
     mut catalog_read: impl FnMut(&str, &Arc<Package>),
 ) -> Vec<String> {
     let mut reader = dependency_reader::DependencyReader::new(read, MAX_DEPENDENCY_READS);

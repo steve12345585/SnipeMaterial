@@ -1,7 +1,9 @@
 use crate::{Cache, identifier};
 use craft_texture::Image;
-use snipematerial_core::{Node, Package, Value};
-use std::collections::{BTreeMap, HashSet};
+#[cfg(test)]
+use snipematerial_core::Package;
+use snipematerial_core::{Node, Value};
+use std::collections::BTreeMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::sync::Mutex;
 
@@ -115,7 +117,8 @@ pub(crate) fn variable_read(node: &snipematerial_core::FunctionNode) -> Option<&
     if node.op.starts_with("get_") { Some(name.strip_prefix('%').unwrap_or(name)) } else { (node.op == "isdefined").then_some(name) }
 }
 
-pub(crate) fn variable_key(node: &Node, parameters: &BTreeMap<String, Value>, variables: &dyn snipematerial_nodes::GraphVariables) -> u64 {
+pub(crate) fn variable_key(node: &Node, parameters: &BTreeMap<String, Value>, variables: &dyn snipematerial_nodes::GraphVariables) -> (u64, bool) {
+    let mut uses_random = false;
     let mut hasher = DefaultHasher::new();
     let mut names = std::collections::BTreeSet::new();
     let mut pending: Vec<&Value> = parameters.values().collect();

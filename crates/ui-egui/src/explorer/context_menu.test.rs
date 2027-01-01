@@ -14,7 +14,9 @@ fn explorer_menus_enable_and_dispatch_by_target() {
     app.run("file.new", json!({"folder": "Tools", "template": "empty", "name": "Surface"})).unwrap();
     let svg = br#"<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2"/></svg>"#;
     let mask = snipematerial_engine::file_cmds::add_resource(&mut app.session, "Mask.svg", svg.to_vec(), None).unwrap();
+
     let document = app.session.document_id;
+    let ctx = egui::Context::default();
     let graph = |app: &SnipeMaterialApp, name: &str| app.session.pkg.graphs.iter().position(|graph| graph.name.ends_with(name)).unwrap();
     let folder = |path: &str| ExplorerTarget::Folder { document, path: path.into() };
     let helper = ExplorerTarget::Graph { document, index: graph(&app, "Helper") };

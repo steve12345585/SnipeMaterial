@@ -56,6 +56,10 @@ pub(crate) fn panel_context(app: &SnipeMaterialApp) -> u64 {
 
 /// The panel title: "<node> - Properties" or "<graph> - Properties"
 pub fn title(app: &SnipeMaterialApp) -> String {
+    if let Some(label) = app.pinned_properties.as_ref().and_then(|pinned| pinned.label(app)) {
+        return format!("{label} - {}", tr("Properties"));
+    }
+
     if let Some(title) = crate::view3d::properties::title(app) {
         return title;
     }
@@ -135,7 +139,36 @@ pub fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     );
 }
 
+/// Whether the selected canvas node owns the Properties panel, including explicit and pinned inspections.
+pub(crate) fn marks_owner(app: &SnipeMaterialApp, owner: &OwnerProperties) -> bool {
+    let active = snipematerial_engine::GraphTarget::active(&app.session);
+    if let Some(pinned) = &app.pinned_properties {
+        return matches!(pinned, PinnedProperties::Owner(tab, pinned_owner) if tab.target == active && pinned_owner == owner);
+    }
+
+    if crate::view3d::inspected(app).is_some()
+        || app.inspected_folder.is_some()
+        || app.inspected_package.is_some_and(|document| app.session.package(document).is_ok())
+    {
+        return false;
+    }
+
+    if let Some(target) = app.inspected_graph.filter(|target| target.get(&app.session).is_ok()) {
+        return target == active && breadcrumb_properties::owner(app) == Some(owner);
+    }
+
+    match owner {
+        OwnerProperties::Material(_) => app.session.annotation_selection.is_none(),
+        _ => !EditorTarget::annotation_active(app),
+    }
+}
+
 fn shown(app: &mut SnipeMaterialApp, ui: &mut Ui) {
+    if let Some(pinned) = app.pinned_properties.clone() {
+        pinned.show(app, ui);
+        return;
+    }
+
     if crate::view3d::properties::show(app, ui) {
         return;
     }
@@ -202,16 +235,29 @@ fn shown(app: &mut SnipeMaterialApp, ui: &mut Ui) {
         return;
     }
 
-    let node = crate::graph::node_selection::inspected(&app.session.selection, app.graph.inspected_node)
-        .and_then(|id| app.session.graph().ok()?.node(id).ok().cloned());
-    let salt = (app.session.graph, node.as_ref().map(|n| n.id));
-    inspect(app, ui, salt, |app, ui| match &node {
-        Some(n) => node::show(app, ui, n),
-        None => {
-            let target = snipematerial_engine::GraphTarget::active(&app.session);
-            graph::show(app, ui, target);
-        }
-    });
+    if let Some(id) = crate::graph::node_selection::inspected(&app.session.selection, app.graph.inspected_node)
+        && app.session.graph().is_ok_and(|graph| graph.node(id).is_ok())
+    {
+        let result = app.session.cooked.nodes.get(&id);
+        let view = NodeInspector {
+            document: app.session.document_id,
+            graph: app.session.graph,
+            node: id.0,
+            edit: app.session.revision(),
+            library: app.session.library_generation(),
+            modified: app.session.modified,
+            ready: crate::cook::preview_ready(app),
+            cooked: result.map(|result| (result.key, result.error.clone())),
+            linked_size: app.node_controls.get(&(snipematerial_engine::GraphTarget::active(&app.session), id)).and_then(|state| state.linked),
+            language: app.ui.prefs.language.clone(),
+            live_edit: (app.hooks.parameter_menu.is_some() || app.pending_text.is_some()).then(|| ui.ctx().cumulative_pass_nr()),
+            app,
+        };
+        craft_ui::contract::MemoView::new("node-properties", view, draw_node).show(ui);
+    } else {
+        let target = snipematerial_engine::GraphTarget::active(&app.session);
+        inspect(app, ui, (app.session.graph, None::<snipematerial_engine::core::NodeId>), |app, ui| graph::show(app, ui, target));
+    }
 }
 
 /// The material node inspector reads the edited package, its saved state and the node's published cook.

@@ -23,6 +23,81 @@ fn the_resource_decoder_reads_data_maps_as_stored() {
     assert!((data.get(0, 0, false)[2] - 1.0).abs() < 0.01);
 }
 
+#[test]
+fn an_older_decoder_can_finish_without_retaining_a_removed_bitmap() {
+    let mut session = normal_map_session();
+    let previous = session.resource_decoder();
+    let export = session.export_snapshot();
+    let name = resource_key("n", true);
+    let first = previous(&name).unwrap();
+    let first_plane = std::sync::Arc::downgrade(first.shared_data());
+    drop(first);
+
+    session.pkg.resources.clear();
+    let current = session.resource_decoder();
+    assert!(current(&name).is_none());
+    assert!(first_plane.upgrade().is_none());
+
+    for decode in [previous, export().resource_decoder()] {
+        let finished = decode(&name).unwrap();
+        assert!((finished.get(0, 0, false)[2] - 1.0).abs() < 0.01);
+        let late_plane = std::sync::Arc::downgrade(finished.shared_data());
+        drop(finished);
+        assert!(late_plane.upgrade().is_none(), "the active document retained a removed bitmap from an older cook");
+    }
+}
+
+#[test]
+fn concurrent_workers_share_one_decoded_plane_for_the_same_resource() {
+    let mut session = normal_map_session();
+    let image = Image::gray(512, 512, |x, y| (x ^ y) as f32 / 512.0);
+    let png = snipematerial_formats::encode(&image, "png", Depth::U16, false).unwrap();
+    session.pkg.resources[0].bytes = snipematerial_core::ResourceBytes::new(png);
+    let start = std::sync::Barrier::new(8);
+    let decoded = std::thread::scope(|scope| {
+        let tasks: Vec<_> = (0..8)
+            .map(|index| {
+                let decode = if index % 2 == 0 { session.export_snapshot()().resource_decoder() } else { session.resource_decoder() };
+                let start = &start;
+                scope.spawn(move || {
+                    start.wait();
+                    decode(&resource_key("n", true)).unwrap()
+                })
+            })
+            .collect();
+        tasks.into_iter().map(|task| task.join().unwrap()).collect::<Vec<_>>()
+    });
+
+    assert!(decoded.iter().all(|plane| std::sync::Arc::ptr_eq(plane.shared_data(), decoded[0].shared_data())));
+}
+
+#[test]
+#[ignore = "release measurement of cold and cached session bitmap decoding"]
+fn measure_cold_and_cached_bitmap_decode() {
+    use std::{sync::Arc, time::Instant};
+    let source = Image::gray(2048, 2048, |x, y| f32::from(((x * 31) ^ (y * 719)) as u16) / 65535.0);
+    let png = encode(&source, "png", Depth::U16, false).unwrap();
+    let encoded_bytes = png.len();
+    let mut package = Package::new("Bitmap decode timing");
+    package.resources.push(Resource::new("height", "height.png", snipematerial_core::ResourceBytes::new(png)));
+    let key = resource_key("height", true);
+    for _ in 0..7 {
+        let session = Session::with_library(package.clone(), Arc::default());
+        let decoder = session.resource_decoder();
+        let start = Instant::now();
+        let cold = decoder(&key).unwrap();
+        let cold_us = start.elapsed().as_micros();
+        let start = Instant::now();
+        let warm = decoder(&key).unwrap();
+        let warm_ns = start.elapsed().as_nanos();
+        assert_eq!((cold.width(), cold.height(), cold.kind()), (source.width(), source.height(), source.kind()));
+        let stored = |v: f32| (v * 65535.0).round() as u16;
+        assert!(cold.data().iter().zip(source.data()).all(|(&actual, &expected)| stored(actual) == stored(expected)));
+        assert!(Arc::ptr_eq(cold.shared_data(), warm.shared_data()));
+        println!("bitmap-decode bytes={encoded_bytes} cold-us={cold_us} warm-ns={warm_ns}");
+    }
+}
+
 fn stamp_package() -> (Package, snipematerial_core::NodeId, [snipematerial_core::NodeId; 2]) {
     use snipematerial_core::{Graph, OutputFormat, PatternGraph, PatternNodeKind, ResourceBytes, SizeMode, Value};
 

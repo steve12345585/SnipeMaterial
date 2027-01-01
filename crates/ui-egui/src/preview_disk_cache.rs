@@ -34,7 +34,7 @@ impl PreviewDiskCache {
             Some(path) if path.is_empty() => return None,
             Some(path) => PathBuf::from(path),
             None if cfg!(test) || std::env::var_os("SNIPEMATERIAL_NO_PREFS").is_some() => return None,
-            // A Nightly profile owns its previews, never the stable per-user cache.
+            // Nightly previews belong to the active profile
             None if crate::data_root::root().is_some() => crate::data_root::sub("cache")?,
             // The shared resolver honors redirected Windows profiles and absolute XDG paths
             None => craft_update::Paths::per_user("snipematerial").ok()?.cache,
@@ -74,7 +74,7 @@ impl PreviewDiskCache {
     fn path(&self, key: [u8; 32], side: u32) -> PathBuf {
         let mut hash = Sha256::new();
         hash.update(b"snipematerial-preview-png-v1");
-        hash.update(self.renderer);
+        hash.update(self.renderer_revision.to_le_bytes());
         hash.update(key);
         hash.update(side.to_le_bytes());
         self.root.join(format!("{:x}.png", hash.finalize()))

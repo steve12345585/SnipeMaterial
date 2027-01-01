@@ -23,6 +23,7 @@ use serde_json::json;
 
 use super::image_source::{Backdrop, ImageSource, MIX_ONE};
 use super::shown::Shown;
+use super::shown_image::ShownImage;
 use crate::SnipeMaterialApp;
 use crate::data_colors::ViewportInk;
 use crate::i18n::tr;
@@ -43,6 +44,11 @@ const MAX_BACKGROUND_BYTES: u64 = 256 << 20;
 const MAX_PHYSICAL_STRETCH: f32 = 100.0;
 
 pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, shown: Option<&Shown>) {
+    // Drop a background that was removed or replaced even when no image or only one channel shows
+    if app.view2d.background.as_ref().is_some_and(|(path, _)| app.session.view2d.background.as_ref() != Some(path)) {
+        app.view2d.background = None;
+    }
+
     let Some(shown) = shown else {
         app.view2d.viewport = Rect::NOTHING;
         empty(app, ui);
@@ -236,7 +242,7 @@ fn release(app: &mut SnipeMaterialApp) {
 
 /// The saved camera after the zoom lock's rule for a new image size: without the lock a manual zoom keeps the image as
 /// large on screen as the last one. The same size as last pass (a second pass of the frame among them) changes nothing.
-fn zoom_lock(app: &mut SnipeMaterialApp, size: [u32; 2]) -> ImageCamera {
+fn zoom_lock(app: &SnipeMaterialApp, size: [u32; 2], parent_changed: bool) -> ImageCamera {
     let image = Size::new(f64::from(size[0]), f64::from(size[1]));
     let mut camera = app.ui.image_camera.sanitized_for(image);
     let Some(previous) = app.view2d.image_size else { return camera };
@@ -263,11 +269,45 @@ pub(super) fn revision(shown: &Shown, view: &View2d, generation: u64) -> Revisio
     Revision::new(hasher.finish())
 }
 
-/// The display pixels of the shown image, the screenshot buffer `view.screenshot` and the copy read: computed once per
-/// picture revision, the whole image, shared with the picture.
-fn fill_screenshot(app: &mut SnipeMaterialApp, shown: &Shown, revision: Revision) -> Arc<Vec<u8>> {
-    if app.view2d.shown_revision == Some(revision)
-        && let Some((_, _, pixels)) = &app.view2d.shown
+/// Keep the cooked RGBA source at its native dimensions through provisional resizes. A device image keeps no host
+/// pixels: the window draws it on the device, and `None` says so
+pub(super) fn display_source(app: &mut SnipeMaterialApp, shown: &Shown, revision: Revision) -> Option<Arc<Vec<u8>>> {
+    let state = &mut app.view2d;
+    let settings = &app.session.view2d;
+    state.shown_background = state.active_background(settings).cloned().map(|image| {
+        let share = background_share(settings);
+        let black_backdrop = !shown.image.is_gray() && !settings.checkerboard;
+
+        // A path can be reloaded with different pixels
+        if let Some(mut mix) = state.shown_background.take().filter(|mix| Arc::ptr_eq(&mix.image, &image)) {
+            mix.share = share;
+            mix.black_backdrop = black_backdrop;
+            return mix;
+        }
+
+        super::background_mix::BackgroundMix::new(image, share, black_backdrop)
+    });
+
+    let source_size = shown.image.size();
+    state.provisional_size = (source_size != shown.size).then_some(shown.size);
+    state.shown_premultiplied = settings.premultiplied;
+    let source_revision = Revision::of(&(shown.key, &settings.channel, settings.srgb));
+    let host = match &shown.image {
+        ShownImage::Host(image) => image,
+        ShownImage::Device(image) => {
+            if state.shown_revision != Some(revision) || state.device_shown.is_none() {
+                state.shown = None;
+                state.device_shown = Some((Arc::clone(image), app.session.view2d.clone()));
+                state.shown_revision = Some(revision);
+                state.source_revision = None;
+            }
+            return None;
+        }
+    };
+
+    state.shown_revision = Some(revision);
+    if state.source_revision == Some(source_revision)
+        && let Some((_, _, pixels)) = &state.shown
     {
         return Some(Arc::clone(pixels));
     }
@@ -414,8 +454,8 @@ fn device_display<'a>(_: &'a mut Option<()>, size: [u32; 2], _: f32, _: bool) ->
 }
 
 /// The view of `image` through the saved camera in `area`, with the physical size's proportions
-pub(super) fn image_view(app: &SnipeMaterialApp, area: Rect, image: &Image) -> CanvasView {
-    app.ui.image_camera.view(area).aspect(f64::from(physical_stretch(app, image)))
+pub(super) fn image_view(app: &SnipeMaterialApp, area: Rect, size: [u32; 2]) -> CanvasView {
+    app.ui.image_camera.view(area).aspect(f64::from(physical_stretch(app, size)))
 }
 
 /// Where `view` draws an image of `size` pixels on screen
@@ -425,7 +465,7 @@ fn tile(view: &CanvasView, size: [u32; 2]) -> Rect {
 }
 
 /// How much wider the image is drawn so it has the proportions of the graph's physical size
-fn physical_stretch(app: &SnipeMaterialApp, image: &Image) -> f32 {
+fn physical_stretch(app: &SnipeMaterialApp, size: [u32; 2]) -> f32 {
     if !app.session.view2d.physical_size {
         return 1.0;
     }
@@ -641,7 +681,7 @@ pub(crate) fn with_background(
 
 /// The decoded background image, read again only when another file is chosen
 fn background(app: &mut SnipeMaterialApp) -> Option<Arc<Image>> {
-    let Some(path) = app.session.view2d.background.clone() else {
+    let Some(path) = app.session.view2d.background.as_ref() else {
         app.view2d.background = None;
         return None;
     };
@@ -843,9 +883,18 @@ mod tests {
 
         for index in 0..8u64 {
             let image = Image::filled(2048, 64, snipematerial_engine::image::Kind::Color, [index as f32 / 8.0; 4]);
-            let shown = Shown { node: NodeId(0), image, key: index + 1, levels: None, bits: "32" };
-            let revision = revision(&shown, &app.session.view2d);
-            fill_screenshot(&mut app, &shown, revision);
+            let shown = Shown {
+                node: NodeId(0),
+                image: ShownImage::Host(image),
+                size: [2048, 64],
+                key: index + 1,
+                levels: None,
+                bits: "32",
+                refining_to: None,
+                draft: false,
+            };
+            let revision = revision(&shown, &app.session.view2d, app.view2d.background_generation);
+            display_source(&mut app, &shown, revision);
             let retained = app.view2d.shown.as_ref().map_or(0, |(_, _, pixels)| pixels.capacity());
             assert!(retained <= bytes, "the screenshot buffer holds no more than the image: {retained} bytes");
             app.view2d.histogram =

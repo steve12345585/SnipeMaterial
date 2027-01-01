@@ -17,7 +17,11 @@ use craft_ui::{
     text::TextField,
 };
 use egui::{Pos2, Ui};
-use snipematerial_engine::{FunctionEdit, LibraryItem, core::NodeId};
+use snipematerial_engine::{
+    FunctionEdit, LibraryItem,
+    core::{Graph, NodeId, Package, ValueType},
+    eval, nodes,
+};
 use serde_json::{Value, json};
 use std::{
     collections::BTreeSet,
@@ -54,8 +58,8 @@ pub(crate) fn candidates(app: &SnipeMaterialApp, function: Option<&FunctionEdito
     match function {
         None => {
             for definition in snipematerial_engine::nodes::catalog().iter().filter(|d| d.id != "graph_instance") {
-                let hay = format!("{} {} {}", definition.label.to_lowercase(), definition.id.to_lowercase(), definition.category.to_lowercase());
-                if words.iter().all(|word| hay.contains(word)) {
+                let search_text = format!("{} {} {}", definition.label.to_lowercase(), definition.id.to_lowercase(), definition.category.to_lowercase());
+                if words.iter().all(|word| search_text.contains(word)) {
                     let candidate = SearchCandidate {
                         label: tr(definition.label).to_string(),
                         group: tr(definition.group()).to_string(),
@@ -67,7 +71,7 @@ pub(crate) fn candidates(app: &SnipeMaterialApp, function: Option<&FunctionEdito
             if matches!(app.graph.search.as_ref().and_then(|search| search.wire.as_ref()), Some(SearchWire::To(_))) {
                 all.retain(|(_, candidate)| match &candidate.pick {
                     SearchPick::Definition(id) => snipematerial_engine::nodes::find(id).is_some_and(|definition| !definition.outputs.is_empty()),
-                    SearchPick::Function(_) => true,
+                    SearchPick::Graph { .. } | SearchPick::Function(_) => true,
                 });
             }
             if let Some(search) = &app.graph.search {
@@ -208,6 +212,8 @@ pub(crate) fn inspect(app: &SnipeMaterialApp, ctx: &egui::Context) -> Option<Val
 
 /// Shows the shared node search for one editor, at its graph point through that editor's view.
 pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, mut editor: SearchEditor<'_>) {
+    const MAX_VISIBLE_ROWS: u16 = 12;
+
     let (target, view) = match &editor {
         SearchEditor::Material => (EditorTarget::Material, app.ui.graph_camera.view(app.graph.view)),
         SearchEditor::Function(editor) => (EditorTarget::Function, editor.view),
@@ -251,7 +257,8 @@ pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, mut editor: SearchEd
         TextField::search("Search nodes...", Bind::bound(&mut text)).drives(egui::Id::unique("snipematerial-node-search-list")).show(ui);
         let rows = candidates(app, function, &text);
         let list_id = egui::Id::unique("snipematerial-node-search-list");
-        // The row Enter adds reads as picked while the field keeps the keyboard, as 0.4.1's search showed it
+
+        // Show which row Enter will add while the field keeps focus
         let lead = craft_ui::contract::lead_position(ui.ctx(), list_id).unwrap_or(0).min(rows.len().saturating_sub(1));
         let shown = if rows.is_empty() { craft_behavior::Selection::default() } else { craft_behavior::Selection::single(lead) };
         let list = List::new("Search results")
@@ -322,6 +329,8 @@ impl craft_behavior::DisplayOrder<usize> for SearchRows<'_> {
 impl craft_behavior::ItemSource<usize> for SearchRows<'_> {}
 
 fn pick_candidate(app: &mut SnipeMaterialApp, editor: &mut SearchEditor<'_>, search: &NodeSearch, pick: SearchPick) {
+    const NODE_TOP_OFFSET: f32 = 20.0;
+
     match (editor, pick) {
         (SearchEditor::Material, SearchPick::Definition(def)) => {
             let mut params = json!({"def": def, "at": [search.at.x, search.at.y - NODE_TOP_OFFSET]});

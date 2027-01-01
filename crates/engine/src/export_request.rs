@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 
 use serde_json::Value as J;
 
-use snipematerial_core::Graph;
+use snipematerial_core::{Graph, NodeId};
 use snipematerial_formats::Depth;
 
 use crate::commands::{bad, strp, u64p};

@@ -1,5 +1,7 @@
-use craft_texture::Image;
+use crate::DeviceValue;
+use craft_texture::{Image, Kind};
 use snipematerial_core::{OutputFormat, Value};
+use snipematerial_nodes::atomic::{MaterialImage, MaterialInput};
 use std::sync::Arc;
 
 #[derive(Clone, Debug)]

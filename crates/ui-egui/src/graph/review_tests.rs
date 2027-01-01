@@ -254,7 +254,7 @@ fn undo_closes_an_embedded_editor_when_its_owning_graph_changes() {
 }
 
 #[test]
-fn rejected_duplicate_keeps_the_function_editor_selection() {
+fn large_duplicate_selects_the_new_nodes_and_rejected_paste_keeps_that_selection() {
     let mut app = SnipeMaterialApp::headless(new_session(), UiState::default());
     app.run("file.new", json!({"kind": "function"})).unwrap();
     let mut graph = FunctionGraph::default();

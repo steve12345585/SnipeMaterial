@@ -1,5 +1,5 @@
 use super::xml::{child_element, child_value, children_named, format_float, xml_escape};
-use snipematerial_core::{ExposedParameter, ParameterEditor, Value};
+use snipematerial_core::{ExposedParameter, GraphInputWidget, ParameterEditor, Value, ValueType};
 use roxmltree::Node;
 use std::fmt::Write;
 

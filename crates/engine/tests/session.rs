@@ -1,4 +1,4 @@
-use snipematerial_engine::{Session, command_specs, execute, sample_session};
+use snipematerial_engine::{Session, View3d, command_specs, execute, sample_session};
 use serde_json::{Value, json};
 
 fn run(s: &mut Session, id: &str, p: Value) -> Value {
@@ -8,9 +8,8 @@ fn run(s: &mut Session, id: &str, p: Value) -> Value {
 #[test]
 fn every_template_cooks_cleanly() {
     let mut s = sample_session();
-    s.preview_size = Some(128);
     for (id, _) in snipematerial_engine::samples::TEMPLATES {
-        run(&mut s, "file.new", json!({"template": id, "size": 256}));
+        run(&mut s, "file.new", json!({"template": id, "size": 128}));
         let c = s.cook().clone();
         let g = s.graph().unwrap();
         for (nid, r) in &c.nodes {
@@ -640,7 +639,7 @@ fn a_wire_splits_with_a_reroute_dot_and_deletes() {
 fn every_template_is_opaque_in_the_3d_view() {
     // Template base colors must stay opaque in the 3D view
     let mut s = sample_session();
-    s.preview_size = Some(64);
+    s.graph_mut().unwrap().size = [6; 2];
     for (id, _) in snipematerial_engine::samples::TEMPLATES {
         run(&mut s, "file.new", json!({"template": id, "size": 64}));
         s.cook();

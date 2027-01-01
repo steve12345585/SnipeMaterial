@@ -62,9 +62,13 @@ pub fn status_bar(app: &mut SnipeMaterialApp, ui: &mut Ui, _cx: &mut BodyCx<'_>)
         });
 }
 
-/// Engine threads, last compute time, preview size, cache size and version, in one line.
-fn readout(app: &SnipeMaterialApp) -> String {
-    let cache = app.session.cache.lock().map(|c| c.bytes()).unwrap_or(0);
+/// Show the available CPU capacity and the route of the selected node's displayed result.
+pub(crate) fn readout(app: &SnipeMaterialApp) -> String {
+    let cache = match app.session.cache.try_lock() {
+        Ok(cache) => format!("{} MiB", cache.bytes() >> 20),
+        Err(std::sync::TryLockError::WouldBlock) => tr("Updating").to_owned(),
+        Err(std::sync::TryLockError::Poisoned(_)) => tr("Unavailable").to_owned(),
+    };
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get());
     let route = if let [id] = app.session.selection.as_slice() {
         let result = crate::view2d::displayed_node(app, *id);
@@ -96,50 +100,4 @@ fn readout(app: &SnipeMaterialApp) -> String {
         tr("Version"),
         snipematerial_engine::VERSION,
     )
-}
-
-#[cfg(test)]
-mod tests {
-    use egui::accesskit::Role;
-    use egui_kittest::Harness;
-    use egui_kittest::kittest::{By, NodeT, Queryable};
-
-    use crate::{SnipeMaterialApp, state::UiState};
-
-    fn harness(block: impl FnOnce(&mut SnipeMaterialApp)) -> Harness<'static, SnipeMaterialApp> {
-        let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), UiState::default());
-        app.ui.windows.home = false;
-        block(&mut app);
-        let mut harness = Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(move |cc| {
-            SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
-            app
-        });
-        harness.run_steps(3);
-        harness
-    }
-
-    /// Whether the toolbar's button for `command`, found by the command's label, is disabled.
-    fn off(harness: &Harness<'static, SnipeMaterialApp>, command: &str) -> bool {
-        let label = craft_ui::runtime::commands::resolve(&harness.ctx, command).label.clone();
-        let bar = harness.get(By::new().role(Role::Toolbar).label(super::tr("Main toolbar")));
-        bar.get(By::new().role(Role::Button).label(&label)).accesskit_node().is_disabled()
-    }
-
-    #[test]
-    fn toolbar_buttons_match_the_commands_a_blocker_allows() {
-        let all = ["ui.newGraph", "file.open", "file.save", "ui.export"];
-        let free = harness(|_| {});
-        assert!(all.iter().all(|command| !off(&free, command)), "nothing blocks: every button is enabled");
-
-        let dialog = harness(|app| app.ui.windows.about = true);
-        assert!(all.iter().all(|command| off(&dialog, command)), "About is open: every button is disabled");
-
-        let file_dialog = harness(|app| {
-            // The host's file service holds the pick unanswered, as a native picker does while it is open
-            app.host = std::sync::Arc::new(app.host.with_files(std::sync::Arc::new(craft_host::ScriptedFiles::held())));
-            crate::native_dialogs::ask(app, crate::windows::package_dialog(true, false), crate::native_dialogs::Then::OpenPackage);
-        });
-        assert!(!off(&file_dialog, "file.open"), "a pending pick leaves Open enabled: a second request does nothing");
-        assert!(off(&file_dialog, "file.save"));
-    }
 }

@@ -2,6 +2,7 @@ mod uniform_sample;
 
 use craft_texture::{Image, Kind};
 use snipematerial_core::OutputFormat;
+pub(crate) use uniform_sample::UniformSample;
 
 /// Resample one stored input level at destination pixel centers.
 pub fn resize_input_level(image: &Image, width: u32, height: u32, format: OutputFormat, tiling: [bool; 2]) -> Image {

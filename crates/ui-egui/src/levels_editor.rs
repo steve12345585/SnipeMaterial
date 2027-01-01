@@ -1,10 +1,13 @@
 use craft_behavior::value::{EditEvent, EditEvents, Mixed};
-use craft_imaging::ui::adjust::{Levels, LevelsEditor, LevelsPart};
+use craft_imaging::ui::adjust::{Levels, LevelsEditor, LevelsFields, LevelsPart};
+use craft_ui::style::DataChannel;
 use craft_imaging::ui::histogram::{ChannelColor, HistogramData};
 use craft_ui::contract::{Bind, Show as _};
 use craft_ui::display::{Shade, Text};
 use egui::Ui;
+use snipematerial_engine::HistogramChannel;
 use snipematerial_engine::core::{Node, NodeId, Value};
+use snipematerial_engine::eval::NodeOutput;
 use snipematerial_engine::image::{Image, Kind};
 use serde_json::json;
 use std::sync::Arc;
@@ -84,7 +87,7 @@ fn mid_of(gamma: f64) -> f32 {
 }
 
 /// The histogram of what feeds the node's input, computed once per cooked result.
-fn input_histogram(app: &mut SnipeMaterialApp, node: NodeId) -> Option<Arc<HistogramData>> {
+fn input_histogram(app: &mut SnipeMaterialApp, ui: &Ui, node: NodeId, channel: HistogramChannel) -> Option<Arc<HistogramData>> {
     let graph = app.session.graph().ok()?;
     let connection = graph.input_of(node, "input")?;
     let port = app.session.output_ports(connection.from).iter().position(|port| *port == connection.from_port)?;
@@ -95,12 +98,12 @@ fn input_histogram(app: &mut SnipeMaterialApp, node: NodeId) -> Option<Arc<Histo
         return Some(data.clone());
     }
 
-    let ink = match channel {
-        HistogramChannel::Red => ChannelColor::Red,
-        HistogramChannel::Green => ChannelColor::Green,
-        HistogramChannel::Blue => ChannelColor::Blue,
-        _ => ChannelColor::Neutral,
-    };
+    let ink = ChannelColor::Channel(match channel {
+        HistogramChannel::Red => DataChannel::Red,
+        HistogramChannel::Green => DataChannel::Green,
+        HistogramChannel::Blue => DataChannel::Blue,
+        _ => DataChannel::Luma,
+    });
     let host = |image: &Image| {
         let bins = crate::view2d::channel_bins(image, channel);
         bins.first().map(|bins| HistogramData::tone(&bins[..], ink))
@@ -164,7 +167,12 @@ fn moves(events: &EditEvents<Levels>, part: LevelsPart, current: f32) -> bool {
 
 /// The editor for Levels node `n`
 pub fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, n: &Node) {
-    let current = values(n);
+    let mut channel = app.controls_for(n.id).histogram_channel;
+    let choices: Vec<_> =
+        HistogramChannel::ALL.into_iter().filter(|c| *c != HistogramChannel::Rgb).map(|c| craft_ui::contract::Entry::new(c, tr(c.label()))).collect();
+    let _ = craft_ui::pickers::Select::new(tr("Histogram channel"), Bind::bound(&mut channel), &choices).show(ui);
+    app.controls_for(n.id).histogram_channel = channel;
+    let current = settings(n, channel);
     let levels = Levels::new(f64::from(current[0]), gamma_of(current[1]), f64::from(current[2]), f64::from(current[3]), f64::from(current[4]));
     let data = input_histogram(app, ui, n.id, channel);
     let mut editor = LevelsEditor::new(tr("Levels"), Bind::given(levels))
@@ -173,7 +181,7 @@ pub fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, n: &Node) {
         // Four steps of 0.001 keep the input ends 0.004 apart
         .min_gap(4.0)
         .gamma_range(gamma_of(MID_RANGE.1)..=gamma_of(MID_RANGE.0))
-        .fields(false)
+        .fields(LevelsFields::Never)
         .transfer();
 
     // Handles of parameters driven by an input or a function are left alone

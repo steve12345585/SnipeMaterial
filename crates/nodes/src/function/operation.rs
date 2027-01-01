@@ -173,20 +173,26 @@ pub(super) fn evaluate(
             };
             let image = context.images.get(index).and_then(Option::as_ref);
             let uniform_sampler = context.scope == super::FunctionScope::ValueProcessor || context.scope.is_pattern();
-            let pixel = match image {
-                Some(image) if uniform_sampler => {
-                    let format = context.image_formats.get(index).copied().unwrap_or(snipematerial_core::OutputFormat::F32);
-                    crate::texture_sampler::sample_uniform(image, [position[0], position[1]], format, bilinear, repeat)
-                }
-                Some(image) if context.scope == super::FunctionScope::PixelProcessor => {
-                    let format = context.image_formats.get(index).copied().unwrap_or(snipematerial_core::OutputFormat::F32);
-                    crate::texture_sampler::sample_pixel(image, [position[0], position[1]], format, bilinear, repeat)
-                }
-                Some(image) if !bilinear => {
-                    image.get((position[0] * image.width() as f32).floor() as i64, (position[1] * image.height() as f32).floor() as i64, repeat)
-                }
-                Some(image) => image.sample_stored(position[0], position[1], context.tile),
-                None => [0.0; 4],
+            let uv = [position[0], position[1]];
+            let (pixel, kind) = if let Some(sample) = sample.filter(|_| uniform_sampler) {
+                sample(index, uv, bilinear, repeat)?.map_or(([0.0; 4], None), |(pixel, kind)| (pixel, Some(kind)))
+            } else {
+                let pixel = match image {
+                    Some(image) if uniform_sampler => {
+                        let format = context.image_formats.get(index).copied().unwrap_or(snipematerial_core::OutputFormat::F32);
+                        crate::texture_sampler::sample_uniform(image, uv, format, bilinear, repeat)
+                    }
+                    Some(image) if context.scope == super::FunctionScope::PixelProcessor => {
+                        let format = context.image_formats.get(index).copied().unwrap_or(snipematerial_core::OutputFormat::F32);
+                        crate::texture_sampler::sample_pixel(image, uv, format, bilinear, repeat)
+                    }
+                    Some(image) if !bilinear => {
+                        image.get((position[0] * image.width() as f32).floor() as i64, (position[1] * image.height() as f32).floor() as i64, repeat)
+                    }
+                    Some(image) => image.sample_stored(position[0], position[1], context.tile),
+                    None => [0.0; 4],
+                };
+                (pixel, image.map(craft_texture::Image::kind))
             };
 
             if op == "samplecol" {

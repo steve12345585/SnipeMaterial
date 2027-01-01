@@ -13,7 +13,7 @@ pub(crate) struct GraphParent {
 }
 
 impl GraphParent {
-    pub(super) fn capture(app: &mut crate::SnipeMaterialApp) -> Self {
+    pub(super) fn capture(app: &mut crate::SnipeMaterialApp, instance: NodeId) -> Self {
         Self {
             instance,
             document: app.session.document_id,

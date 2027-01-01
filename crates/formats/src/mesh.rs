@@ -5,8 +5,8 @@
 use std::collections::{HashMap, HashSet};
 
 use craft_mesh::{Limits, Scene};
-use snipematerial_geom::Mesh;
-use snipematerial_geom::glam::{Vec2, Vec3};
+use snipematerial_geom::glam::{Vec2, Vec3, Vec4};
+use snipematerial_geom::{Mesh, SubMesh};
 
 use crate::{FormatError, Result};
 

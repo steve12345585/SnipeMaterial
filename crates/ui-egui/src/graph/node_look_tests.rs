@@ -1,6 +1,6 @@
 //! Reading values and node titles on the graph canvas.
 
-use egui::{Color32, Event, Key, Modifiers, Rect};
+use egui::{Modifiers, Rect};
 use snipematerial_engine::{core::NodeId, new_session};
 use serde_json::json;
 
@@ -50,43 +50,8 @@ fn check_title_hover(frames: &mut Frames, id: NodeId, kind: NodeType<'_>) {
     frames.run(vec![egui::Event::PointerGone], Modifiers::NONE);
     settle(frames);
 
-/// A material graph, an FX-Map and a function graph, each laid out with a few cards; the material graph's output node
-/// is the one that carried an icon in its header.
-fn each_graph_type() -> Vec<(&'static str, Frames)> {
-    let mut material = Frames::new(new_session());
-    add(&mut material, "uniform", [0.0, 0.0]);
-    add(&mut material, "input_value", [300.0, 0.0]);
-    add(&mut material, "blend", [600.0, 0.0]);
-    add(&mut material, "output", [900.0, 0.0]);
-    material.app.ui.frame_all = true;
-    settle(&mut material);
-
-    // A new FX-Map opens with its root node; a processor's function graph draws the function cards checked below.
-    let mut fx_map = Frames::new(new_session());
-    let node = add(&mut fx_map, "fx_map", [0.0, 0.0]);
-    open_embedded(&mut fx_map, node);
-
-    let mut session = new_session();
-    snipematerial_engine::execute(&mut session, "file.new", &json!({"kind": "function"})).unwrap();
-    let mut function = snipematerial_engine::core::FunctionGraph::default();
-    function.add_constant(snipematerial_engine::core::Value::Float3([1.0, 2.0, 3.0]));
-    let multiply = function.add("mul", &[], None);
-    function.nodes[1].pos = [256.0, 64.0];
-    function.output = Some(multiply);
-    snipematerial_engine::execute(&mut session, "graph.function.set", &json!({"function": function})).unwrap();
-    let mut function = Frames::new(session);
-    settle(&mut function);
-    vec![("material", material), ("fx_map", fx_map), ("function", function)]
-}
-
-/// The cards on the canvas, Dots left out.
-fn cards(frames: &Frames) -> Vec<Rect> {
-    frames.app.graph.rects.iter().map(|(_, rect)| *rect).filter(|rect| rect.width() > 30.0).collect()
-}
-
-/// `card`'s header band on screen: 18 of the card's 100 units, from its top.
-fn band_of(card: Rect) -> Rect {
-    Rect::from_min_size(card.min, egui::vec2(card.width(), 18.0 * card.height() / 100.0))
+    assert!(frames.paints_node_tone(header, kind), "the header band should return when the pointer leaves");
+    assert!(title_visible(frames), "{title} should return when the pointer leaves");
 }
 
 #[test]
@@ -156,6 +121,8 @@ fn function_cards_keep_their_titles_on_hover_and_show_values_without_fields() {
     snipematerial_engine::execute(&mut session, "file.new", &json!({"kind": "function"})).unwrap();
     let mut function = snipematerial_engine::core::FunctionGraph::default();
     let constant = function.add_constant(snipematerial_engine::core::Value::Float(2.5));
+    function.add_constant(snipematerial_engine::core::Value::Float4([1.0, 2.0, 3.0, 4.0]));
+    function.nodes[1].pos = [256.0, 64.0];
     function.output = Some(constant);
     snipematerial_engine::execute(&mut session, "graph.function.set", &json!({"function": function})).unwrap();
     let mut frames = Frames::new(session);

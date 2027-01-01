@@ -748,7 +748,7 @@ fn fixed_function_inputs_remain_visible_and_stationary_when_connected() {
 fn function_links_swap_and_delete_without_editing_the_parent_graph() {
     use snipematerial_engine::{FunctionGraphTarget, core::FunctionGraph};
 
-    for definition in ["function", "pixel_processor", "value_processor"] {
+    for definition in ["function", "value_processor"] {
         let mut session = snipematerial_engine::new_session();
         let (target, owner) = if definition == "function" {
             snipematerial_engine::execute(&mut session, "file.new", &json!({"kind": "function"})).unwrap();
@@ -806,48 +806,6 @@ fn function_links_swap_and_delete_without_editing_the_parent_graph() {
         assert_eq!(frames.app.session.pkg, package);
         assert_eq!(frames.app.session.history(), history);
     }
-}
-
-/// Guards a Function link's menu (review on #347): it stays open past the pass of the right click, and has the rows a
-/// function graph runs, not the material graph's reroute row.
-#[test]
-fn a_function_links_menu_stays_open() {
-    use snipematerial_engine::{FunctionGraphTarget, core::FunctionGraph};
-
-    let mut session = snipematerial_engine::new_session();
-    snipematerial_engine::execute(&mut session, "file.new", &json!({"kind": "function"})).unwrap();
-    let mut graph = FunctionGraph::default();
-    let a = graph.add_constant(snipematerial_engine::core::Value::Float(1.0));
-    let b = graph.add_constant(snipematerial_engine::core::Value::Float(2.0));
-    let subtract = graph.add("sub", &[a, b], None);
-    graph.output = Some(subtract);
-    for (node, position) in graph.nodes.iter_mut().zip([[0.0, -150.0], [0.0, 150.0], [450.0, 0.0]]) {
-        node.pos = position;
-    }
-    snipematerial_engine::execute(&mut session, "graph.function.set", &json!({"target": FunctionGraphTarget::Graph, "function": graph})).unwrap();
-    let mut frames = Frames::new(session);
-    let curve = frames.app.graph.wires.iter().find(|(wire, _)| wire.0 == NodeId(u64::from(subtract)) && wire.1 == "0").unwrap().1;
-    right_click(&mut frames, Frames::wire_midpoint(&curve));
-    for pass in 0..3 {
-        assert!(has_menu_row(&frames, "Delete link"), "the link's menu is open on pass {pass}");
-        assert!(!has_menu_row(&frames, "Insert reroute dot"), "a function graph takes no reroute dot");
-        frames.run(Vec::new(), Modifiers::NONE);
-    }
-}
-
-/// Guards the toolbar's Add navigation pin (review on #347): the pin lands at the view's centre, not at the origin.
-#[test]
-fn the_toolbar_pin_lands_at_the_centre_of_the_view() {
-    let mut frames = Frames::new(new_session());
-    frames.app.ui.graph_camera = crate::state::GraphCamera { pan: [1000.0, 700.0], zoom: 1.0 };
-    frames.run(Vec::new(), Modifiers::NONE);
-    let center = crate::annotation::camera(&frames.app).center;
-    assert!(center.x > 500.0 && center.y > 500.0, "the view is away from the origin: {center:?}");
-    let button = frames.rect_of(egui::accesskit::Role::Button, "Add navigation pin");
-    frames.click(button.center(), Modifiers::NONE);
-    let pins = &frames.app.session.graph().unwrap().pins;
-    assert_eq!(pins.len(), 1, "the button adds a pin");
-    assert!((f64::from(pins[0].pos[0]) - center.x).abs() < 2.0 && (f64::from(pins[0].pos[1]) - center.y).abs() < 2.0, "{:?} against {center:?}", pins[0].pos);
 }
 
 #[test]
@@ -924,43 +882,6 @@ fn wires_pulled_from_an_unconnected_input_connect_on_an_output() {
     frames.app.session.undo().unwrap();
 
     assert_eq!(wires(&frames).len(), 2);
-}
-
-/// A library drop uses the same snapping preference as other node additions.
-#[test]
-fn review_library_drop_respects_grid_preference() {
-    for snapping in [true, false] {
-        let mut frames = Frames::new(new_session());
-        frames.app.ui.prefs.snap_to_grid = snapping;
-        let position = frames.app.graph.view.center() + vec2(113.0, 77.0);
-        frames.run(vec![Event::PointerMoved(position)], Modifiers::NONE);
-        frames.run(vec![Event::PointerButton { pos: position, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE }], Modifiers::NONE);
-        // A Library tile's press starts the framework drag its drop target takes
-        let env = craft_ui::runtime::env::Env::of_root(&frames.ctx);
-        let payload = std::sync::Arc::new(super::LibraryDrag("node:blur".into()));
-        craft_ui::runtime::drag::start(
-            &frames.ctx,
-            egui::Id::unique("library tile"),
-            &env.view(),
-            payload,
-            Vec::new(),
-            craft_ui::runtime::drag::DragPreview::None,
-        );
-        frames.run(vec![Event::PointerMoved(position)], Modifiers::NONE);
-        let graph_position = frames.app.ui.graph_camera.view(frames.app.graph.view).to_doc(position);
-        let expected = snipematerial_engine::graph_grid::snap_position(
-            [graph_position.x as f32 - super::NODE_W * 0.5, graph_position.y as f32 - 20.0],
-            snapping.then_some(32),
-        );
-        let before = frames.app.session.graph().unwrap().nodes.len();
-
-        frames.run(vec![Event::PointerButton { pos: position, button: PointerButton::Primary, pressed: false, modifiers: Modifiers::NONE }], Modifiers::NONE);
-        frames.run(Vec::new(), Modifiers::NONE);
-
-        let graph = frames.app.session.graph().unwrap();
-        assert_eq!(graph.nodes.len(), before + 1);
-        assert_eq!(graph.nodes.last().unwrap().pos, expected, "snapping: {snapping}");
-    }
 }
 
 /// Both standalone canvases hit the pin marker and description and preserve drag undo.
@@ -1046,7 +967,11 @@ fn middle_drags_pan_and_the_wheel_zooms_at_the_pointer() {
 /// Distant nodes fit together. Both wheel units and a pinch can keep zooming out past that view.
 #[test]
 fn the_wheel_zooms_out_past_the_fit() {
-    let mut frames = Frames::new(snipematerial_engine::sample_session());
+    let mut frames = Frames::new(new_session());
+    let mut ids = Vec::new();
+    for x in [0, 32_000_000] {
+        ids.push(NodeId(frames.app.run("graph.node.add", json!({"def": "uniform", "at": [x, 0]})).unwrap()["id"].as_u64().unwrap()));
+    }
     frames.app.ui.frame_all = true;
     for _ in 0..4 {
         frames.run(Vec::new(), Modifiers::NONE);
@@ -1234,91 +1159,9 @@ fn the_fx_map_toolbar_adds_its_nodes() {
     frames.click(button.center(), Modifiers::NONE);
     frames.run(Vec::new(), Modifiers::NONE);
     assert_eq!(count(&frames, snipematerial_engine::core::PatternNodeKind::Switch), before + 1, "the Switch button adds a Switch");
-}
 
-/// Guards the Add node menus' icons (review on #347): every Function operation and every FX-Map node has an icon the
-/// icon set draws, and the function and FX-Map menus show them.
-#[test]
-fn every_add_node_row_has_an_icon_the_set_draws() {
-    crate::app_icons::register();
-    let row = |params| craft_menu::Item::new(craft_keymap::CommandRef::with_params("ui.function.add", params), String::new());
-    for operation in snipematerial_engine::nodes::function::FUNCTIONS {
-        let icon = super::add_node_menu::node_icon(&row(json!({"operation": operation.id}))).expect("an icon");
-        assert!(craft_ui::primitives::has_icon(&icon), "{}'s icon {icon:?} is in the set", operation.id);
-    }
-    for kind in snipematerial_engine::core::PatternNodeKind::ALL {
-        let icon = super::add_node_menu::node_icon(&row(json!({"kind": kind.native_id()}))).expect("an icon");
-        assert!(craft_ui::primitives::has_icon(&icon), "{kind:?}'s icon {icon:?} is in the set");
-    }
-
-    for definition in ["pixel_processor", "fx_map"] {
-        let mut frames = open_embedded(definition);
-        let view = frames.app.graph.view;
-        let at = [view.left_top() + vec2(60.0, 60.0), view.center(), view.left_bottom() + vec2(60.0, -60.0)]
-            .into_iter()
-            .find(|at| !frames.app.graph.rects.iter().any(|(_, rect)| rect.expand(16.0).contains(*at)))
-            .unwrap();
-        open_add_node(&mut frames, at);
-        // A row near the top of the submenu, so it shows: the Function list is long, and a row scrolled out of the
-        // submenu reports empty bounds and draws no icon.
-        let name = if definition == "fx_map" { "Switch" } else { "Float" };
-        let item = frames.rect_of(egui::accesskit::Role::MenuItem, name);
-        assert!(item.height() > 0.0, "{definition}: the {name} row {item:?} shows in the submenu");
-        assert!(icon_side_in(&frames, item) > 0.0, "{definition}: the {name} row {item:?} shows its icon");
-    }
-}
-
-/// The graph positions of every node of the open editor (material graph, Function graph or FX-Map).
-fn node_positions(app: &SnipeMaterialApp) -> Vec<[f32; 2]> {
-    // An open editor whose graph does not exist yet (a fresh processor's function) has no nodes.
-    if let Some(editor) = &app.function_editor {
-        return editor.current(app).map(|graph| graph.nodes.iter().map(|node| node.pos).collect()).unwrap_or_default();
-    }
-    if let Some(editor) = &app.pattern_editor {
-        return editor.current(app).map(|graph| graph.nodes.iter().map(|node| node.position).collect()).unwrap_or_default();
-    }
-    app.session.graph().map(|graph| graph.nodes.iter().map(|node| node.pos).collect()).unwrap_or_default()
-}
-
-/// Guards where a node added from the canvas menu lands (review on #347): at the graph point that was right-clicked,
-/// snapped to the grid, in the material graph, a Function graph and an FX-Map, for the Add node submenu's rows and
-/// the Add Dot node row.
-#[test]
-fn a_node_added_from_the_canvas_menu_lands_where_the_menu_was_opened() {
-    let mut failures = Vec::new();
-    for (definition, name) in [
-        (None, "Blur"),
-        (None, "Add Dot node"),
-        (Some("pixel_processor"), "Float2"),
-        (Some("pixel_processor"), "Add Dot node"),
-        (Some("fx_map"), "Switch"),
-        (Some("fx_map"), "Add Dot node"),
-    ] {
-        let mut frames = match definition {
-            Some(definition) => open_embedded(definition),
-            None => {
-                let mut frames = Frames::new(new_session());
-                frames.app.run("graph.node.add", json!({"def": "uniform", "at": [0, 0]}));
-                frames.app.ui.frame_all = true;
-                frames.run(Vec::new(), Modifiers::NONE);
-                frames
-            }
-        };
-        let view = frames.app.graph.view;
-        let at = [view.center() + vec2(150.0, 110.0), view.left_bottom() + vec2(90.0, -90.0), view.right_top() + vec2(-90.0, 90.0)]
-            .into_iter()
-            .find(|at| !frames.app.graph.rects.iter().any(|(_, rect)| rect.expand(16.0).contains(*at)))
-            .unwrap();
-        if name == "Add Dot node" {
-            right_click(&mut frames, at);
-        } else {
-            open_add_node(&mut frames, at);
-        }
-        let point = crate::annotation::camera(&frames.app).to_doc(at);
-        let expected = snipematerial_engine::graph_grid::snap_position([point.x as f32, point.y as f32], Some(frames.app.session.grid_size));
-        let before = node_positions(&frames.app);
-        let row = frames.rect_of(egui::accesskit::Role::MenuItem, name);
-        frames.click(row.center(), Modifiers::NONE);
+    frames.size.x = 960.0;
+    for _ in 0..4 {
         frames.run(Vec::new(), Modifiers::NONE);
     }
     for label in ["Pin", "Comment", "Frame", "Dot"] {

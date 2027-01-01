@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use craft_nightly::AppProfileSpec;
 
-/// Canonical lowercase app identifier shared with Snipe Hub.
+/// Canonical lowercase app identifier shared with ArtCraft Launcher.
 pub const APP_ID: &str = "snipematerial";
 
 /// The private recovery folder inside the nightly profile (the same name the stable app's autosave
@@ -59,24 +59,20 @@ fn add_windows_install_roots(roots: &mut Vec<PathBuf>, env: &impl Fn(&str) -> Op
 
 fn extra_forbidden_roots(env: &impl Fn(&str) -> Option<OsString>) -> Vec<PathBuf> {
     let mut roots = Vec::new();
-    // Stable Documents/SnipeMaterial folder holding autosaves and exported documents.
+
+    // Stable Documents/SnipeMaterial holds autosaves and exported documents
     if let Some(home) = non_empty_abs(env, "USERPROFILE").or_else(|| non_empty_abs(env, "HOME")) {
         roots.push(home.join("Documents").join("SnipeMaterial"));
     }
 
     #[cfg(target_os = "windows")]
-    {
-        // The MSI's default per-machine folder (snipematerial.wxs).
-        for key in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
-            if let Some(base) = non_empty_abs(env, key) {
-                roots.push(base.join("SnipeMaterial"));
-            }
-        }
-    }
+    add_windows_install_roots(&mut roots, env);
+
     #[cfg(all(unix, not(target_os = "macos")))]
     {
         roots.extend(["/usr/bin/snipematerial", "/usr/local/bin/snipematerial", "/opt/snipematerial"].map(PathBuf::from));
-        // The stable Flatpak keeps its data in its own per-app folder.
+
+        // The stable Flatpak keeps its data in its own per-app folder
         if let Some(home) = non_empty_abs(env, "HOME") {
             roots.push(home.join(".var/app/com.snipebrowser.snipematerial"));
         }

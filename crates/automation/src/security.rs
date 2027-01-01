@@ -31,7 +31,7 @@ pub fn token_file(port: u16) -> PathBuf {
 
 /// The headless server and its clients accept any token of 16 to 1024 printable ASCII characters; generated ones are
 /// 64 hex. The desktop app's control channel takes only 64 hexadecimal digits (`apps/snipematerial/src/control_server.rs`).
-fn validate_token(t: &str) -> Result<(), AutomationError> {
+pub fn validate_token(t: &str) -> Result<(), AutomationError> {
     if (16..=1024).contains(&t.len()) && t.bytes().all(|b| b.is_ascii_graphic()) {
         Ok(())
     } else {
@@ -46,7 +46,14 @@ pub fn generate_token() -> Result<String, AutomationError> {
     Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
 }
 
+/// `SNIPEMATERIAL_CONTROL_TOKEN`; an empty (or blank) variable counts as unset, as for every other
+/// variable of the command line (RFC-0018 rule 1.7).
+fn env_token() -> Option<String> {
+    std::env::var(TOKEN_ENV).ok().filter(|t| !t.trim().is_empty())
+}
+
 /// Token for a client of `port`: explicit, else `SNIPEMATERIAL_CONTROL_TOKEN`, else the token file.
+/// A blank value counts as not given.
 pub fn client_token(port: u16, supplied: Option<String>) -> Result<String, AutomationError> {
     let token = match supplied.filter(|t| !t.trim().is_empty()).or_else(env_token) {
         Some(t) => t,

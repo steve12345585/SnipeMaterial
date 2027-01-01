@@ -1,5 +1,5 @@
 use crate::{Cooked, identifier};
-use snipematerial_core::{ComponentUsage, Graph, Node, NodeId, Value};
+use snipematerial_core::{ComponentUsage, Graph, Node, NodeId};
 
 pub fn output_usage(node: &Node) -> &'static str {
     ComponentUsage::from_index(node.primary_usage_index()).id

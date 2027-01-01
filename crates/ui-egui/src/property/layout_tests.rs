@@ -3,26 +3,23 @@
 use std::sync::Arc;
 
 use crate::{SnipeMaterialApp, UiState};
-use egui::Rect;
+use craft_host::{PickKind, Picked, ScriptedFiles};
 use egui::accesskit::Role;
 use egui_kittest::Harness;
-use egui_kittest::kittest::{By, Queryable};
-use snipematerial_engine::core::{FunctionGraph, NodeId, PatternGraph, PatternNodeKind, Value};
+use egui_kittest::kittest::{By, NodeT as _, Queryable};
 use serde_json::json;
 
 /// The panel's width, as narrow as a docked Properties panel usually is.
 const WIDTH: f32 = 320.0;
 
-/// The Properties panel showing what `app` inspects. Set `MC_SNAPSHOT_DIR` to also render it to `<dir>/<name>.png`.
+/// The Properties panel showing what `app` inspects. Set `MC_SNAPSHOT_DIR` to also render it to `<dir>/properties-<name>.png`.
 fn panel(app: SnipeMaterialApp, name: &str) -> Harness<'static, SnipeMaterialApp> {
     let mut harness = Harness::builder()
         .with_size(egui::vec2(WIDTH, 1600.0))
         .with_pixels_per_point(1.0)
-        .with_context_setup(|ctx| {
-            SnipeMaterialApp::install_headless_runtime(ctx, None).expect("runtime");
-        })
-        .wgpu()
+        .with_context_setup(super::input::install_decimal_point_runtime)
         .build_ui_state(|ui, app: &mut SnipeMaterialApp| super::show(app, ui), app);
+
     harness.run();
 
     if let Some(dir) = std::env::var_os("MC_SNAPSHOT_DIR") {
@@ -33,74 +30,34 @@ fn panel(app: SnipeMaterialApp, name: &str) -> Harness<'static, SnipeMaterialApp
     harness
 }
 
-/// A material graph's Transformation 2D node: vector, matrix, choice, integer and colour rows, and the base parameters.
-fn material_node() -> Harness<'static, SnipeMaterialApp> {
+fn verify_resource_picker(node_definition: &str, import_label: &str, other_label: &str, expected_extension: &str, other_extension: &str) {
+    let files = Arc::new(ScriptedFiles::held());
     let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
-    let id = app.run("graph.node.add", json!({"def": "transformation"})).unwrap()["id"].as_u64().unwrap();
+    app.host = Arc::new(app.host.with_files(files.clone()));
+    let id = app.run("graph.node.add", json!({"def": node_definition})).unwrap()["id"].as_u64().unwrap();
     app.run("graph.select", json!({"ids": [id]})).unwrap();
     let mut harness = panel(app, node_definition);
     let button = |label| By::new().role(Role::Button).label(crate::i18n::tr(label));
 
-/// A material graph with no node selected: the graph's own properties.
-fn material_graph() -> Harness<'static, SnipeMaterialApp> {
-    let app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
-    assert!(app.session.selection.is_empty(), "a new session selects no node");
-    panel(app, "material-graph")
-}
+    harness.get(button(import_label)).focus();
+    harness.run();
+    assert!(harness.get(button(import_label)).is_focused());
+    assert!(harness.query(button(other_label)).is_none());
 
-/// An FX-Map's Quadrant node.
-fn fx_map() -> Harness<'static, SnipeMaterialApp> {
-    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
-    let owner = NodeId(app.run("graph.node.add", json!({"def": "fx_map"})).unwrap()["id"].as_u64().unwrap());
-    let graph = PatternGraph::with_root(PatternNodeKind::Quadrant);
-    let root = graph.nodes[0].id;
-    app.run("graph.pattern.set", json!({"id": owner.0, "pattern": graph})).unwrap();
-    let mut editor = crate::pattern::PatternEditor::new(app.session.graph, owner);
-    editor.selection = vec![root];
-    app.pattern_editor = Some(editor);
-    panel(app, "fx-map")
-}
+    harness.key_press(egui::Key::Enter);
+    harness.run();
 
-/// A function graph's float constant.
-fn function_node() -> Harness<'static, SnipeMaterialApp> {
-    let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), UiState::default());
-    app.run("file.new", json!({"kind": "function"})).unwrap();
-    let mut graph = FunctionGraph::default();
-    let id = graph.add_constant(Value::Float(0.5));
-    app.run("graph.function.set", json!({"function": graph})).unwrap();
-    let mut editor = crate::function::FunctionEditor::standalone(app.session.graph);
-    editor.selection = vec![id];
-    app.function_editor = Some(editor);
-    panel(app, "function-node")
-}
+    let requests = files.requests();
+    let [request] = requests.as_slice() else { panic!("expected one file picker, got {requests:?}") };
 
-/// The rects of the nodes of `role`.
-fn rects(harness: &Harness<'static, SnipeMaterialApp>, role: Role) -> Vec<Rect> {
-    harness.query_all(By::new().role(role)).map(|node| node.rect()).collect()
-}
+    let mut extensions = request.filters.iter().flat_map(|filter| &filter.extensions);
+    assert_eq!(request.kind, PickKind::Open);
+    assert!(extensions.clone().any(|extension| extension == expected_extension), "{request:?}");
+    assert!(!extensions.any(|extension| extension == other_extension), "{request:?}");
 
-/// Each slider's track with the number on its line after it.
-fn sliders(harness: &Harness<'static, SnipeMaterialApp>) -> Vec<(Rect, Rect)> {
-    let numbers = rects(harness, Role::SpinButton);
-    rects(harness, Role::Slider)
-        .into_iter()
-        .filter_map(|track| {
-            let number = numbers
-                .iter()
-                .filter(|number| (number.center().y - track.center().y).abs() < 6.0 && number.left() >= track.right() - 0.5)
-                .min_by(|a, b| a.left().total_cmp(&b.left()))?;
-            Some((track, *number))
-        })
-        .collect()
-}
-
-/// The left of the leftmost and the right of the rightmost editable control: the panel's inner edges.
-fn insets(harness: &Harness<'static, SnipeMaterialApp>) -> (f32, f32) {
-    let controls: Vec<Rect> = [Role::Slider, Role::SpinButton, Role::ComboBox, Role::TextInput].into_iter().flat_map(|role| rects(harness, role)).collect();
-    assert!(!controls.is_empty(), "the panel shows controls");
-    let left = controls.iter().map(|rect| rect.left()).fold(f32::INFINITY, f32::min);
-    let right = controls.iter().map(|rect| rect.right()).fold(f32::NEG_INFINITY, f32::max);
-    (left, WIDTH - right)
+    assert!(files.answer(Picked::Cancelled).is_some());
+    crate::native_dialogs::poll(harness.state_mut());
+    assert!(!crate::native_dialogs::pending(harness.state()));
 }
 
 #[test]

@@ -21,7 +21,7 @@ use std::sync::mpsc::TryRecvError;
 use std::time::Duration;
 
 use egui::{ColorImage, Rect, TextureOptions, vec2};
-use snipematerial_engine::View3d;
+use snipematerial_engine::{View3d, eval::NodeOutput, geom::Mesh, image::Image};
 use snipematerial_render::{Lighting, Maps, Scene, Settings};
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -185,7 +185,7 @@ fn rendered_part(view: View3d) -> View3d {
     }
 }
 
-fn content_key(app: &SnipeMaterialApp, size: (u32, u32), pixels: (u32, u32), relief_shown: Option<u64>) -> u64 {
+fn content_key(app: &SnipeMaterialApp, size: (u32, u32), pixels: (u32, u32), relief_shown: Option<u64>) -> (u64, u64) {
     use std::hash::{DefaultHasher, Hash, Hasher};
 
     let mut hasher = DefaultHasher::new();
@@ -203,9 +203,14 @@ fn content_key(app: &SnipeMaterialApp, size: (u32, u32), pixels: (u32, u32), rel
     (hasher.finish(), content)
 }
 
-/// Keep the 3D view's texture up to date: a quick frame right away while the camera moves, the
-/// full-quality one once the view's size and the camera have rested for [`SETTLE`].
-pub(super) fn render(app: &mut SnipeMaterialApp, ctx: &egui::Context, rect: Rect, moving: bool) {
+/// Keep the 3D view's texture up to date: a quick frame right away while the camera moves (`wheeled`
+/// when a wheel step moved it), the full-quality one once the view's size and the camera have rested
+/// (see [`rest_pause`]).
+pub(super) fn render(app: &mut SnipeMaterialApp, ctx: &egui::Context, rect: Rect, moving: bool, wheeled: bool) {
+    if let Some(pin) = &mut app.view3d.pinned {
+        pin.update(&app.session);
+    }
+
     let now = ctx.input(|input| input.time);
     let size = view_size(rect);
     let resized = app.view3d.size.is_some_and(|last| last != size);
@@ -336,8 +341,8 @@ fn collect(app: &mut SnipeMaterialApp, ctx: &egui::Context, key: u64) {
     }
 }
 
-/// The plain scene of the current view and its cache key, building it when the scene changed.
-pub(super) fn base_scene(app: &mut SnipeMaterialApp) -> (String, Arc<Scene>) {
+/// The cache key of the current view's plain scene
+fn scene_key(app: &SnipeMaterialApp) -> String {
     let view = &app.session.view3d;
     match (&*view.scene, &app.session.custom_mesh) {
         ("custom", Some((name, _))) => format!("custom:{name}:{}", app.session.custom_mesh_generation),
@@ -505,19 +510,22 @@ fn spawn_build<T: Send + Sync + 'static>(ctx: &egui::Context, key: String, build
 }
 
 /// What the displaced scene depends on (scene, height output cook, relief settings, normal map); `None` when nothing is raised.
+#[cfg(test)]
 fn relief_key(app: &SnipeMaterialApp, scene_key: &str, maps: &Maps) -> Option<u64> {
+    relief_key_for_maps(app, scene_key, maps.height.is_some(), maps.normal.is_some())
+}
+
+fn relief_key_for_maps(app: &SnipeMaterialApp, scene_key: &str, has_height: bool, has_normal: bool) -> Option<u64> {
     use std::hash::{DefaultHasher, Hash, Hasher};
 
-    let view = &app.session.rendered_view3d();
+    let view = &super::pinned_material::rendered_view(app);
     let relief = snipematerial_render::relief_of(view)?;
-    if maps.height.is_none() || relief.depth <= 0.0 {
+    if !has_height || relief.depth <= 0.0 {
         return None;
     }
 
-    let sources = app.session.material_preview.sources(&app.session.pkg);
-    let height_source = sources.get(&snipematerial_engine::core::MaterialChannel::Height)?;
-    let height_cook = app.session.material_source_key(height_source);
-    let shaded_by_normal_map = maps.normal.is_some() && view.uses("geometryNormal");
+    let height_cook = super::pinned_material::height_key(app)?;
+    let shaded_by_normal_map = has_normal && view.uses("geometryNormal");
     let [repeats_u, repeats_v] = snipematerial_render::uv_repeats(view);
 
     let mut hasher = DefaultHasher::new();
@@ -529,11 +537,29 @@ fn relief_key(app: &SnipeMaterialApp, scene_key: &str, maps: &Maps) -> Option<u6
     Some(hasher.finish())
 }
 
-/// Collect a finished relief build or start a missing one; returns the key of the displaced scene shown (`None` = plain mesh).
-fn update_relief(app: &mut SnipeMaterialApp, ctx: &egui::Context) -> Option<u64> {
-    let (scene_key, base) = base_scene(app);
-    let maps = Maps::from_usages(app.session.material_maps());
-    let wanted = relief_key(app, &scene_key, &maps);
+/// Whether a new relief is raised on the device ([`snipematerial_render::raised_height_on_device`]):
+/// while the GPU draws the view and no helper reads the raised mesh on the host. A relief raised
+/// there keeps showing when that changes: helpers, CPU frames and a click that met its raised bounds
+/// get its host copy from the relief worker ([`start_host_copy`]), and exporting it raises the copy
+/// on request ([`Scene::on_host`])
+fn relief_on_device(app: &SnipeMaterialApp) -> bool {
+    !cfg!(target_arch = "wasm32") && app.viewport_gpu_available() && !super::overlays::helpers_shown(app)
+}
+
+/// Collect or start relief. A failed height read leaves the existing frame visible.
+fn update_relief(app: &mut SnipeMaterialApp, ctx: &egui::Context) -> Result<Option<u64>, ()> {
+    collect_relief(app);
+
+    if app.view3d.relief_job.is_none() && relief_off(app) {
+        release_relief(app);
+        return Ok(None);
+    }
+
+    let scene_key = scene_key(app);
+    let outputs = super::pinned_material::outputs(&app.view3d.pinned, &app.session);
+    let height = outputs.iter().find(|(usage, _)| *usage == "height").map(|(_, output)| *output);
+    let has_normal = outputs.iter().any(|(usage, _)| *usage == "normal");
+    let wanted = relief_key_for_maps(app, &scene_key, height.is_some(), has_normal);
 
     // The plain scene shows while a different relief builds, so the old mesh can be released
     if app.view3d.displaced.as_ref().is_some_and(|(key, _)| Some(*key) != wanted) {
@@ -674,21 +700,36 @@ fn build_relief(base: &Arc<Scene>, height: NodeOutput, has_normal: bool, view: &
 
 /// Run `build` on the relief worker; the scene it gives becomes the displaced scene of `key` while that is still wanted
 #[cfg(not(target_arch = "wasm32"))]
-fn start_relief(app: &mut SnipeMaterialApp, ctx: &egui::Context, key: u64, base: Arc<Scene>, maps: Maps, view: View3d) {
+fn spawn_relief(app: &mut SnipeMaterialApp, ctx: &egui::Context, key: u64, build: impl FnOnce() -> Option<Arc<Scene>> + Send + 'static) -> std::io::Result<()> {
     let (tx, rx) = std::sync::mpsc::channel();
     let (repaint, viewport) = (ctx.clone(), ctx.viewport_id());
-    let (thread_base, thread_maps, thread_view) = (base.clone(), maps.clone(), view.clone());
-    let spawned = std::thread::Builder::new().name("snipematerial-relief".into()).spawn(move || {
-        let _ = tx.send(snipematerial_render::raised(&thread_base, &thread_maps, &thread_view, relief_triangles(&thread_view)).map(Arc::new));
+    std::thread::Builder::new().name("snipematerial-relief".into()).spawn(move || {
+        let _ = tx.send(build());
         repaint.request_repaint_of(viewport);
     })?;
 
-    match spawned {
-        Ok(_) => app.view3d.relief_job = Some(ReliefJob { key, rx }),
-        Err(error) => {
-            log::warn!("could not start a 3D view relief thread ({error}); building it here");
-            app.view3d.displaced = snipematerial_render::raised(&base, &maps, &view, relief_triangles(&view)).map(|scene| (key, Arc::new(scene)));
-        }
+    app.view3d.relief_job = Some(ReliefJob { key, rx });
+    Ok(())
+}
+
+/// Read the height and build the displaced scene on a worker thread.
+#[cfg(not(target_arch = "wasm32"))]
+fn start_relief(
+    app: &mut SnipeMaterialApp,
+    ctx: &egui::Context,
+    key: u64,
+    base: Arc<Scene>,
+    height: NodeOutput,
+    has_normal: bool,
+    view: View3d,
+    on_device: bool,
+) {
+    let (thread_base, thread_height, thread_view) = (base.clone(), height.clone(), view.clone());
+    let spawned = spawn_relief(app, ctx, key, move || build_relief(&thread_base, thread_height, has_normal, &thread_view, on_device).map(Arc::new));
+
+    if let Err(error) = spawned {
+        log::warn!("could not start a 3D view relief thread ({error}); building it here");
+        app.view3d.displaced = build_relief(&base, height, has_normal, &view, on_device).map(|scene| (key, Arc::new(scene)));
     }
 }
 
@@ -715,8 +756,17 @@ fn start_host_copy(_app: &mut SnipeMaterialApp, _ctx: &egui::Context) {}
 
 /// The browser has no threads: the displaced scene builds here (the page pauses).
 #[cfg(target_arch = "wasm32")]
-fn start_relief(app: &mut SnipeMaterialApp, _ctx: &egui::Context, key: u64, base: Arc<Scene>, maps: Maps, view: View3d) {
-    app.view3d.displaced = snipematerial_render::raised(&base, &maps, &view, relief_triangles(&view)).map(|scene| (key, Arc::new(scene)));
+fn start_relief(
+    app: &mut SnipeMaterialApp,
+    _ctx: &egui::Context,
+    key: u64,
+    base: Arc<Scene>,
+    height: NodeOutput,
+    has_normal: bool,
+    view: View3d,
+    on_device: bool,
+) {
+    app.view3d.displaced = build_relief(&base, height, has_normal, &view, on_device).map(|scene| (key, Arc::new(scene)));
 }
 
 /// The geometry to render next: current relief when available, otherwise the base mesh
@@ -729,11 +779,12 @@ fn requested_scene(app: &mut SnipeMaterialApp) -> Arc<Scene> {
     if Some(*key) == wanted { displaced.clone() } else { base }
 }
 
-/// Export and picking follow the uploaded frame while replacement work is pending
-pub(super) fn shown_scene(app: &mut SnipeMaterialApp) -> Arc<Scene> {
-    match &app.view3d.shown_scene {
-        Some(frame) => frame.scene.clone(),
-        None => requested_scene(app),
+/// Export and picking follow the uploaded frame while replacement work is pending. Before the
+/// first frame they follow the requested scene once its plain scene is built; `None` while a
+/// worker still builds it, so it is not built a second time here.
+pub(super) fn shown_scene(app: &mut SnipeMaterialApp) -> Option<Arc<Scene>> {
+    if let Some(frame) = &app.view3d.shown_scene {
+        return Some(frame.scene.clone());
     }
 
     current_base(app)?;
@@ -749,9 +800,8 @@ pub(super) fn shown_label(app: &SnipeMaterialApp) -> String {
     app.view3d.shown_scene.as_ref().map_or_else(|| super::scene_label(app), |frame| frame.label.clone())
 }
 
-/// The scene, lighting, maps and settings of the current view. A frame drawn while the camera
-/// moves (`resting` false) leaves out the ambient occlusion rays
-fn inputs(app: &mut SnipeMaterialApp, supersample: u32, resting: bool) -> Option<(FrameScene, Arc<Lighting>, Maps, Settings)> {
+/// The scene, lighting and settings of the current view.
+fn scene_inputs(app: &mut SnipeMaterialApp, supersample: u32, resting: bool) -> Option<(FrameScene, Arc<Lighting>, Settings)> {
     let scene = requested_scene(app);
     let view = super::pinned_material::rendered_view(app);
     let light = lighting(app, &view.environment);
@@ -966,8 +1016,19 @@ fn moving_pixels(view: &View3d, rect: Rect, pixels_per_point: f32, scale: f32) -
 }
 
 /// Render a frame on this thread.
-fn render_now(app: &mut SnipeMaterialApp, (width, height): (u32, u32), supersample: u32, resting: bool) -> Option<Frame> {
-    let (scene, light, maps, settings) = inputs(app, supersample, resting)?;
+fn render_now(app: &mut SnipeMaterialApp, ctx: &egui::Context, (width, height): (u32, u32), supersample: u32, resting: bool) -> Option<Frame> {
+    let (mut scene, light, maps, settings) = inputs(app, ctx, supersample, resting)?;
+
+    // A relief raised on the device is drawn on the CPU from its host copy, raised on the relief worker
+    if scene.scene.raised_on_device() {
+        let Some(host) = scene.scene.on_host_if_built() else {
+            start_host_copy(app, ctx);
+            return None;
+        };
+
+        scene.scene = host;
+    }
+
     let started = crate::now_ms();
     let pixels = snipematerial_render::render(&scene.scene, &maps, &light, &settings, width, height);
     Some(Frame { width, height, pixels, milliseconds: (crate::now_ms() - started) as f32, scene })
@@ -989,8 +1050,14 @@ fn start_full(app: &mut SnipeMaterialApp, ctx: &egui::Context, rect: Rect, key: 
     let (stop, repaint, viewport) = (cancel.clone(), ctx.clone(), ctx.viewport_id());
     let spawned = std::thread::Builder::new().name("snipematerial-view3d".into()).spawn(move || {
         let started = crate::now_ms();
-        let rendered = snipematerial_render::render_cancellable(&scene.scene, &maps, &light, &settings, width, height, &stop);
-        let _ = tx.send(rendered.map(|pixels| Frame { width, height, pixels, milliseconds: (crate::now_ms() - started) as f32, scene }));
+
+        // A relief raised on the device is drawn from its host copy, raised here
+        let scene = scene.scene.on_host().map(|host| FrameScene { scene: host, ..scene });
+        let rendered = scene.and_then(|scene| {
+            let pixels = snipematerial_render::render_cancellable(&scene.scene, &maps, &light, &settings, width, height, &stop)?;
+            Some(Frame { width, height, pixels, milliseconds: (crate::now_ms() - started) as f32, scene })
+        });
+        let _ = tx.send(rendered);
         repaint.request_repaint_of(viewport);
     });
 
@@ -1550,7 +1617,8 @@ mod tests {
     #[test]
     fn relief_tracks_assigned_height_while_another_graph_is_open() {
         let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), crate::UiState::default());
-        app.session.preview_size = Some(16);
+        app.session.view3d.displacement = true;
+        app.session.graph_mut().unwrap().size = [4; 2];
         app.session.cook();
         let (scene_key, _) = base_scene(&mut app);
         let original = relief_key(&app, &scene_key, &Maps::from_usages(app.session.material_maps())).unwrap();
@@ -1566,6 +1634,7 @@ mod tests {
     #[test]
     fn changing_relief_keeps_one_worker_and_discards_stale_geometry() {
         let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), crate::UiState::default());
+        app.session.view3d.displacement = true;
         app.session.cook();
         let (scene_key, base) = base_scene(&mut app);
         let maps = Maps::from_usages(app.session.material_maps());
@@ -1592,7 +1661,8 @@ mod tests {
     #[test]
     fn a_pending_relief_change_keeps_the_scene_of_the_displayed_frame() {
         let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), crate::UiState::default());
-        app.session.preview_size = Some(16);
+        app.session.view3d.displacement = true;
+        app.session.graph_mut().unwrap().size = [4; 2];
         app.session.cook();
         let (scene_key, _) = base_scene(&mut app);
         let maps = Maps::from_usages(app.session.material_maps());
@@ -1623,7 +1693,8 @@ mod tests {
     #[test]
     fn replacing_displayed_frames_releases_each_previous_scene() {
         let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), crate::UiState::default());
-        app.session.preview_size = Some(16);
+        app.session.view3d.displacement = true;
+        app.session.graph_mut().unwrap().size = [4; 2];
         app.session.cook();
         let context = egui::Context::default();
         let mut previous = None;
@@ -1667,6 +1738,7 @@ mod tests {
     #[test]
     fn a_new_relief_key_releases_the_old_displaced_scene_while_the_worker_is_busy() {
         let mut app = SnipeMaterialApp::headless(snipematerial_engine::sample_session(), crate::UiState::default());
+        app.session.view3d.displacement = true;
         app.session.cook();
         let (scene_key, _) = base_scene(&mut app);
         let maps = Maps::from_usages(app.session.material_maps());

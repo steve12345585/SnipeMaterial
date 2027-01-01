@@ -88,13 +88,14 @@ impl Texts {
 /// The window's model for one call of `show`: the rows read and write the draft at `app.ui.preferences.draft`.
 pub(crate) struct PrefsDraft<'a> {
     app: &'a mut SnipeMaterialApp,
+    ctx: egui::Context,
     // Row text includes preview names and an autosave folder path made at run time.
     texts: Texts,
 }
 
 impl<'a> PrefsDraft<'a> {
-    fn new(app: &'a mut SnipeMaterialApp) -> PrefsDraft<'a> {
-        PrefsDraft { app, texts: Texts::new() }
+    fn new(app: &'a mut SnipeMaterialApp, ctx: &egui::Context) -> PrefsDraft<'a> {
+        PrefsDraft { app, ctx: ctx.clone(), texts: Texts::new() }
     }
 
     /// The staged preferences; the committed ones while no draft exists, as nothing has been edited then.
@@ -222,7 +223,7 @@ pub(super) fn slider(ui: &mut Ui, label: &str, value: &mut f64, range: RangeIncl
 
 /// Edits the default 3D view through `edit`. Only an actual change makes a saved default out of the built-in one.
 pub(super) fn edit_view(prefs: &mut Prefs, edit: impl FnOnce(&mut snipematerial_engine::View3d)) {
-    let mut view = prefs.default_view3d.clone().unwrap_or_default();
+    let mut view = prefs.initial_view3d();
     let before = view.clone();
     edit(&mut view);
     if view != before {

@@ -65,7 +65,7 @@ fn picked(selection: &Selection<NodeId>, ids: &[u32]) -> Vec<u32> {
 /// a press, a drag start and a release once, in the pass that took that input, and the given selection is rebuilt
 /// from `editor.selection` each pass, so a second pass in a frame applies nothing again.
 pub(super) fn canvas(app: &mut SnipeMaterialApp, editor: &mut FunctionEditor, ui: &mut Ui) {
-    // A copy, so the kinds borrow the graph while the pass's events edit the session.
+    // Keep a stable graph for painting while events edit the session
     let Some(graph) = editor.current(app).cloned() else { return };
     let shown_key = crate::graph::shown_key(app, &ui.ctx().clone());
     let snap = app.ui.prefs.snap_to_grid && !app.graph.free_move;
@@ -372,10 +372,9 @@ fn moved(app: &mut SnipeMaterialApp, editor: &mut FunctionEditor, edit: &EditEve
     }
 }
 
-/// Takes `wire` off its input.
-fn disconnect(app: &mut SnipeMaterialApp, editor: &FunctionEditor, wire: WireRef) {
+/// Disconnect the links at one port in one edit.
+fn disconnect(app: &mut SnipeMaterialApp, editor: &FunctionEditor, wires: &[WireRef]) {
     let target = editor.command_target().map(snipematerial_engine::SelectionTarget::Function);
-    let wires = vec![wire];
     let mut selected = Selection::default();
     crate::graph::wire_actions::edit(app, wires, &mut selected, target, "graph.wire.delete");
 }

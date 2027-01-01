@@ -11,8 +11,9 @@ pub(super) fn editor_enabled(app: &SnipeMaterialApp, editor: &FunctionEditor, co
                 && editor.current(app).zip(editor.selection.first()).and_then(|(graph, id)| graph.node(*id)).is_some_and(|node| node.instance.is_some()),
         );
     }
+
     let target = editor.command_target().map(snipematerial_engine::SelectionTarget::Function);
-    if let Some(enabled) = crate::graph::wire_actions::enabled(app, command, &editor.selected_wire_refs(app), target.as_ref()) {
+    if let Some(enabled) = crate::graph::wire_actions::enabled(app, command, || editor.selected_wire_refs(app), target.as_ref()) {
         return Some(enabled && editor.current(app).is_some());
     }
 
@@ -57,8 +58,14 @@ pub(super) fn invoke_editor(app: &mut SnipeMaterialApp, editor: &mut FunctionEdi
     }
 
     let wires = editor.selected_wire_refs(app);
-    if command.starts_with("graph.wire.") || (command == "edit.delete" && !wires.is_empty()) {
-        let command = if command == "edit.delete" { "graph.wire.delete" } else { command };
+    if matches!(command, "edit.delete" | "edit.deleteRelink") && !wires.is_empty() {
+        if crate::graph::wire_actions::delete_selection(app, command, editor.selection_parameters(command), &wires) {
+            editor.selection.clear();
+            editor.selected_wires = Default::default();
+        }
+        return true;
+    }
+    if command.starts_with("graph.wire.") {
         let target = editor.command_target().map(snipematerial_engine::SelectionTarget::Function);
         crate::graph::wire_actions::edit(app, &wires, &mut editor.selected_wires, target, command);
         return true;
@@ -140,8 +147,10 @@ pub(crate) fn invoke(app: &mut SnipeMaterialApp, command: &str) -> bool {
 }
 
 pub(super) fn finish_editor(app: &mut SnipeMaterialApp, mut editor: FunctionEditor) {
-    let reference =
-        editor.open_reference.take().and_then(|id| app.run("graph.instance.reference", serde_json::json!({"id": id, "function": editor.command_target()})));
+    let reference = editor.open_reference.take().and_then(|id| {
+        let reference = app.run("graph.instance.reference", serde_json::json!({"id": id, "function": editor.command_target()}))?;
+        Some((snipematerial_engine::core::NodeId(u64::from(id)), reference))
+    });
     app.function_editor = Some(editor);
     if let Some((node, reference)) = reference
         && let Some(graph) = reference.get("graph").and_then(serde_json::Value::as_u64).and_then(|graph| usize::try_from(graph).ok())

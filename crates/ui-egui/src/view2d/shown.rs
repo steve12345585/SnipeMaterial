@@ -1,6 +1,12 @@
-use snipematerial_engine::core::{NodeId, OutputFormat};
-use snipematerial_engine::image::Image;
+use std::sync::Arc;
 
+use snipematerial_engine::core::{NodeId, OutputFormat};
+use snipematerial_engine::eval::NodeOutput;
+
+use super::picture_source::{PictureSource, picture};
+use super::shown_image::ShownImage;
+#[cfg(not(target_arch = "wasm32"))]
+use super::suspended_preview::SuspendedPreview;
 use crate::SnipeMaterialApp;
 
 /// The image the 2D view shows this frame
@@ -21,10 +27,75 @@ pub(super) struct Shown {
 }
 
 impl Shown {
+    fn picture(app: &SnipeMaterialApp, node: NodeId, port: usize) -> Option<(&snipematerial_engine::eval::NodeResult, PictureSource)> {
+        let graph = super::pinned_image::graph(app);
+        if graph == snipematerial_engine::GraphTarget::active(&app.session) {
+            return picture(app, node, port);
+        }
+
+        if graph.document != app.session.document_id {
+            return None;
+        }
+
+        Some((app.session.preview_cooked(graph.graph)?.nodes.get(&node)?, PictureSource::Accepted))
+    }
+
+    fn image_port(outputs: &[NodeOutput], port: usize) -> usize {
+        if outputs.get(port).is_some_and(|output| !output.is_value()) { port } else { 0 }
+    }
+
+    /// Asks for the host pixels of a device image the window cannot draw on its device; one it can draw stays there
+    pub(super) fn request_host(app: &mut SnipeMaterialApp, ctx: &egui::Context) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if !app.cooker.suspended {
+            app.view2d.suspended_preview = None;
+        }
+
+        let Some((node, port)) = super::pinned_image::target(app) else { return };
+        let Some((result, _)) = Self::picture(app, node, port) else { return };
+        if let Some(output @ NodeOutput::Device(image)) = result.outputs.get(Self::image_port(&result.outputs, port))
+            && !app.view2d.device_shows(image, &app.session.view2d)
+            && image.host_pending()
+        {
+            if output.is_thumbnail() {
+                #[cfg(not(target_arch = "wasm32"))]
+                if app.cooker.suspended {
+                    let image = image.clone();
+                    SuspendedPreview::request(app, ctx, image);
+                }
+
+                return;
+            }
+
+            let (ctx, viewport) = (ctx.clone(), ctx.viewport_id());
+            image.request_host(move || ctx.request_repaint_of(viewport));
+        }
+    }
+
     pub(super) fn current(app: &SnipeMaterialApp) -> Option<Shown> {
-        let (node, image) = app.session.view2d_image()?;
-        let result = app.session.cooked.nodes.get(&node);
-        let format = result.map_or(OutputFormat::U16, |result| result.base.format);
+        super::pinned_image::target(app).and_then(|(node, port)| Self::from_target(app, node, port)).or_else(|| app.view2d.pinned.as_ref()?.image.clone())
+    }
+
+    fn from_target(app: &SnipeMaterialApp, node: NodeId, port: usize) -> Option<Shown> {
+        let (result, source) = Self::picture(app, node, port)?;
+
+        // Draw a resident image without waiting for a host copy
+        let port = Self::image_port(&result.outputs, port);
+        let (image, thumbnail) = match result.outputs.get(port)? {
+            NodeOutput::Device(image) if app.view2d.device_shows(image, &app.session.view2d) => (ShownImage::Device(Arc::clone(image)), false),
+            #[cfg(not(target_arch = "wasm32"))]
+            NodeOutput::Device(image) if app.cooker.suspended && image.ready_host().is_none() => {
+                let held = app.view2d.suspended_preview.as_ref().filter(|held| held.source.ptr_eq(&Arc::downgrade(image)))?;
+
+                // Even a same-size card has lost precision in the RGBA8 conversion
+                (ShownImage::Host(held.pixels.get()?.clone()?), true)
+            }
+            output => (ShownImage::Host(output.ready_image()?.clone()), false),
+        };
+
+        let pixels = image.size();
+        let base = result.output_base(port)?;
+        let format = base.format;
         let levels = match format {
             OutputFormat::U8 => Some(u32::from(u8::MAX)),
             OutputFormat::Inherit | OutputFormat::U16 => Some(u32::from(u16::MAX)),

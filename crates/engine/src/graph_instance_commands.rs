@@ -2,7 +2,7 @@ use crate::{
     Result, Session, cmd,
     commands::{CommandSpec, bad, has_graph, point, strp, u64p},
 };
-use snipematerial_core::{GraphInstance, Package};
+use snipematerial_core::{Graph, GraphInstance, NodeId, Package};
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 
@@ -163,6 +163,7 @@ pub(crate) fn add(session: &mut Session, parameters: &Value) -> Result<Value> {
             let mut function = target.current(session)?.clone();
             let id = function.next_id();
             function.nodes.push(snipematerial_core::FunctionNode {
+                portal: None,
                 id,
                 missing: None,
                 missing_data: String::new(),
@@ -176,7 +177,7 @@ pub(crate) fn add(session: &mut Session, parameters: &Value) -> Result<Value> {
             });
             target.replace(session, function)?;
             if matches!(target, crate::FunctionGraphTarget::Graph) {
-                session.selection = vec![snipematerial_core::NodeId(u64::from(id))];
+                session.selection = vec![NodeId(u64::from(id))];
             }
 
             return Ok(json!({"id": id}));

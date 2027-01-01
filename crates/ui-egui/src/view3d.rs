@@ -92,16 +92,28 @@ pub fn scene_label(app: &SnipeMaterialApp) -> String {
     SCENES.iter().find(|(scene, _)| scene == id).map_or(id.as_str(), |(_, label)| label).to_string()
 }
 
-/// What the Properties panel shows besides the 3D view: when it changes, the panel goes back to it
-fn panel_context(app: &SnipeMaterialApp) -> u64 {
-    let mut hasher = DefaultHasher::new();
-    let session = &app.session;
-    (session.document_id, session.graph, &session.selection, app.graph.inspected_node, &app.inspected_folder).hash(&mut hasher);
-    format!("{:?} {:?}", app.inspected_graph, session.annotation_selection).hash(&mut hasher);
-    (app.function_editor.is_some(), app.pattern_editor.is_some()).hash(&mut hasher);
-    app.function_editor.as_ref().map(|editor| (&editor.selection, editor.inspected_node)).hash(&mut hasher);
-    app.pattern_editor.as_ref().map(|editor| (&editor.selection, editor.inspected_node)).hash(&mut hasher);
-    hasher.finish()
+/// The renderers the 3D view picks between, in menu order: (backend, English label)
+pub(crate) const RENDERERS: [(&str, &str); 3] = [("gpu", "GPU ray tracer"), ("gpuPath", "GPU path tracer"), ("cpu", "CPU ray tracer")];
+
+/// The English label of the renderer that drew the shown frame, `None` before the first frame
+pub fn renderer_label(app: &SnipeMaterialApp) -> Option<&'static str> {
+    // A path tracer pass drew the shown GPU frame; a moving camera's frames come from the ray tracer
+    let backend = match app.view3d.backend() {
+        "gpu" if app.view3d.shown_scene.as_ref().is_some_and(|scene| scene.view.path_tracer) => "gpuPath",
+        backend => backend,
+    };
+    RENDERERS.iter().find(|(id, _)| *id == backend).map(|(_, label)| *label)
+}
+
+/// The editing target stays selected while a preview or fallback draws an individual frame
+fn selected_renderer(app: &SnipeMaterialApp) -> &'static str {
+    if !app.viewport_gpu_available() {
+        "CPU ray tracer"
+    } else if app.session.view3d.path_tracer {
+        "GPU path tracer"
+    } else {
+        "GPU ray tracer"
+    }
 }
 
 /// The frame's rect inside the area.
@@ -122,7 +134,8 @@ fn for_material(index: usize, mut params: serde_json::Value) -> serde_json::Valu
 
 /// Show a part of the 3D view in the Properties panel, until something else is selected
 pub(crate) fn inspect(app: &mut SnipeMaterialApp, subject: Subject) {
-    app.view3d.inspected = Some((subject, panel_context(app)));
+    crate::properties::clear_breadcrumb(app);
+    app.view3d.inspected = Some((subject, crate::properties::panel_context(app)));
     app.ui.dock.focus(crate::docking::Panel::Properties);
 }
 
@@ -138,19 +151,16 @@ pub(crate) fn inspected(app: &SnipeMaterialApp) -> Option<Subject> {
 }
 
 pub(crate) fn clear_stale_inspection(app: &mut SnipeMaterialApp) {
-    if app.view3d.inspected.is_some_and(|(_, context)| context != panel_context(app)) {
+    if app.view3d.inspected.is_some_and(|(_, context)| context != crate::properties::panel_context(app)) {
         app.view3d.inspected = None;
     }
 }
 
-pub(super) fn frame_view(app: &mut SnipeMaterialApp) {
-    let view = &app.session.view3d;
-    let [width, height] = if view.override_resolution && !view.viewport_resolution {
-        view.render_resolution
-    } else {
-        app.view3d.size.map_or([1, 1], |(width, height)| [width, height])
-    };
-    let aspect = width as f32 / height.max(1) as f32;
+pub(super) fn frame_view(app: &mut SnipeMaterialApp, ctx: &egui::Context) {
+    let rect = app.view3d.viewport.unwrap_or_else(|| Rect::from_min_size(pos2(0.0, 0.0), vec2(1.0, 1.0)));
+    let (width, height) = frame::frame_pixels(&app.session.view3d, rect, ctx.pixels_per_point());
+    let aspect = width as f32 / height as f32;
+
     app.run("view.3d.frame", json!({"aspect": aspect}));
 }
 
@@ -162,9 +172,9 @@ fn save_default(app: &mut SnipeMaterialApp) {
     }
 }
 
-/// The view: its menus and tool strip, the scene browser beside the picture, and the display bar under them.
+/// The view: its menus, the tool strip and the scene browser beside the picture, and the display bar under them.
 pub fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
-    let _ = Stack::new().sizing(Sizing::Fill).show(ui, |ui, _| {
+    let _ = Stack::new().gap(Gap::None).sizing(Sizing::Fill).show(ui, |ui, _| {
         menus::show(app, ui);
 
         let side = Env::of(ui).tokens.size.control.md;
@@ -196,6 +206,16 @@ fn scene(app: &mut SnipeMaterialApp, ui: &mut Ui) {
 /// The picture: the rendered frame on a canvas whose tool gives the gestures, the helpers over it, the notices, and
 /// the drop of a graph that applies its outputs.
 fn picture(app: &mut SnipeMaterialApp, ui: &mut Ui) {
+    let slot = DropAction::new(|_: &EnvironmentDrag| true).sizing(Sizing::Fill).show(ui, |ui, _| {
+        let accepting_environment = DropAction::<EnvironmentDrag>::accepting(ui);
+        picture_with_graph_drop(app, ui, accepting_environment);
+    });
+    if let Some(environment) = slot.output.dropped {
+        app.run("view.3d", json!({"environment": environment.0}));
+    }
+}
+
+fn picture_with_graph_drop(app: &mut SnipeMaterialApp, ui: &mut Ui, accepting_environment: bool) {
     let mut navigation = NavigationOptions::default();
     navigation.invert_wheel_zoom = app.ui.prefs.invert_zoom;
     let mut dropped = None;

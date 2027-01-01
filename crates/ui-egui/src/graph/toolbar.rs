@@ -1,4 +1,6 @@
-use crate::SnipeMaterialApp;
+use super::NodePalette;
+use crate::{SnipeMaterialApp, i18n::tr};
+use craft_behavior::DocKey;
 use craft_behavior::IconId;
 use craft_behavior::overlay::MinWidth;
 use craft_theme::{ControlSize, Variant};
@@ -25,7 +27,7 @@ use craft_ui::{
     style::{DataColor, GlyphRole, rgba_color},
     text::TextField,
 };
-use snipematerial_engine::core::{MAX_SIZE_LOG2, MIN_SIZE_LOG2};
+use snipematerial_engine::core::{DEFAULT_PARENT_SIZE, MAX_SIZE_LOG2, MIN_SIZE_LOG2};
 use serde_json::json;
 
 /// The align and distribute modes of the alignment tools, in the toolbar's order.
@@ -42,22 +44,14 @@ pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut egui::Ui) {
     let center = crate::annotation::camera(app).center;
 
     {
-        let groups = if function {
-            function_items(app)
-        } else if pattern {
-            vec![snipematerial_engine::core::PatternNodeKind::ALL.iter().map(|kind| (kind.native_id(), None)).collect()]
-        } else {
-            atomic_items()
-        };
-        Bar::new(crate::i18n::tr("Quick nodes"), BarKind::Tool).control_size(ControlSize::Sm).show(ui, |ui, _| {
-            let items = groups.iter().enumerate().flat_map(|(section, group)| {
-                group.iter().map(move |(def, text)| {
-                    let item = BarItem::new(CommandRef::with_params("ui.graph.quickAdd", json!({"def": def}))).section(section as u16);
-                    match text {
-                        Some(text) => item.display(ItemDisplay::Text).painted(*text),
-                        None => item,
-                    }
-                })
+        // The bar holds both callbacks but runs them separately
+        let shared = std::cell::RefCell::new(&mut *app);
+        let _ = Bar::new(tr("Graph tools"), BarKind::Tool)
+            .control_size(ControlSize::Md)
+            .pad_edges(PadEdges::Inline)
+            .trailing(|ui, _| trailing(&mut shared.borrow_mut(), ui, pattern))
+            .show(ui, |ui, _| {
+                Row::new().show(ui, |ui, _| graph_tools(&mut shared.borrow_mut(), ui));
             });
     }
 
@@ -454,6 +448,111 @@ fn remove_unused_menu(app: &mut SnipeMaterialApp, ui: &mut egui::Ui) {
     }
 }
 
+/// Tools: the graph's export and clean-up entries; those SnipeMaterial has no feature for yet show disabled.
+fn tools_menu(app: &mut SnipeMaterialApp, ui: &mut egui::Ui) {
+    let label = tr("Tools");
+    let button = menu_button(ui, tool_icon("wrench-fill"), label);
+    let material = material_graph(app);
+    let (mut clean, mut reexport, mut psd) = (false, false, false);
+    Menu::new(label).opened_by(&button, Trigger::Press).show(ui, |ui, _| {
+        // Clean uses the single-graph action without the report dialog
+        clean = MenuItem::new(tr("Clean")).enabled(material).show(ui).ran;
+        Divider::horizontal().show(ui);
+        if MenuItem::new(tr("Export outputs...")).show(ui).ran {
+            crate::menus::invoke(app, &ui.ctx().clone(), "ui.export");
+        }
+
+        if MenuItem::new(tr("Reexport outputs")).enabled(material).show(ui).ran {
+            reexport = true;
+        }
+        Divider::horizontal().show(ui);
+        if cfg!(target_arch = "wasm32") {
+            soon(ui, "Export layered PSD...");
+        } else if MenuItem::new(tr("Export layered PSD...")).enabled(material).show(ui).ran {
+            psd = true;
+        }
+    });
+    if clean {
+        app.run("graph.removeUnused", json!({"functions": false}));
+    }
+
+    if reexport {
+        crate::export::reexport(app);
+    }
+
+    if psd {
+        super::psd_exporter::open(app);
+    }
+}
+
+/// The alignment tools and node image cache at the end of the Function and FX-Map toolbars.
+fn node_tools(app: &mut SnipeMaterialApp, ui: &mut egui::Ui) {
+    Row::new().show(ui, |ui, _| {
+        if app.ui.prefs.show_align_tools {
+            stack_checkbox(app, ui);
+            alignment_tools(ui);
+        }
+
+        if app.ui.prefs.show_thumbs_toolbar {
+            node_image_cache(ui);
+        }
+    });
+}
+
+pub(super) fn annotation_buttons(ui: &mut egui::Ui, annotations: &[(&'static str, CommandRef, &'static str)]) {
+    for (icon, command, label) in annotations {
+        IconButton::command(IconSpec::svg(IconId::new(icon)), command.clone())
+            .label(tr(label))
+            .tooltip(tr(label))
+            .glyphs(GlyphRole::Tool)
+            .variant(Variant::Custom(super::quick_strip::ANNOTATION_BUTTON))
+            .show(ui);
+    }
+}
+
+/// Stack: whether the alignment tools, and their shortcuts, move the nodes that would overlap apart.
+pub(super) fn stack_checkbox(app: &mut SnipeMaterialApp, ui: &mut egui::Ui) {
+    let tooltip = tr("When enabled, nodes that would overlap when aligned will neatly stack.");
+    let _ = Checkbox::new(Bind::bound(&mut app.ui.prefs.align_stack)).label(tr("Stack")).tooltip(tooltip).show(ui);
+}
+
+/// The align, distribute and snap buttons, in the toolbar's order; Snap to the grid stands apart.
+fn alignment_items() -> Vec<BarItem> {
+    let align = ALIGN_MODES.iter().map(|mode| BarItem::new(CommandRef::with_params("graph.align", json!({"mode": mode}))));
+    align.chain(std::iter::once(BarItem::new(CommandRef::new("ui.graph.snapToGrid")).label(tr("Snap to the grid")))).collect()
+}
+
+/// The Stack checkbox and the alignment tools as the folded group's panel shows them: three buttons a row, the first
+/// beside Stack.
+pub(super) fn alignment_panel(app: &mut SnipeMaterialApp, ui: &mut egui::Ui) {
+    const PER_ROW: usize = 3;
+    let mut items = alignment_items();
+    let rest = items.split_off(1);
+    Row::new().show(ui, |ui, _| {
+        stack_checkbox(app, ui);
+        BarItems::new(items.clone()).glyphs(GlyphRole::Tool).show(ui);
+    });
+    for row in rest.chunks(PER_ROW) {
+        BarItems::new(row.to_vec()).glyphs(GlyphRole::Tool).show(ui);
+    }
+}
+
+/// The align, distribute and snap buttons in one row.
+pub(super) fn alignment_tools(ui: &mut egui::Ui) {
+    let mut items = alignment_items();
+    if let Some(snap) = items.pop() {
+        items.push(snap.section(1));
+    }
+    BarItems::new(items).glyphs(GlyphRole::Tool).show(ui);
+}
+
+/// What the cache setting changes is not known yet: it shows ticked, as it starts, and stays disabled.
+pub(super) fn node_image_cache(ui: &mut egui::Ui) {
+    let cache = tr("Enable node image cache");
+    let tooltip = TooltipSpec::new(cache).disabled_text(tr("Not available yet"));
+    let _ = Checkbox::new(Bind::given(true)).label(cache).tooltip(tooltip).enabled(false).show(ui);
+}
+
 fn selection(app: &SnipeMaterialApp, function: bool, pattern: bool) -> Vec<u64> {
     if pattern {
         app.pattern_editor.as_ref().map(|editor| editor.selection.iter().copied().map(u64::from).collect()).unwrap_or_default()
@@ -464,7 +563,7 @@ fn selection(app: &SnipeMaterialApp, function: bool, pattern: bool) -> Vec<u64> 
     }
 }
 
-fn trailing(app: &mut SnipeMaterialApp, ui: &mut egui::Ui, function: bool, pattern: bool) {
+fn trailing(app: &mut SnipeMaterialApp, ui: &mut egui::Ui, pattern: bool) {
     Row::new().show(ui, |ui, _| {
         if super::subgraph_navigation::can_return(app) {
             IconButton::command(IconSpec::svg(IconId::new("return_parent")), "ui.graph.parent").label(crate::i18n::tr("Return to parent graph")).show(ui);
@@ -477,7 +576,7 @@ fn trailing(app: &mut SnipeMaterialApp, ui: &mut egui::Ui, function: bool, patte
     });
 }
 
-fn parent_size(app: &mut SnipeMaterialApp, ui: &mut egui::Ui) {
+pub(super) fn parent_size(app: &mut SnipeMaterialApp, ui: &mut egui::Ui) {
     let Ok(graph) = app.session.graph() else { return };
 
     // Clamp sizes from files to the largest offered entry
@@ -509,24 +608,13 @@ fn parent_size(app: &mut SnipeMaterialApp, ui: &mut egui::Ui) {
     });
 }
 
-/// A quick node's toolbar item: its node, and the short text its button paints where it shows no icon.
-type QuickItem = (&'static str, Option<&'static str>);
-
-fn atomic_items() -> Vec<Vec<QuickItem>> {
-    ATOMIC_QUICK.iter().map(|group| group.iter().map(|(def, _)| (*def, None)).collect()).collect()
-}
-
-fn function_items(app: &SnipeMaterialApp) -> Vec<Vec<QuickItem>> {
-    use crate::function::library::QuickFace;
-    let available = crate::function::library::available_operations(app);
-    let item = |(operation, face): &(&'static str, QuickFace)| {
-        available.contains(operation).then_some((*operation, if let QuickFace::Text(text) = face { Some(*text) } else { None }))
-    };
-    crate::function::library::QUICK.iter().map(|group| group.iter().filter_map(item).collect()).collect()
-}
-
 fn annotation_frame(app: &SnipeMaterialApp, selection: &[u64]) -> serde_json::Value {
-    let bounds = app.graph.rects.iter().filter(|(id, _)| selection.contains(&id.0)).fold(egui::Rect::NOTHING, |bounds, (_, rect)| bounds.union(*rect));
+    if selection.is_empty() {
+        return json!({});
+    }
+
+    let picked: std::collections::HashSet<_> = selection.iter().copied().collect();
+    let bounds = app.graph.rects.iter().filter(|(id, _)| picked.contains(&id.0)).fold(egui::Rect::NOTHING, |bounds, (_, rect)| bounds.union(*rect));
     if !bounds.is_finite() {
         return json!({});
     }

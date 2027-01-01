@@ -8,7 +8,11 @@ use crate::{
 };
 use craft_texture::{Image, Kind};
 use snipematerial_core::{Node, OutputFormat, Package, Value};
-use snipematerial_nodes::{CookContext, GraphVariables, find};
+use snipematerial_nodes::{
+    CookContext,
+    atomic::{ComputedImage, MaterialImage, MaterialInput, MaterialPass},
+    find,
+};
 use std::{
     collections::BTreeMap,
     sync::{Arc, Mutex},
@@ -75,9 +79,8 @@ pub(crate) async fn cook_node<'a>(
 
         if let Some(expected) = port.value_type {
             let value = match output.as_ref() {
-                Some(NodeOutput::Value(value)) if snipematerial_core::ValueType::of(value) == Some(expected) => value.clone(),
-                Some(_) => {
-                    input_error = Some(format!("input `{}` requires {}", port.id, expected.label()));
+                Some(NodeOutput::DeviceValue(value)) if defer_values && value.kind == expected && !port.id.starts_with('$') => {
+                    resident_values.insert(port.id.as_str(), value);
                     expected.default_value()
                 }
                 Some(output) => {
@@ -874,21 +877,15 @@ pub(crate) async fn cook_node<'a>(
             resource: &resource,
             vars: &bindings,
         };
-        if node.def == "bitmap"
-            && let Some(output) = crate::external_image::resize_bitmap(&context, package)
-        {
-            Ok(vec![output])
-        } else {
-            let result = if matches!(node.def.as_str(), "fx_map" | "pixel_processor") {
-                let drawing = if node.def == "fx_map" {
-                    snipematerial_nodes::pattern::cook_with_image_dependencies(&context, &base_level_only, bound_image)
-                } else {
-                    snipematerial_nodes::function::pixel_processor_with_dependencies(&context)
-                };
-                drawing.map(|(image, reads_input)| {
-                    // A cached image carries dependencies read by its drawing program along with its pixels.
-                    if reads_input && !bound_image {
-                        output_bases = Some(Arc::from([crate::ResolvedBaseParameters { bound_image: true, ..base }]));
+        let proceed = || async {
+            calls.checkpoint().await;
+            !cancelled()
+        };
+        if node.def == "bitmap" {
+            crate::external_image::bitmap(&context, package, options.blur_executor, options.cancel).map(|(output, execution)| {
+                if let Some(execution) = execution {
+                    if let Some(work) = options.device_work {
+                        work.lock().unwrap_or_else(std::sync::PoisonError::into_inner).record(&node.def, &execution);
                     }
                     if let Some(count) = options.gpu_progress {
                         count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -992,6 +989,38 @@ pub(crate) async fn cook_node<'a>(
                 && let Some(font) = package.resource(context.text("fontdata"))
             {
                 snipematerial_nodes::atomic::text_with_font(&context, font.bytes.as_slice())
+            } else if matches!(node.def.as_str(), "blur" | "directional_blur" | "directional_warp")
+                && let Some(executor) = options.blur_executor
+            {
+                let mut accept = |result: Option<(Image, snipematerial_nodes::atomic::BlurExecution)>| {
+                    if let Some((_, adapter)) = &result {
+                        if let Some(work) = options.device_work {
+                            work.lock().unwrap_or_else(std::sync::PoisonError::into_inner).record(&node.def, adapter);
+                        }
+                        if let Some(count) = options.gpu_progress {
+                            count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        }
+                    }
+                    if options.cancel.is_some_and(|flag| flag.load(std::sync::atomic::Ordering::Relaxed)) {
+                        return Err("cook cancelled".into());
+                    }
+
+                    Ok(result.map(|(image, adapter)| {
+                        gpu = Some(Arc::new(adapter));
+                        image
+                    }))
+                };
+                match node.def.as_str() {
+                    "directional_warp" => snipematerial_nodes::atomic::directional_warp_with(&context, &mut |image, map, sampling| {
+                        accept(executor.directional_warp(image, map, sampling, options.cancel))
+                    }),
+                    "blur" => snipematerial_nodes::atomic::blur_with(&context, &mut |image, passes, format| {
+                        accept(executor.execute(image, passes, format, options.cancel))
+                    }),
+                    _ => snipematerial_nodes::atomic::directional_blur_with(&context, &mut |image, passes, format| {
+                        accept(executor.execute(image, passes, format, options.cancel))
+                    }),
+                }
             } else if dynamic_blend_opacity {
                 snipematerial_nodes::atomic::blend_with_opacity(&context, true)
             } else {

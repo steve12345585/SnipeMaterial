@@ -67,20 +67,8 @@ impl NodeColors {
         }
     }
 
-    /// The header colour for a material node definition.
-    pub(crate) fn header(&self, def: &str) -> Rgba {
-        let category = snipematerial_engine::nodes::find(def).map_or("", |d| d.category);
-        match def {
-            "output" => self.header_output,
-            "input_color" | "input_grayscale" | "input_value" => self.header_input,
-            "graph_instance" => self.header_instance,
-            _ if category.starts_with("Atomic") => self.header_atomic,
-            _ if category.contains("Noises") => self.header_noise,
-            _ if category.contains("Patterns") => self.header_pattern,
-            _ if category.starts_with("Material") => self.header_material,
-            _ if category.starts_with("Filters") => self.header_filter,
-            _ => self.header_atomic,
-        }
+    pub(crate) fn function_instance(&self) -> Rgba {
+        self.header_instance
     }
 
     /// The ink of every node header's title.

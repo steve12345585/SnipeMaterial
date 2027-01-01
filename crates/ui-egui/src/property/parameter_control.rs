@@ -66,7 +66,7 @@ fn bound<'n>(node: &'n Node, id: &str, base: Option<BaseParameter>, graph: Optio
 }
 
 /// The cooked value of a parameter, when the preview is current and the node cooked without error.
-fn evaluated(app: &SnipeMaterialApp, node: NodeId, id: &str, base: Option<BaseParameter>) -> Option<Value> {
+pub(super) fn evaluated(app: &SnipeMaterialApp, node: NodeId, id: &str, base: Option<BaseParameter>) -> Option<Value> {
     crate::cook::preview_ready(app)
         .then(|| app.session.cooked.nodes.get(&node))
         .flatten()
@@ -247,7 +247,10 @@ fn run(app: &mut SnipeMaterialApp, node: &Node, descriptor: &ParameterDescriptor
             }
         }
         Action::EditFunction => edit(app, node, descriptor, base),
-        Action::EditInput => app.inspected_graph = Some(snipematerial_engine::GraphTarget::active(&app.session)),
+        Action::EditInput => {
+            app.begin_inspection();
+            app.inspected_graph = Some(snipematerial_engine::GraphTarget::active(&app.session));
+        }
         Action::Expose => super::ExposeParameterDialog::open(app, node.id, &descriptor.id, &descriptor.label, evaluated),
         Action::Bind(input) => {
             app.run("graph.node.bind", json!({"id": node.id, "param": descriptor.id, "base": base.is_some(), "input": input}));

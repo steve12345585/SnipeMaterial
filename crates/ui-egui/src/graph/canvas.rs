@@ -4,9 +4,8 @@ use super::canvas_topology::CanvasTopology;
 use super::node_colors::NodeColors;
 use super::node_kind::MaterialKind;
 use super::search::SearchEditor;
-use super::{LibraryDrag, PortHit, WireRef, wire_id};
+use super::{LibraryDrag, PortHit};
 use crate::SnipeMaterialApp;
-use crate::commands::GRAPH_SCOPE;
 use crate::explorer::ExplorerTarget;
 use crate::graph_drag_payload::GraphDragPayload;
 use crate::i18n::tr;
@@ -23,11 +22,10 @@ use craft_ui::runtime::env::{Env, with_env};
 use craft_ui::style::{DataColor, StyleCx, TypeRole, rgba_color};
 use egui::{Pos2, Rect, Ui, pos2, vec2};
 use egui_phosphor::regular as icon;
-use snipematerial_engine::core::NodeId;
-use snipematerial_engine::nodes::PortKind;
-use std::collections::HashMap;
+use std::collections::HashSet;
+use std::sync::Arc;
 
-/// The graph panel: toolbar row and canvas
+/// The graph panel: active path, toolbar rows and canvas
 pub fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     if ui.rect_contains_pointer(ui.available_rect_before_wrap()) && ui.input(|input| input.pointer.primary_pressed() || input.pointer.secondary_pressed()) {
         app.clear_inspection();
@@ -112,20 +110,30 @@ struct NodeList {
 }
 
 /// The material graph's nodes and wires for this pass, or nothing when no graph is open.
-fn node_list(app: &SnipeMaterialApp, ctx: &egui::Context, layers: &AnnotationLayers) -> Option<NodeList> {
+fn node_list(app: &mut SnipeMaterialApp, layers: &AnnotationLayers, moving: Option<egui::Vec2>) -> Option<NodeList> {
     let graph = app.session.graph().ok()?;
-    let index = snipematerial_engine::core::GraphIndex::new(graph);
-    let carried = layers.carried();
-    let mut list = NodeList::default();
+    if app.graph.material_topology.as_ref().is_none_or(|cached| !cached.matches(&app.session, graph)) {
+        app.graph.material_topology = Some(Arc::new(CanvasTopology::new(&app.session, graph)));
+        app.graph.material_view = None;
+    }
+    let topology = app.graph.material_topology.as_ref()?.clone();
+    let carried = layers.carried().map(|(contents, by)| (contents.nodes.iter().copied().collect::<HashSet<_>>(), by));
+    let selected: HashSet<_> = app.session.selection.iter().copied().collect();
+    let count = topology.ids.len();
+    let mut list = NodeList {
+        topology,
+        positions: Vec::with_capacity(count),
+        kinds: Vec::with_capacity(count),
+        failed: Vec::with_capacity(count),
+        bypassed: Vec::with_capacity(count),
+        extent: DocRect::ZERO,
+    };
     let mut bounds = Rect::NOTHING;
-    for node in &graph.nodes {
-        let (ins, outs) = snipematerial_engine::eval::ports_with_connections(&app.session.pkg, node, index.incoming(node.id).iter().copied());
-        let ports = ins.iter().map(|port| (port.id.clone(), port.label.clone(), port.kind, false));
-        let ports: Vec<PortInfo> = ports.chain(outs.iter().map(|port| (port.id.clone(), port.label.clone(), port.kind, true))).collect();
-        let kind = MaterialKind::new(app, ctx, node, ins, outs);
+    for (node, (ins, outs)) in graph.nodes.iter().zip(&list.topology.ports) {
+        let kind = MaterialKind::new(app, node, ins.clone(), outs.clone());
         let mut pos = node.pos;
-        if let Some(by) = app.graph.node_move.filter(|by| by.length() > 0.5 && app.session.selection.contains(&node.id)) {
-            pos = snipematerial_engine::graph_grid::translate(pos, by.into(), app.session.snap_grid(app.ui.prefs.snap_to_grid));
+        if let Some(by) = moving.filter(|_| selected.contains(&node.id)) {
+            pos = snipematerial_engine::graph_grid::translate(pos, by.into(), app.session.snap_grid(app.ui.prefs.snap_to_grid && !app.graph.free_move));
         }
         let mut rect = kind.rect(pos);
         if let Some((_, by)) = carried.as_ref().filter(|(nodes, _)| nodes.contains(&node.id)) {
@@ -176,6 +184,7 @@ fn to_screen(view: &CanvasView, at: Pos2) -> Pos2 {
 /// body runs twice when the canvas measures first; only the run with a canvas space (the real one) returns the
 /// graph's response, so the events, the publish and the queue drop happen once per pass.
 fn canvas(app: &mut SnipeMaterialApp, ui: &mut Ui) {
+    super::view_export::step(app, ui.ctx());
     if app.ui.frame_all || app.graph.framed_graph != Some(app.session.graph) {
         app.ui.frame_all = false;
         app.graph.framed_graph = Some(app.session.graph);
@@ -387,14 +396,59 @@ pub(crate) fn mark_inspected(app: &SnipeMaterialApp, ui: &Ui, canvas_rect: Rect,
 
 /// Stores what the canvas showed this pass in screen points, for `ui.inspect`, scripted input and the event mapping:
 /// the node cards, each node's ports in its kind's order, the wires' control points and the annotations' rects.
-fn publish(app: &mut SnipeMaterialApp, list: &NodeList, view: &CanvasView, annotation_rects: &[AnnotationRect]) {
-    let screen_rect = |rect: &Rect| Rect::from_two_pos(to_screen(view, rect.min), to_screen(view, rect.max));
-    let rects = list.ids.iter().zip(&list.positions).map(|(id, rect)| (*id, screen_rect(rect))).collect();
-    let mut ports = Vec::new();
-    for (((id, rect), kind), node_ports) in list.ids.iter().zip(&list.positions).zip(&list.kinds).zip(&list.ports) {
-        for (index, (port, label, value, output)) in node_ports.iter().enumerate() {
-            let pos = to_screen(view, rect.min + kind.port_offset(index, rect.size()));
-            ports.push(PortHit { node: *id, output: *output, port: port.clone(), label: label.clone(), pos, kind: *value });
+fn publish(app: &mut SnipeMaterialApp, list: &mut NodeList, view: &CanvasView, annotation_rects: &[AnnotationRect]) {
+    let graph = &mut app.graph;
+    let same_topology = graph.material_view.is_some();
+    let same_view = graph.material_view.as_ref() == Some(view);
+    (graph.frames, graph.comments, graph.pins) = annotations::screen_rects(annotation_rects);
+    graph.view = view.rect;
+    if same_view && graph.material_positions == list.positions {
+        return;
+    }
+
+    if !same_topology {
+        graph.rects.clear();
+        graph.ports.clear();
+        graph.wires.clear();
+    }
+
+    let moved = |i: usize| !same_view || graph.material_positions[i] != list.positions[i];
+    let mut first_port = 0;
+    for (i, ((&id, rect), kind)) in list.topology.ids.iter().zip(&list.positions).zip(&list.kinds).enumerate() {
+        if moved(i) {
+            let screen_rect = Rect::from_two_pos(to_screen(view, rect.min), to_screen(view, rect.max));
+            if same_topology {
+                graph.rects[i].1 = screen_rect;
+            } else {
+                graph.rects.push((id, screen_rect));
+            }
+
+            for (index, (port, output)) in kind.ports().enumerate() {
+                let pos = to_screen(view, rect.min + kind.port_offset(index, rect.size()));
+                if same_topology {
+                    graph.ports[first_port + index].pos = pos;
+                } else {
+                    graph.ports.push(PortHit { node: id, output, port: port.id.clone(), label: port.label.clone(), pos, kind: port.kind });
+                }
+            }
+        }
+        first_port += kind.port_count();
+    }
+
+    let end = |port: PortRef| {
+        let i = port.node.0 as usize;
+        let (rect, kind) = (&list.positions[i], &list.kinds[i]);
+        (rect.min + kind.port_offset(port.port, rect.size()), kind.port_side(port.port))
+    };
+    for (i, wire) in list.topology.wires.iter().enumerate() {
+        if moved(wire.from.node.0 as usize) || moved(wire.to.node.0 as usize) {
+            let ((from, from_side), (to, to_side)) = (end(wire.from), end(wire.to));
+            let points = wire_controls(from, from_side, to, to_side).map(|at| to_screen(view, at));
+            if same_topology {
+                graph.wires[i].1 = points;
+            } else {
+                graph.wires.push((list.topology.refs[i].clone(), points));
+            }
         }
     }
 

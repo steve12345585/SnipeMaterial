@@ -10,11 +10,26 @@ use egui::Ui;
 use crate::SnipeMaterialApp;
 use crate::i18n::tr;
 
-/// Shows the app's keymap and its documented gesture shortcuts.
-pub(crate) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
-    if !app.ui.windows.shortcuts {
-        app.shortcuts = None;
-        return;
+pub(crate) struct Editor {
+    state: DialogState,
+    base: craft_keymap::Overrides,
+    map: Keymap,
+    options: Options,
+}
+
+/// The shortcut editors inspect every command, including the engine catalog, on each draw.
+pub(crate) fn action_menu(id: &str) -> Option<&'static str> {
+    static MENUS: OnceLock<BTreeMap<&str, &str>> = OnceLock::new();
+    MENUS.get_or_init(|| crate::menus::CATALOG.iter().filter(|row| row.label != "-").map(|row| (row.id, row.menu)).collect()).get(id).copied()
+}
+
+/// Offer keyboard actions and callable menu items. A bare engine id may need parameters.
+/// The framework owns Quit, including in a text field.
+pub(crate) fn application_action(def: &CommandDef) -> bool {
+    let id = def.command.id.as_str();
+    if id == "ui.graph.nodeSearch" && def.command.params.get("via").is_some() {
+        // Graph preferences own the optional Tab behavior.
+        return false;
     }
     !def.defaults.is_empty()
         || id.starts_with("view2d.channel.")

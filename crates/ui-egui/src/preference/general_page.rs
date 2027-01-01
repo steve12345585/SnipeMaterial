@@ -1,6 +1,7 @@
 //! Preferences ▸ General: recent packages, history, language, appearance, views, autosave and previews
 
-use craft_theme::{AppChoice, ModeChoice, ThemePair};
+use crate::state::AppearanceChoice;
+use craft_theme::{ModeChoice, ThemePair};
 use craft_ui::contract::Entry;
 use craft_ui::patterns::preferences::{GroupSpec, PageSpec, PrefValue, RowKind, RowSpec};
 use egui::Ui;
@@ -51,7 +52,7 @@ fn versions_range() -> std::ops::RangeInclusive<i64> {
     1..=i64::from(Prefs::MAX_AUTOSAVE_VERSIONS)
 }
 
-pub(crate) fn set_brightness(appearance: &mut AppChoice, at: usize) {
+pub(crate) fn set_brightness(appearance: &mut AppearanceChoice, at: usize) {
     if let Some((theme, mode)) = crate::appearance::brightness_choices().get(at).cloned() {
         appearance.theme = Some(theme);
         appearance.mode = Some(mode);
@@ -60,7 +61,7 @@ pub(crate) fn set_brightness(appearance: &mut AppChoice, at: usize) {
 
 /// The Brightness entry `appearance` shows: the one equal to its theme and mode, with the app defaults where it
 /// chooses nothing; a choice none of the entries equals shows the app-default entry.
-pub(crate) fn brightness(appearance: &AppChoice) -> usize {
+pub(crate) fn brightness(appearance: &AppearanceChoice) -> usize {
     let defaults = crate::appearance::app_defaults();
     let choices = crate::appearance::brightness_choices();
     let at = |theme: &ThemePair, mode: ModeChoice| choices.iter().position(|(t, m)| t == theme && *m == mode);

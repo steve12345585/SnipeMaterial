@@ -1,4 +1,4 @@
-use snipematerial_core::{BaseParameter, BaseParameters, Graph, OutputFormat, ParameterInheritance, Value};
+use snipematerial_core::{BaseParameter, BaseParameters, Graph, OutputFormat, ParameterInheritance, ParentExtent, Value};
 use snipematerial_nodes::function::compile_with_literal_inputs;
 use std::collections::BTreeMap;
 

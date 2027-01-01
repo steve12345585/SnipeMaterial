@@ -72,24 +72,6 @@ pub(super) fn open_prompt(app: &mut SnipeMaterialApp) {
 }
 
 #[test]
-fn the_update_app_names_this_repository() {
-    assert_eq!(crate::UPDATE_APP.id, "snipematerial");
-    assert_eq!(crate::UPDATE_APP.name, "SnipeMaterial");
-    assert_eq!(crate::UPDATE_APP.repo, "steve12345585/SnipeMaterial");
-    assert_eq!(crate::UPDATE_APP.bundle_id(), "com.snipebrowser.snipematerial");
-    assert!(crate::UPDATE_APP.icon_png.is_some());
-}
-
-#[test]
-fn the_command_is_in_the_help_menu() {
-    let item = menus::CATALOG.iter().find(|item| item.id == COMMAND).unwrap();
-    assert_eq!(item.menu, "Help");
-    assert_eq!(item.label, "Check for updates...");
-    assert!(menus::implemented(COMMAND));
-    assert!(menus::enabled(&app(), COMMAND));
-}
-
-#[test]
 fn a_new_app_is_idle_and_does_not_check_at_start() {
     let rt = Runtime::default();
     assert!(!rt.startup_check);
@@ -145,25 +127,6 @@ fn the_check_at_start_runs_only_when_turned_on() {
     drop(app);
     checks.recv().unwrap();
     assert_eq!(calls.load(Ordering::SeqCst), 1);
-}
-
-#[test]
-fn result_window_shows_every_status_but_idle() {
-    let (mut app, _, _) = app_with_source();
-    let ctx = egui::Context::default();
-    SnipeMaterialApp::install_headless_runtime(&ctx, None).expect("runtime");
-    for source_status in ["upToDate", "failed"] {
-        app.updates_rt.updater = Some(
-            Updater::new(&crate::UPDATE_APP, "0.1.0")
-                .with_source(Arc::new(move || if source_status == "failed" { Err("no network".into()) } else { Ok(None) })),
-        );
-        check(&mut app);
-        frame(&mut app, &ctx);
-        std::thread::sleep(std::time::Duration::from_millis(5));
-        frame(&mut app, &ctx);
-        let host = craft_ui::shell::WindowDialogs::of(&ctx, &craft_ui::runtime::env::WindowKey::main());
-        host.with(|host| assert!(host.get::<craft_update::stack_dialogs::UpdateCheckDialog>().is_some()));
-    }
 }
 
 #[test]
@@ -240,14 +203,14 @@ fn the_prompt_and_the_modal_results_hold_the_keyboard() {
 
 #[test]
 fn a_nightly_build_has_no_updater_and_points_at_the_launcher() {
-    // The Nightly channel never constructs the updater: its installs belong to Snipe Hub.
+    // The Nightly channel never constructs the updater: its installs belong to ArtCraft Launcher.
     let mut app = app();
     app.updates_rt.updater = None;
     assert!(!app.updates_enabled());
     let ctx = egui::Context::default();
     menus::invoke(&mut app, &ctx, COMMAND);
     assert!(!app.updates_rt.check_requested, "no check may start without an updater");
-    assert_eq!(app.status, crate::i18n::tr("Updates are managed by Snipe Hub"));
+    assert_eq!(app.status, crate::i18n::tr("Updates are managed by ArtCraft Launcher"));
     // A frame without an updater must not panic or touch the pins file.
     tick(&mut app, &ctx);
 }

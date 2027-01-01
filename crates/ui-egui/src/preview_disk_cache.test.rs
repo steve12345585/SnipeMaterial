@@ -70,7 +70,7 @@ fn real_library_previews_survive_relaunch() {
     if let Some(root) = std::env::var_os(CHILD) {
         let library = snipematerial_engine::NodeLibrary::shared();
         let phase = std::env::var("SNIPEMATERIAL_TEST_DISK_PHASE").unwrap();
-        let cache = PreviewDiskCache::open(PathBuf::from(root), PreviewCacheSettings::new(Default::default())).unwrap();
+        let cache = PreviewDiskCache::open(PathBuf::from(root), PreviewCacheSettings::new(Default::default()));
         let cancel = Cancel::new();
 
         for (package, graph) in

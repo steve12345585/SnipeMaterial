@@ -273,7 +273,7 @@ fn processors_sample_dynamic_image_inputs_after_sbs_round_trip() {
     for definition in ["pixel_processor", "value_processor"] {
         let mut session = new_session();
         session.graph_mut().unwrap().format = snipematerial_engine::core::OutputFormat::F32;
-        session.preview_size = Some(16);
+        session.graph_mut().unwrap().size = [4; 2];
         let source = add(&mut session, "uniform");
         execute(&mut session, "graph.node.param", &json!({"id": source.0, "param": "color", "value": [0.5, 0.5, 0.5, 1.0]})).unwrap();
         let processor = add(&mut session, definition);

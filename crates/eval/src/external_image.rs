@@ -1,7 +1,11 @@
 use crate::NodeOutput;
 use craft_texture::{Image, Kind, Limits, MAX_SIDE};
 use snipematerial_core::{OutputFormat, Package};
-use snipematerial_nodes::CookContext;
+use snipematerial_nodes::{
+    CookContext,
+    atomic::{BlurExecution, BlurExecutor, MaterialImage, MaterialInput, MaterialPass},
+};
+use std::sync::{Arc, atomic::AtomicBool};
 
 /// A power-of-two resize after a bitmap's initial conversion leaves only its base texture level.
 pub(super) fn base_level_only(image: &Image, size: (u32, u32), kind: Kind, source: OutputFormat, output: OutputFormat) -> bool {

@@ -39,7 +39,9 @@ fn color(h: &Harness<'static, SnipeMaterialApp>, id: NodeId) -> [f32; 4] {
 
 /// Opens the Color parameter's well: the node shows a caption named Color over it.
 fn open_well(h: &mut Harness<'static, SnipeMaterialApp>) {
-    h.get_all_by_label("Color").find(|node| node.accesskit_node().role() != egui::accesskit::Role::Label).expect("the Color well").click();
+    h.get_by_role_and_label(Role::ColorWell, "Color").scroll_to_me();
+    h.run_steps(3);
+    h.get_by_role_and_label(Role::ColorWell, "Color").click();
     h.run_steps(6);
 }
 

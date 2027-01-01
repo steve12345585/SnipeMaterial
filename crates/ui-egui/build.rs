@@ -1,4 +1,6 @@
-//! Embeds the translation catalogs as `$OUT_DIR/craft_i18n.rs` with craft-i18n-build: the app's own catalogs in
+//! Embeds contributor credits and translation catalogs for the UI.
+//!
+//! The translation output is `$OUT_DIR/craft_i18n.rs`, written by craft-i18n-build from the app's own catalogs in
 //! `locales/<locale>/snipematerial.tsv` always, merged with a craft-i18n checkout's when `CRAFT_I18N_DIR` names one
 //! (a relative path is taken from the package directory).
 

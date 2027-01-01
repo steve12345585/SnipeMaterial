@@ -36,6 +36,8 @@ pub(crate) enum Then {
     SaveRender(Box<(u32, u32, std::sync::Arc<Vec<u8>>)>),
     /// The mesh the 3D view shows, to write as an OBJ file
     ExportGeometry(std::sync::Arc<snipematerial_engine::geom::Mesh>),
+    /// The mesh the 3D view shows, to write as an OBJ file with a group per part and an MTL library beside it
+    ExportLayers(snipematerial_engine::DisplaySnapshot),
     SaveViewState,
     /// Apply a saved 3D view state, also switching to its mesh when `with_mesh` is set
     LoadViewState {
@@ -82,8 +84,17 @@ pub(crate) struct GraphRef {
 }
 
 impl GraphRef {
+    pub(crate) fn document(&self) -> u64 {
+        self.document
+    }
+
     pub(crate) fn active(app: &SnipeMaterialApp) -> GraphRef {
-        GraphRef { document: app.session.document_id, graph: app.session.graph, path: app.session.graph().map(|g| g.sbs_path()).unwrap_or_default() }
+        GraphRef {
+            document: app.session.document_id,
+            generation: app.session.package_generation(),
+            graph: app.session.graph,
+            path: app.session.graph().map(|g| g.sbs_path()).unwrap_or_default(),
+        }
     }
 }
 
@@ -276,6 +287,7 @@ fn downloaded(app: &mut SnipeMaterialApp, then: Then) {
 /// A browser open: the picked file's name and bytes. Only opens of a package, a bitmap, a resource or a mesh are
 /// answered with contents in the browser
 fn chosen_bytes(app: &mut SnipeMaterialApp, then: Then, name: &str, bytes: Vec<u8>) {
+    let vector_pick = matches!(then, Then::ImportVector(_));
     match then {
         Then::OpenPackage => crate::web_files::load(app, name, bytes, false),
         Then::ImportBitmap(target) | Then::ImportVector(target) => {
@@ -363,6 +375,15 @@ fn chosen(app: &mut SnipeMaterialApp, then: Then, path: &std::path::Path) {
         Then::ExportGeometry(mesh) => {
             let snapshot = snipematerial_engine::DisplaySnapshot::geometry_to(mesh, path.to_path_buf());
             if app.run_with_display_snapshot("view.3d.exportGeometry", json!({}), snapshot).0.is_some() {
+                app.toast(format!("{} {picked}", tr("Saved")), false);
+            }
+        }
+        Then::ExportLayers(mut snapshot) => {
+            if let snipematerial_engine::DisplaySnapshot::Layers { path: destination, .. } = &mut snapshot {
+                *destination = Some(path.to_path_buf());
+            }
+
+            if app.run_with_display_snapshot("view.3d.exportLayers", json!({}), snapshot).0.is_some() {
                 app.toast(format!("{} {picked}", tr("Saved")), false);
             }
         }

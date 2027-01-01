@@ -130,7 +130,7 @@ fn native_dynamic_output_size_is_not_discarded_on_load() {
 }
 
 #[test]
-fn inherited_size_functions_use_nominal_input_size_before_preview_capping() {
+fn inherited_size_functions_use_nominal_input_size_in_the_editor_and_bounded_cooks() {
     use snipematerial_engine::core::{BaseParameter, ValueType};
 
     let mut session = new_session();
@@ -272,6 +272,10 @@ fn instance_parameter_functions_work_without_stored_literals_and_use_instance_si
     source.node_mut(color).unwrap().params.insert("color_mode".into(), Value::Bool(false));
     source.node_mut(color).unwrap().functions.insert("color".into(), FunctionGraph::input("amount", ValueType::Float4));
     source.exposed.push(snipematerial_engine::core::ExposedParameter {
+        user_data: String::new(),
+        widget: None,
+        visible_if: String::new(),
+        option_values: Vec::new(),
         connectable: false,
         description: String::new(),
         editor: None,

@@ -1,4 +1,4 @@
-use super::{EvaluationState, Program, instruction::Instruction, product_sum::ProductSum, returned_product::float_width};
+use super::{EvaluationState, ProgramCode, instruction::Instruction, product_sum::ProductSum, returned_product::float_width};
 use snipematerial_core::Value;
 use std::collections::BTreeMap;
 

@@ -94,12 +94,12 @@ enum StripTool {
 
 /// The window title of the 2D view: what it shows, then the view's name.
 pub fn title(app: &SnipeMaterialApp) -> String {
-    let name = app.session.view2d_image().and_then(|(node, _)| shown_name(app, node));
-    format!("{} - {}", name.unwrap_or_default(), tr("2D View"))
+    let name = image_name(app);
+    format!("{} - {}", name.unwrap_or_default(), tr("2D View").to_uppercase())
 }
 
 /// The name of what is shown: the port of a node with several outputs, else the node
-fn shown_name(app: &SnipeMaterialApp, node: snipematerial_engine::core::NodeId) -> Option<String> {
+fn source_name(app: &SnipeMaterialApp, node: snipematerial_engine::core::NodeId, port: usize) -> Option<String> {
     let ports = app.session.output_ports(node);
     if ports.len() > 1
         && let Some(name) = ports.get(port)
@@ -129,9 +129,9 @@ pub(crate) fn current_view(app: &SnipeMaterialApp, area: Rect) -> Option<craft_b
 
 /// The shown image's rect, computed from the `ImageCamera` view in `area`; `None` with no image.
 pub(crate) fn image_rect(app: &SnipeMaterialApp, area: Rect) -> Option<Rect> {
-    let (_, image) = app.session.view2d_image()?;
-    let view = viewport::image_view(app, area, image);
-    let far = Point::new(f64::from(image.width()), f64::from(image.height()));
+    let size = Shown::current(app)?.size;
+    let view = viewport::image_view(app, area, size);
+    let far = Point::new(f64::from(size[0]), f64::from(size[1]));
     Some(Rect::from_two_pos(view.to_screen(Point::ZERO), view.to_screen(far)))
 }
 
@@ -194,6 +194,9 @@ pub(crate) fn fired(app: &mut SnipeMaterialApp, id: &str) -> bool {
 /// The 2D view in `ui`: the top bar, the image, the panel row while an image shows with a panel on, the bottom bar.
 /// The bars take their content height and the image fills what they and the panel row leave.
 pub fn show(app: &mut SnipeMaterialApp, ui: &mut Ui) {
+    const FLOATING_BAR_CONTROLS: f32 = 18.0;
+
+    Shown::request_host(app, ui.ctx());
     let shown = Shown::current(app);
     if let (Some(pin), Some(shown)) = (&mut app.view2d.pinned, &shown) {
         pin.image = Some(shown.clone());
@@ -281,7 +284,7 @@ fn panels(app: &mut SnipeMaterialApp, ui: &mut Ui, shown: &Shown, information: b
 
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn save_image(app: &mut SnipeMaterialApp) {
-    let Some((node, image)) = app.session.view2d_image().map(|(node, image)| (node, image.clone())) else { return };
+    let Some(shown) = Shown::current(app).filter(|image| image.refining_to.is_none()) else { return };
 
     // Only read back the image when saving it
     let Some(image) = shown.image.materialized() else {

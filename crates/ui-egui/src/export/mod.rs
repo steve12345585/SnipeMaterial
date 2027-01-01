@@ -431,14 +431,10 @@ fn publish(app: &mut SnipeMaterialApp, settings: &ExportSettings) -> bool {
                 Value::Null
             })
         } else {
-            snipematerial_engine::material_bake::export(&app.session, &params, snipematerial_engine::material_bake::read_input)
-                .map_err(|e| e.to_string())
-                .and_then(|(files, report)| {
-                    let files = files.into_iter().map(|f| (f.file, f.bytes)).collect::<Vec<_>>();
-                    let zip = crate::web_files::zip_files(&files)?;
-                    crate::web_files::download(app, &format!("{name}_materialx.zip"), zip);
-                    Ok(report)
-                })
+            crate::web_files::export_download(&app.session, &params, format!("{name}_materialx.zip"), true).map(|(file, bytes, report)| {
+                crate::web_files::download(app, &file, bytes);
+                report
+            })
         };
         match result {
             Ok(report) => {
@@ -477,6 +473,11 @@ pub(crate) fn export_psd(app: &mut SnipeMaterialApp, request: Value) -> bool {
 /// Report each export that finished since the last pass
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn poll(app: &mut SnipeMaterialApp) {
+    if !app.material_export.warned && app.material_export.refused.load(Ordering::Relaxed) {
+        app.material_export.warned = true;
+        app.toast(tr("The export worker could not start. Retrying automatically."), true);
+    }
+
     // A refused worker spawn leaves the export queued with no lane; without this `busy()` refuses every later export
     app.material_export.queue.resume();
     while let Some(done) = app.material_export.queue.try_recv() {
@@ -493,8 +494,7 @@ pub(crate) fn poll(app: &mut SnipeMaterialApp) {
     }
 }
 
-/// The material export jobs: each runs `snipematerial_engine::execute` on a fresh `Session` through a host
-/// `JobQueue`, and `poll` drains the results into toasts.
+/// One submitted image batch or material publication, including its completion message.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) struct PublishJobs {
     queue: craft_host::queue::JobQueue<(), Result<String, String>>,
@@ -506,9 +506,11 @@ pub(crate) struct PublishJobs {
 #[cfg(not(target_arch = "wasm32"))]
 impl PublishJobs {
     /// A queue that runs its jobs on `jobs` and wakes the UI through `wake` when one finishes.
-    pub(crate) fn new(jobs: std::sync::Arc<dyn craft_host::Jobs>, wake: craft_host::Wake) -> Self {
+    pub(crate) fn new(jobs: Arc<dyn craft_host::Jobs>, wake: craft_host::Wake) -> Self {
         let options = craft_host::queue::QueueOptions { lanes: 1, name: "snipematerial-publish", ..craft_host::queue::QueueOptions::default() };
-        Self { queue: craft_host::queue::JobQueue::new(jobs, wake, options) }
+        let refused = Arc::new(AtomicBool::new(false));
+        let jobs = Arc::new(export_jobs::ExportJobs { host: jobs, refused: refused.clone() });
+        Self { queue: craft_host::queue::JobQueue::new(jobs, wake, options), refused, warned: false, quit_after_export: false }
     }
 
     /// True while a job is queued, running or finished and not yet drained, so a second export is refused.
@@ -517,21 +519,16 @@ impl PublishJobs {
         counts.queued + counts.running + counts.finished > 0
     }
 
-    /// Queues one export command on a fresh session holding `package`.
-    pub(crate) fn submit(
-        &self,
-        command: &'static str,
-        params: Value,
-        package: snipematerial_engine::core::Package,
-        env: snipematerial_engine::core::EvaluationEnvironment,
+    fn submit(
+        &mut self,
+        source: &snipematerial_engine::Session,
+        job: impl FnOnce(&mut snipematerial_engine::Session) -> Result<String, String> + Send + 'static,
     ) {
-        self.queue.submit((), craft_host::queue::Priority::VISIBLE, move |_| {
-            reported(|| {
-                let mut session = snipematerial_engine::Session::new(package);
-                session.environment = env;
-                snipematerial_engine::execute(&mut session, command, &params).map_err(|e| e.to_string())
-            })
-        });
+        // Only a new export gets a new warning, even if the queue retries every pass
+        self.warned = false;
+        self.refused.store(false, Ordering::Relaxed);
+        let snapshot = source.export_snapshot();
+        self.queue.submit((), craft_host::queue::Priority::VISIBLE, move |_| reported(|| job(&mut snapshot())));
     }
 
     /// True while an export waits for a worker: one the host could not start is started by a later pass.

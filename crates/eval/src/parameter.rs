@@ -1,6 +1,6 @@
 use crate::{ResolvedBaseParameters, parameter_function::ParameterMode};
 use snipematerial_core::{Node, OutputFormat, Package, Value, ValueType};
-use snipematerial_nodes::function::compile_with_literal_inputs;
+use snipematerial_nodes::function::{GpuFunction, Program, compile_with_literal_inputs};
 use snipematerial_nodes::{NodeDefinition, ParameterDescriptor, accepts_scalar_function, clamp_params, resolve_params};
 use std::collections::BTreeMap;
 

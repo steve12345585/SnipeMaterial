@@ -66,7 +66,7 @@ fn frame_add(session: &mut Session, parameters: &J) -> Result<J> {
     };
 
     let title = strp(parameters, "title").unwrap_or("Frame").to_string();
-    let color = color_of(parameters).unwrap_or([snipematerial_core::srgb_to_linear(0.102), snipematerial_core::srgb_to_linear(0.553), 1.0, 0.251]);
+    let color = color_of(parameters);
     let title_visible = boolp(parameters, "titleVisible").unwrap_or(true);
     let description = strp(parameters, "description").unwrap_or("").to_string();
 

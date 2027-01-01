@@ -1,5 +1,6 @@
 use craft_texture::{Image, Limits};
 use snipematerial_core::OutputFormat;
+use rayon::prelude::*;
 use std::sync::Arc;
 
 /// Round to the half value used when storing a cooked channel.

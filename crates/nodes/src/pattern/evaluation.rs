@@ -1,3 +1,6 @@
+mod draw_order;
+
+use draw_order::DrawOrder;
 use snipematerial_core::{PatternNode, PatternNodeKind, Value, ValueType};
 use std::collections::{BTreeMap, BTreeSet};
 

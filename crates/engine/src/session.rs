@@ -112,6 +112,8 @@ pub struct Session {
     pub(crate) blur_factory: Option<crate::cook_resources::BlurFactory>,
     /// A mesh loaded for the 3D view (`scene: "custom"`): its file name and geometry.
     pub custom_mesh: Option<(String, Arc<snipematerial_geom::Mesh>)>,
+    /// Source identity for saved part assignments, valid only for this imported mesh
+    custom_mesh_source: Option<(std::sync::Weak<snipematerial_geom::Mesh>, String)>,
     /// Changes on each successful mesh load, including loads under the same name
     pub custom_mesh_generation: u64,
     pub(crate) display_snapshot: Option<DisplaySnapshot>,
@@ -521,9 +523,35 @@ impl Session {
         }
     }
 
-            let image = snipematerial_formats::decode_with_color_space(bytes.as_slice(), space).ok()?;
-            decoded.lock().unwrap_or_else(PoisonError::into_inner).insert(key, image.clone());
-            Some(image)
+    fn retain_decoded_resources(&self, hashes: impl Iterator<Item = u64>) {
+        if self.owns_decoded_resources {
+            let hashes = hashes.collect();
+            self.decoded.lock().unwrap_or_else(PoisonError::into_inner).retain_resources(hashes);
+        }
+    }
+
+    /// Capture the document at submission. Construct its export session on the worker.
+    pub fn export_snapshot(&self) -> impl FnOnce() -> Self + Send + 'static {
+        let packages = std::iter::once(&self.pkg).chain(self.pkg.dependencies.values().map(AsRef::as_ref));
+        self.retain_decoded_resources(packages.flat_map(|p| p.resources.iter().map(|r| r.bytes.content_hash())));
+        let package = self.pkg.clone();
+        let library = self.library.clone();
+        let graph = self.graph;
+        let environment = self.environment;
+        let resources = self.cook_resources;
+        let cache = self.cache.clone();
+        let decoded = self.decoded.clone();
+        let executor = self.blur_executor.clone();
+        move || {
+            let mut session = Self::with_library(package, library);
+            session.graph = graph;
+            session.environment = environment;
+            session.cook_resources = resources;
+            session.cache = cache;
+            session.decoded = decoded;
+            session.owns_decoded_resources = false;
+            session.blur_executor = executor;
+            session
         }
     }
 
@@ -644,8 +672,7 @@ impl Session {
     /// Cook graph `gi` at full size, without touching the preview results.
     pub fn cook_full(&self, gi: usize) -> Cooked {
         let dec = self.resource_decoder();
-        let mut opts = Options::new(&dec);
-        opts.environment = self.environment;
+        let opts = self.evaluation_options(&dec);
         snipematerial_eval::cook(&self.pkg, gi, &opts, &self.cache)
     }
 
@@ -698,8 +725,13 @@ impl Session {
 
     /// Show a mesh file in the 3D view (OBJ, glTF, GLB).
     pub fn load_mesh_bytes(&mut self, name: &str, bytes: &[u8]) -> Result<()> {
-        let mesh = snipematerial_formats::mesh::load_mesh(name, bytes)?;
-        self.custom_mesh = Some((name.to_string(), Arc::new(mesh)));
+        use sha2::{Digest, Sha256};
+
+        let mesh = Arc::new(snipematerial_formats::mesh::load_mesh(name, bytes)?);
+        let digest = format!("{:x}", Sha256::digest(bytes));
+
+        self.custom_mesh_source = Some((Arc::downgrade(&mesh), digest));
+        self.custom_mesh = Some((name.to_string(), mesh));
         self.custom_mesh_generation = self.custom_mesh_generation.wrapping_add(1);
         self.view3d.scene = "custom".into();
 

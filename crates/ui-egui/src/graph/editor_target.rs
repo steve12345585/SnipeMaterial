@@ -9,6 +9,47 @@ pub(crate) enum EditorTarget {
 }
 
 impl EditorTarget {
+    pub(crate) const ALL: [Self; 3] = [Self::Material, Self::Function, Self::Pattern];
+
+    pub(crate) fn graph_name(self) -> &'static str {
+        match self {
+            Self::Material => "Compositing graph",
+            Self::Function => "Function graph",
+            Self::Pattern => "FX-Map graph",
+        }
+    }
+
+    /// Each canvas has its own creation keys inside the common graph command scope.
+    pub(crate) fn node_scope(self) -> craft_keymap::CommandScope {
+        craft_keymap::CommandScope::new(match self {
+            Self::Material => "snipematerial.compositing",
+            Self::Function => "snipematerial.function",
+            Self::Pattern => "snipematerial.pattern",
+        })
+    }
+
+    pub(crate) fn node_prefix(self) -> &'static str {
+        match self {
+            Self::Material => crate::node_shortcuts::NODE_ADD,
+            Self::Function => "node.function.",
+            Self::Pattern => "node.pattern.",
+        }
+    }
+
+    pub(crate) fn binds(self, entry: &snipematerial_engine::LibraryEntry) -> bool {
+        use snipematerial_engine::{LibraryCanvas, LibraryItem};
+
+        entry.missing.is_none()
+            && !matches!(entry.item, LibraryItem::Bitmap { .. })
+            && match entry.canvas {
+                LibraryCanvas::Any => true,
+                LibraryCanvas::Material => self == Self::Material,
+                LibraryCanvas::Function => self == Self::Function,
+                LibraryCanvas::Pattern => self == Self::Pattern,
+                LibraryCanvas::View3d => false,
+            }
+    }
+
     pub(crate) fn annotation_active(app: &SnipeMaterialApp) -> bool {
         app.session.annotation_selection.is_some() && app.session.annotation_target == app.graph.annotation_target
     }

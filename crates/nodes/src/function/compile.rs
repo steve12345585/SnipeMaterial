@@ -1,4 +1,4 @@
-use super::{Program, catalog, instruction::Instruction};
+use super::{Program, ProgramCache, ProgramCode, ProgramKey, catalog, instruction::Instruction};
 use snipematerial_core::{FunctionGraph, ValueType};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, LazyLock, Mutex};

@@ -29,7 +29,7 @@ pub(super) fn given_selection(selected: &[NodeId], rows: &HashMap<NodeId, usize>
 
 /// Maps the events, calls `annotations::apply`, `context_menu::show`, `wire_actions::wire_menu` and the node search
 /// open; `nodes` is the pass's node list the graph's `NodeId`s index.
-pub(crate) fn apply(app: &mut SnipeMaterialApp, ui: &mut Ui, response: &NodeGraphResponse<()>, nodes: &[NodeId]) {
+pub(crate) fn apply(app: &mut SnipeMaterialApp, ui: &mut Ui, response: &NodeGraphResponse<()>, nodes: &[NodeId], rows: &HashMap<NodeId, usize>) {
     let node = |id: &GraphNodeId| nodes.get(id.0 as usize).copied();
     let mut port_click = false;
     for event in &response.collection.events {
@@ -113,8 +113,8 @@ pub(crate) fn apply(app: &mut SnipeMaterialApp, ui: &mut Ui, response: &NodeGrap
 }
 
 /// Applies a selection change to the session's nodes, as the replaced dispatch wrote them (`input.rs:75, :130`).
-fn select(app: &mut SnipeMaterialApp, nodes: &[NodeId], change: SelectionChange<GraphNodeId>) {
-    let mut selection = given_selection(&app.session.selection, nodes);
+fn select(app: &mut SnipeMaterialApp, nodes: &[NodeId], rows: &HashMap<NodeId, usize>, change: SelectionChange<GraphNodeId>) {
+    let mut selection = given_selection(&app.session.selection, rows);
     selection.apply(change);
     app.session.selection = selection.items.iter().filter_map(|id| nodes.get(id.0 as usize).copied()).collect();
     app.graph.inspected_node = super::node_selection::inspected(&app.session.selection, app.graph.inspected_node);
@@ -160,7 +160,7 @@ fn menu_at(app: &mut SnipeMaterialApp, at: Pos2) {
 }
 
 /// What a node reported: a wire made, let go or detached, and clicks on its body and its ports.
-fn item(app: &mut SnipeMaterialApp, nodes: &[NodeId], id: NodeId, event: &NodeEvent<()>) {
+fn item(app: &mut SnipeMaterialApp, ctx: &egui::Context, nodes: &[NodeId], id: NodeId, event: &NodeEvent<()>) {
     match event {
         NodeEvent::Wired { from, to, detached, .. } => {
             // The graph orders the ends (output first), a reverse wire's included.

@@ -587,7 +587,7 @@ fn set_param(session: &mut Session, parameters: &J) -> Result<J> {
         if parameter == "graph" {
             Value::Text(supplied.as_str().ok_or_else(|| bad("graph.node.param", "`graph` is a graph name"))?.into())
         } else {
-            let source = snipematerial_eval::instance_graph(&session.pkg, &node)
+            let source = snipematerial_eval::instance_graph(target.package(session)?, node)
                 .map(|(_, g)| g)
                 .ok_or_else(|| bad("graph.node.param", "the instanced graph is missing"))?;
             let input = source

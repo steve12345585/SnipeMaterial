@@ -75,39 +75,17 @@ fn keep_connected_ports(
 }
 
 pub(crate) fn interfaces(package: &mut Package, sources: &BTreeMap<String, Arc<Package>>) -> bool {
-    let updates: Vec<_> = package
-        .graphs
-        .iter()
-        .enumerate()
-        .flat_map(|(graph_index, graph)| graph.nodes.iter().enumerate().map(move |(node_index, node)| (graph_index, node_index, graph, node)))
-        .filter_map(|(graph_index, node_index, owner, node)| {
-            let mut instance = node.instance.clone().or_else(|| {
-                if node.def != "graph_instance" {
-                    return None;
-                }
-
-                let snipematerial_core::Value::Text(name) = node.params.get("graph")? else { return None };
-                Some(GraphInstance {
-                    label: String::new(),
-                    defaults: Default::default(),
-                    package: String::new(),
-                    graph: name.clone(),
-                    inputs: Vec::new(),
-                    outputs: Vec::new(),
-                })
-            })?;
-            let source = if instance.package.is_empty() { &*package } else { sources.get(&instance.package)?.as_ref() };
-            let (_, graph) = source.graph_by_name(&instance.graph)?;
-            if graph.function.is_some() {
-                return None;
-            }
-
-            let (mut inputs, mut outputs) = snipematerial_nodes::graph_interface::graph_ports(graph);
-
-            // Keep connected missing ports so saving cannot silently discard the user's wires
-            for port in &instance.inputs {
-                if owner.connections.iter().any(|wire| wire.to == node.id && wire.to_port == port.identifier)
-                    && !inputs.iter().any(|input| input.identifier == port.identifier)
+    let mut declared = BTreeMap::new();
+    let mut updates = Vec::new();
+    for (graph_index, owner) in package.graphs.iter().enumerate() {
+        // Most instances only use current ports. Index wires on demand for removed sockets.
+        let incoming = std::cell::OnceCell::<BTreeSet<_>>::new();
+        let outgoing = std::cell::OnceCell::<BTreeSet<_>>::new();
+        for (node_index, node) in owner.nodes.iter().enumerate() {
+            let (file, name) = match &node.instance {
+                Some(instance) => (instance.package.as_str(), instance.graph.as_str()),
+                None if node.def == "graph_instance"
+                    && let Some(snipematerial_core::Value::Text(name)) = node.params.get("graph") =>
                 {
                     ("", name.as_str())
                 }
@@ -166,7 +144,7 @@ pub(crate) fn interfaces(package: &mut Package, sources: &BTreeMap<String, Arc<P
     {
         if function.nodes.iter().any(|node| node.instance.is_some()) {
             let previous = function.clone();
-            snipematerial_nodes::function::resolve_instances(function, &local, sources);
+            resolver.resolve(function);
             changed |= *function != previous;
         }
     }

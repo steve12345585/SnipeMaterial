@@ -19,7 +19,7 @@ pub(crate) struct View3dStateFile<T = View3d> {
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 impl View3dStateFile {
     pub(crate) const FORMAT: &'static str = "snipematerial-3d-view";
-    pub(crate) const VERSION: u32 = 1;
+    pub(crate) const VERSION: u32 = 2;
     /// The most a state file may hold: far more than any view, small enough to read at once
     pub(crate) const MAX_BYTES: u64 = 1 << 20;
 

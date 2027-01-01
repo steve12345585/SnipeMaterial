@@ -26,7 +26,7 @@
 //!   is the original key, the same base64 as `base64`).
 //! - `ui.resize {width, height}`: the window's inner size in points.
 //!
-//! Requests from agents (the Snipe Hub's switch, [`crate::agents`]) also have
+//! Requests from agents (the ArtCraft Launcher's switch, [`crate::agents`]) also have
 //! `agent.folders` and the file tools' methods (`package.open`, `package.save`, `bitmap.import`,
 //! `outputs.export`, `material.export`), which open and save files only below the agent folders;
 //! host paths, menu items that write the package's own file and UI state that names files are
@@ -105,8 +105,8 @@ pub fn poll(app: &mut SnipeMaterialApp, ctx: &egui::Context) {
         }
         app.control = Some(channel);
     }
-    // The agent link's server (the Snipe Hub's switch) feeds the same methods, held to the agent folders, also
-    // in a window started without `--control`
+
+    // The agent link also serves windows started without `--control`
     ran |= poll_agents(app, ctx, &host, settle);
     if ran {
         ctx.request_repaint();
@@ -398,8 +398,32 @@ fn refuse_write(_path: &str, _png: &[u8]) -> Result<(), String> {
 
 /// The reply to one request: the framework's screenshot, input and dialog methods, `ui.input`, the app's table,
 /// then the control hooks.
-fn dispatch(app: &mut SnipeMaterialApp, ctx: &egui::Context, host: &WindowHost, method: &str, params: &Value) -> Reply {
-    // No canvas maps document points yet: a request in document coordinates is refused (`synthetic::NO_DOCUMENT`).
+fn dispatch(
+    app: &mut SnipeMaterialApp,
+    ctx: &egui::Context,
+    host: &WindowHost,
+    method: &str,
+    params: &Value,
+    #[cfg(not(target_arch = "wasm32"))] agent: Option<&std::sync::Arc<crate::agents::AgentScope>>,
+) -> Reply {
+    #[cfg(not(target_arch = "wasm32"))]
+    if method == "command.run"
+        && let Some(id @ ("view.3d.exportGeometry" | "view.3d.exportLayers" | "view.3d.createResource")) = params.get("id").and_then(Value::as_str)
+    {
+        let job = NEXT_TOKEN.fetch_add(1, Ordering::Relaxed);
+        let arguments = params.get("params").unwrap_or(&Value::Null);
+        let deferred = crate::cook::guard("mesh request", || {
+            crate::edit_commit::flush_pending_text(app);
+            crate::view3d::MeshExport::defer(app, ctx, id, Some((job, arguments)), agent).map_err(str::to_owned)
+        });
+        match deferred {
+            Ok(true) => return Reply::AfterJob(job),
+            Err(message) => return Reply::Done(err(message)),
+            Ok(false) => {}
+        }
+    }
+
+    // No canvas maps document coordinates yet
     let documents = |_: usize, _: Pos2| -> Option<Pos2> { None };
     match method {
         "ui.screenshot" => return screenshot_request(params),
@@ -724,7 +748,9 @@ fn handle_inner(app: &mut SnipeMaterialApp, ctx: &egui::Context, method: &str, p
             let view_before_edit = crate::graph::view_tabs::before_edit(app, id);
             let previous_document = app.session.has_package().then_some(app.session.document_id);
             match crate::cook::guard("command request", || {
-                Ok(snipematerial_engine::commands::execute_request(&mut app.session, id, &params).map_err(|error| error.to_string()))
+                Ok(crate::view2d::with_background(app, id, &params, |session| {
+                    snipematerial_engine::commands::execute_request(session, id, &params).map_err(|error| error.to_string())
+                }))
             }) {
                 Ok(Ok(v)) => {
                     app.after_command(id, &params, previous_document, view_before_edit);
@@ -738,7 +764,17 @@ fn handle_inner(app: &mut SnipeMaterialApp, ctx: &egui::Context, method: &str, p
                 }
             }
         }
-        "command.list" => ok(snipematerial_engine::commands::list(&app.session, p.get("filter").and_then(Value::as_str))),
+        "command.list" => {
+            let mut commands = snipematerial_engine::commands::list(&app.session, p.get("filter").and_then(Value::as_str));
+            if let Some(rows) = commands.as_array_mut() {
+                for row in rows {
+                    if let Some(enabled) = row["id"].as_str().and_then(|id| crate::graph::view_tabs::enabled(app, id)) {
+                        row["enabled"] = json!(enabled);
+                    }
+                }
+            }
+            ok(commands)
+        }
         "session.inspect" => {
             match crate::cook::guard("session.inspect", || {
                 app.session.cook_if_dirty();
@@ -746,7 +782,9 @@ fn handle_inner(app: &mut SnipeMaterialApp, ctx: &egui::Context, method: &str, p
                     return Err(format!("invalid graph {}", app.session.graph));
                 }
 
-                Ok(snipematerial_engine::inspect::session(&app.session, None))
+                let mut inspection = snipematerial_engine::inspect::session(&app.session, None);
+                inspection["graphTabs"] = crate::graph::view_tabs::inspect(app);
+                Ok(inspection)
             }) {
                 Ok(v) => ok(v),
                 Err(e) => {
@@ -1123,9 +1161,11 @@ mod tests {
     /// order, `index` counts on from it, `target` wraps the same fields, and an index past the widgets is refused.
     #[test]
     fn production_click_targets_pick_one_widget_in_reading_order() {
-        let mut harness = egui_kittest::Harness::builder().with_size(vec2(1440.0, 900.0)).build_eframe(|cc| {
+        let mut harness = egui_kittest::Harness::builder().with_size(vec2(1800.0, 1700.0)).build_eframe(|cc| {
             SnipeMaterialApp::install_headless_runtime(&cc.egui_ctx, None).expect("runtime");
-            app()
+            let mut app = SnipeMaterialApp::headless(snipematerial_engine::new_session(), crate::UiState::default());
+            crate::view3d::inspect(&mut app, crate::view3d::Subject::Lights);
+            app
         });
         WindowHost::of(&harness.ctx).keep_access_tree();
         harness.run_steps(4);
@@ -1191,7 +1231,7 @@ mod tests {
             eframe::App::raw_input_hook(app, &ctx, &mut egui::RawInput::default());
             let mut seen = None;
             ctx.run_ui(egui::RawInput::default(), |ui| {
-                seen = Some(craft_ui::runtime::env::Env::of(ui).tokens.tokens().color(craft_theme::ColorToken::AccentSolid));
+                seen = Some(craft_ui::runtime::env::Env::of(ui).tokens.tokens().color(craft_theme::ColorToken::AccentFill));
             })
             .textures_delta
             .clear();

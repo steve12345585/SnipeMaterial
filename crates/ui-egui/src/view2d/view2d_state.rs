@@ -3,7 +3,9 @@ use std::sync::Arc;
 use craft_ui::canvas::{HandTool, NavigationOptions};
 use craft_ui::primitives::Revision;
 use egui::Pos2;
+use snipematerial_engine::View2d;
 use snipematerial_engine::image::Image;
+use snipematerial_engine::nodes::atomic::MaterialImage;
 
 use super::histogram::Histogram;
 use super::pixel_readout::PixelReadout;

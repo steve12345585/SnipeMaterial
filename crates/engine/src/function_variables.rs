@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use snipematerial_core::{Value, ValueType};
+use snipematerial_core::{FunctionNode, Value, ValueType};
 use snipematerial_nodes::function::{FunctionScope, SystemVariable, node_types};
 
 use crate::{FunctionGraphTarget, FunctionVariable, Result, Session, commands::bad};

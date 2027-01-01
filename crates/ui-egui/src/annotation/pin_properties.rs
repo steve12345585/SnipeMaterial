@@ -9,13 +9,8 @@ use serde_json::json;
 const PIN_DESCRIPTION: DocKey = DocKey::new("snipematerial.pin-description");
 
 /// The SBS pin label is edited as its Description property.
-pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, id: u64) {
-    let Some(name) =
-        app.session.annotation_target.items(&app.session).ok().and_then(|items| items.pins.into_iter().find(|pin| pin.id == id)).map(|pin| pin.name)
-    else {
-        return;
-    };
-
+pub(super) fn show(app: &mut SnipeMaterialApp, ui: &mut Ui, pin: &snipematerial_engine::core::Pin) {
+    let id = pin.id;
     crate::properties::section(ui, "pin-parameters", tr("Parameters"), |ui| {
         let events = text_row(ui, tr("Description"), "Navigation Pin description", &pin.name, 4, Some(PIN_DESCRIPTION));
 

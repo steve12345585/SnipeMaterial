@@ -4,7 +4,11 @@ use serde_json::json;
 
 /// Activate the target package before dispatching its Explorer action.
 pub(super) fn activate(app: &mut SnipeMaterialApp, document: u64) -> bool {
-    document == app.session.document_id || app.run("package.activate", json!({"document": document})).is_some()
+    if document == app.session.document_id {
+        return true;
+    }
+
+    app.run("package.activate", json!({"document": document})).is_some()
 }
 
 /// Dispatch an Explorer action using the selected item and its owning package.

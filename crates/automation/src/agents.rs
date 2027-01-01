@@ -1,4 +1,4 @@
-//! Agents in the open window: SnipeMaterial's side of the Snipe Hub's switch.
+//! Agents in the open window: SnipeMaterial's side of the ArtCraft Launcher's switch.
 //!
 //! While agents may use SnipeMaterial ([`allowed_now`]: with the suite's `AI-MCP` flag the
 //! launcher's *Settings › AI agents* switch, without it Edit › Preferences › AI Agents › Let AI agents use this window),
@@ -25,9 +25,9 @@ use serde_json::{Value, json};
 
 use crate::{AuthorizedWorkspace, AutomationError};
 
-/// The id the Snipe Hub's app list names SnipeMaterial by (its catalog id).
+/// The id the ArtCraft Launcher's app list names SnipeMaterial by (its catalog id).
 pub const LAUNCHER_APP_ID: &str = "snipematerial";
-/// The app's name in messages and its default agent folder (`Documents/Snipe/Agents/SnipeMaterial`).
+/// The app's name in messages and its default agent folder (`Documents/ArtCraft/Agents/SnipeMaterial`).
 pub const APP_NAME: &str = "SnipeMaterial";
 /// The desktop app's file name beside the CLI (without `.exe`).
 pub const APP_EXE: &str = "snipematerial";
@@ -39,8 +39,6 @@ pub const SETTINGS_FILE: &str = "agents.json";
 pub const FOLDERS_METHOD: &str = "agent.folders";
 /// The settings folder a package wrapper or a test sets (the desktop app reads the same variable).
 pub const DATA_DIR_ENV: &str = "SNIPEMATERIAL_DATA_DIR";
-/// SnipeMaterial-era name of [`DATA_DIR_ENV`], still honoured so packaged wrappers keep working.
-pub const LEGACY_DATA_DIR_ENV: &str = "SNIPEMATERIAL_DATA_DIR";
 /// Scripted runs: the app keeps no settings, so it takes no agents and the CLI finds no window.
 pub const NO_PREFS_ENV: &str = "SNIPEMATERIAL_NO_PREFS";
 
@@ -55,37 +53,21 @@ pub fn settings_dir() -> Option<PathBuf> {
     if std::env::var_os(NO_PREFS_ENV).is_some() {
         return None;
     }
-    std::env::var_os(DATA_DIR_ENV)
-        .or_else(|| std::env::var_os(LEGACY_DATA_DIR_ENV))
-        .filter(|v| !v.is_empty())
-        .map(PathBuf::from)
-        .or_else(stable_settings_dir)
+    std::env::var_os(DATA_DIR_ENV).filter(|v| !v.is_empty()).map(PathBuf::from).or_else(stable_settings_dir)
 }
 
 /// The folder eframe's `storage_dir("SnipeMaterial")` names, found without eframe: the roaming
 /// application data folder's `SnipeMaterial\data` on Windows, `Library/Application Support/SnipeMaterial`
-/// on macOS and the XDG data folder's `snipematerial` elsewhere. A SnipeMaterial-era folder is
-/// adopted when the new one does not exist yet.
+/// on macOS and the XDG data folder's `snipematerial` elsewhere.
 pub fn stable_settings_dir() -> Option<PathBuf> {
     let data = dirs::data_dir()?;
-    let dir = if cfg!(windows) {
+    Some(if cfg!(windows) {
         data.join(APP_NAME).join("data")
     } else if cfg!(target_os = "macos") {
         data.join(APP_NAME)
     } else {
         data.join(APP_NAME.to_lowercase())
-    };
-    if dir.exists() {
-        return Some(dir);
-    }
-    let legacy = if cfg!(windows) {
-        data.join("SnipeMaterial").join("data")
-    } else if cfg!(target_os = "macos") {
-        data.join("SnipeMaterial")
-    } else {
-        data.join("snipematerial")
-    };
-    Some(if legacy.exists() { legacy } else { dir })
+    })
 }
 
 /// SnipeMaterial's agent settings: the framework's ([`AgentSettings`], saved flat) and its own
@@ -98,7 +80,7 @@ pub struct AgentPrefs {
     /// Without the suite's `AI-MCP` flag, agents may use the open window: it serves the agent link
     /// for plain `snipematerial-cli mcp`, and starts or stops it at once when this changes. Off by
     /// default; Edit › Preferences › AI Agents shows it as Let AI agents use this window. With the flag the
-    /// Snipe Hub's switch decides instead.
+    /// ArtCraft Launcher's switch decides instead.
     pub connect_agents: bool,
 }
 

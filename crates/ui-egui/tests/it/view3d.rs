@@ -59,6 +59,400 @@ fn frame_key_fits_a_portrait_viewport() {
     assert!(view(&harness).distance > view(&harness).framing_distance());
 }
 
+#[test]
+fn selection_and_camera_remain_independent_by_keyboard_and_toolbar() {
+    use egui::accesskit::Toggled;
+    use egui_kittest::kittest::NodeT as _;
+
+    let mut harness = app_harness(vec2(1400.0, 900.0));
+    harness.get_by_role_and_label(Role::Canvas, "3D view").click();
+    harness.run_steps(2);
+
+    harness.key_press(Key::V);
+    harness.run_steps(2);
+
+    let camera = "Camera: drag to orbit, pan and zoom";
+    let select = "Select: click the mesh (Shift+click with any tool)";
+    for label in [select, camera] {
+        assert_eq!(harness.get_by_label(label).accesskit_node().data().toggled(), Some(Toggled::True), "{label}");
+    }
+    let center = picture(&harness).center();
+    harness.hover_at(center);
+    harness.run_steps(2);
+    press(&mut harness, PointerButton::Primary, center, true);
+    press(&mut harness, PointerButton::Primary, center, false);
+    assert!(harness.state().view3d.selected);
+    let yaw = view(&harness).yaw;
+    drag(&mut harness, PointerButton::Primary, Modifiers::NONE, center, center + vec2(40.0, 20.0));
+    assert_ne!(view(&harness).yaw, yaw);
+
+    harness.get_by_label(select).click();
+    harness.run_steps(2);
+    assert!(!harness.state().view3d.selection_tool);
+    assert_eq!(harness.get_by_label(camera).accesskit_node().data().toggled(), Some(Toggled::True));
+}
+
+#[test]
+fn the_renderer_menu_reports_the_automatic_cpu_backend_without_offering_unavailable_modes() {
+    let mut harness = harness();
+    if harness.state().view3d.shown.is_none() {
+        harness.state_mut().view3d.shown = Some((1, 1, std::sync::Arc::new(vec![0, 0, 0, 255])));
+    }
+
+    choose(&mut harness, &["Renderer"]);
+
+    assert!(harness.query_by_role_and_label(Role::Heading, "CPU ray tracer (automatic)").is_some());
+    for label in ["CPU ray tracer", "GPU ray tracer", "GPU path tracer"] {
+        assert!(harness.query_by_role_and_label(Role::MenuItemCheckBox, label).is_none(), "{label}");
+    }
+    assert_eq!(painted_font_size(&harness, "CPU ray tracer (automatic)"), painted_font_size(&harness, "Edit settings"));
+}
+
+#[test]
+fn renderer_dimensions_survive_viewport_mode_and_camera_overrides() {
+    use egui_kittest::kittest::NodeT as _;
+
+    let mut h = harness();
+    choose(&mut h, &["Renderer", "Edit settings"]);
+    let initial = view(&h).renderer_resolution;
+    assert!(!initial.viewport);
+    h.get_by_role_and_label(Role::SpinButton, "Render width").click();
+    h.run_steps(2);
+    h.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    h.run_steps(2);
+    h.event(Event::Text("3000".into()));
+    h.run_steps(2);
+    h.key_press(Key::Enter);
+    h.run_steps(2);
+    assert_eq!(view(&h).renderer_resolution.size, [3000, initial.size[1]]);
+    assert!(!view(&h).override_resolution);
+
+    click(&mut h, Role::CheckBox, "Use viewport resolution");
+    assert!(view(&h).effective_resolution().viewport);
+    for label in ["Render width", "Render height"] {
+        assert!(h.get_by_role_and_label(Role::SpinButton, label).accesskit_node().is_disabled());
+    }
+    assert!(!h.get_by_role_and_label(Role::ComboBox, "Render resolution scale").accesskit_node().is_disabled());
+
+    h.state_mut().run("view.3d", json!({"overrideResolution": true, "viewportResolution": false, "renderResolution": [400, 300]})).unwrap();
+    h.run_steps(2);
+    click(&mut h, Role::CheckBox, "Use viewport resolution");
+    assert_eq!(view(&h).effective_resolution().size, [400, 300]);
+    assert!(!view(&h).renderer_resolution.viewport);
+    h.state_mut().run("view.3d.resetCamera", json!({"properties": true})).unwrap();
+    assert_eq!(view(&h).effective_resolution().size, [3000, initial.size[1]]);
+}
+
+#[test]
+fn renderer_properties_expose_shared_settings_on_cpu_and_only_offer_gpu_path_settings_on_gpu() {
+    let mut h = app_harness(vec2(1600.0, 1400.0));
+    h.state_mut().run("view.3d", json!({"pathTracer": true})).unwrap();
+    choose(&mut h, &["Renderer", "Edit settings"]);
+    h.get_by_role_and_label(Role::Group, "Renderer").get_by_role(Role::Button).click();
+    h.run_steps(4);
+
+    assert!(h.query_by_role_and_label(Role::Slider, "Samples per pixel").is_some());
+    assert!(h.query_by_role_and_label(Role::Slider, "Ambient occlusion rays").is_some());
+
+    let culling = view(&h).backface_culling;
+    click(&mut h, Role::CheckBox, "Enable backface culling");
+    assert_ne!(view(&h).backface_culling, culling);
+
+    h.get_by_role_and_label(Role::Group, "Ground plane").get_by_role(Role::Button).click();
+    h.run_steps(4);
+    let ground = view(&h).ground_plane;
+    click(&mut h, Role::CheckBox, "Enabled");
+    assert_ne!(view(&h).ground_plane, ground);
+    assert!(h.query_by_role_and_label(Role::Slider, "Target samples per pixel").is_none());
+    assert!(h.query_by_role_and_label(Role::CheckBox, "Enable reflections").is_none());
+}
+
+fn painted_font_size(harness: &Harness<'_, SnipeMaterialApp>, label: &str) -> f32 {
+    use egui::Shape;
+
+    fn font_size(shape: &Shape, text: &str) -> Option<f32> {
+        match shape {
+            Shape::Text(run) if run.galley.text() == text => run.galley.job.sections.first().map(|section| section.format.font_id.size),
+            Shape::Vec(shapes) => shapes.iter().find_map(|part| font_size(part, text)),
+            _ => None,
+        }
+    }
+
+    harness.output().shapes.iter().find_map(|shape| font_size(&shape.shape, label)).unwrap_or_else(|| panic!("missing lettering: {label}"))
+}
+
+#[test]
+fn scene_stats_use_the_menu_title_size_and_share_the_toolbar_switch() {
+    use egui_kittest::kittest::NodeT as _;
+
+    let mut harness = app_harness(vec2(1800.0, 1500.0));
+    choose(&mut harness, &["Display"]);
+    click(&mut harness, Role::MenuItemCheckBox, "Scene stats");
+    harness.key_press(Key::Escape);
+    harness.run_steps(4);
+
+    assert_eq!(painted_font_size(&harness, "Current setup:"), painted_font_size(&harness, "Materials"));
+    let rendered = harness.get_by_label("Rendered frame");
+    assert!(rendered.accesskit_node().description().unwrap_or_default().contains("Point Light 1"));
+
+    harness.get_by_label("Scene stats").click();
+    harness.run_steps(4);
+    assert!(!view(&harness).scene_stats);
+    choose(&mut harness, &["Display"]);
+    let row = harness.get_by_role_and_label(Role::MenuItemCheckBox, "Scene stats");
+    assert_eq!(row.accesskit_node().data().toggled(), Some(egui::accesskit::Toggled::False));
+}
+
+#[test]
+fn display_menu_buttons_use_the_same_selected_fill_as_the_camera_tool() {
+    let mut h = app_harness(vec2(1500.0, 1000.0));
+    let fill = |h: &Harness<'_, SnipeMaterialApp>, label| {
+        let rect = h.get_by_role_and_label(Role::Button, label).rect();
+        h.output().shapes.iter().rev().find_map(|shape| match &shape.shape {
+            egui::Shape::Rect(plate)
+                if rect.contains(plate.rect.center()) && plate.rect.contains(rect.center()) && plate.fill != egui::Color32::TRANSPARENT =>
+            {
+                Some(plate.fill)
+            }
+            _ => None,
+        })
+    };
+    let selected = fill(&h, "Camera: drag to orbit, pan and zoom").expect("selected camera button");
+
+    for (button, choice) in [("Diagnostic mode", "Uvs"), ("Channels shown", "Red")] {
+        assert_ne!(fill(&h, button), Some(selected));
+        click(&mut h, Role::Button, button);
+        click(&mut h, Role::MenuItemCheckBox, choice);
+        h.hover_at(Pos2::ZERO);
+        h.run_steps(4);
+        assert_eq!(fill(&h, button), Some(selected), "{button}");
+    }
+}
+
+#[test]
+fn the_grips_float_and_redock_each_3d_toolbar_independently() {
+    let mut harness = app_harness(vec2(1800.0, 1500.0));
+    let grip = |harness: &Harness<'_, SnipeMaterialApp>, label: &str| harness.get_by_role_and_label(Role::Button, label).rect().center();
+    let tools = "Move 3D view tools";
+    let display = "Move 3D view display bar";
+    let initial = picture(&harness);
+    let first_display = grip(&harness, display);
+    let from = grip(&harness, tools);
+    let rail = harness.get_by_role_and_label(Role::Toolbar, "3D view tools").rect();
+    assert!((from.x - rail.center().x).abs() <= 0.5, "the grip should be centered across the vertical toolbar");
+    let expected = harness.get_by_role_and_label(Role::Button, tools).rect().size();
+    for label in [display, "Move 2D view display bar", "Move Parent Size toolbar", "Move Stack and alignment toolbar", "Move quick nodes"] {
+        assert_eq!(harness.get_by_role_and_label(Role::Button, label).rect().size(), expected, "{label} should use the same grip size");
+    }
+    drag(&mut harness, PointerButton::Primary, Modifiers::NONE, from, initial.center());
+    assert!(
+        picture(&harness).left() < initial.left(),
+        "floating the tools frees their column: grip {:?}, canvas {:?}",
+        grip(&harness, tools),
+        picture(&harness)
+    );
+    let floated = grip(&harness, tools);
+    assert!(picture(&harness).contains(floated));
+    assert_eq!(grip(&harness, display), first_display);
+
+    let top = picture(&harness).center_top() + vec2(0.0, 2.0);
+    drag(&mut harness, PointerButton::Primary, Modifiers::NONE, floated, top);
+    let above = grip(&harness, tools);
+    assert!(above.y < picture(&harness).top(), "the tools dock above the picture");
+    let browser = harness.get_by_label("Scene browser").rect();
+    assert!(browser.left() > above.x && browser.y_range().contains(above.y), "the tools now run horizontally");
+
+    let scene = picture(&harness);
+    let from = grip(&harness, display);
+    drag(&mut harness, PointerButton::Primary, Modifiers::NONE, from, scene.center());
+    assert!(
+        picture(&harness).bottom() > scene.bottom(),
+        "floating the display bar frees its row: {scene:?} -> {:?}, grip {from:?} -> {:?}",
+        picture(&harness),
+        grip(&harness, display)
+    );
+    let floated = grip(&harness, display);
+    assert!(picture(&harness).contains(floated));
+    assert_eq!(grip(&harness, tools), above);
+    let bottom = picture(&harness).center_bottom() - vec2(0.0, 2.0);
+    drag(&mut harness, PointerButton::Primary, Modifiers::NONE, floated, bottom);
+    assert!(grip(&harness, display).y > picture(&harness).bottom());
+}
+
+#[test]
+fn the_display_helpers_stay_on_the_tool_strip_at_both_heights() {
+    let mut tall = app_harness(vec2(1440.0, 1500.0));
+    assert!(tall.query_by_label("Wireframe").is_some() && tall.query_by_label("Display settings").is_none());
+    let strip = tall.get_by_label("Wireframe").rect();
+    assert!(strip.right() <= picture(&tall).left(), "the tools stand beside the picture");
+    tall.get_by_label("Wireframe").click();
+    tall.run_steps(4);
+    assert!(view(&tall).wireframe);
+
+    let mut short = app_harness(vec2(1440.0, 900.0));
+    assert!(short.query_by_label("Display settings").is_none());
+    let strip = short.get_by_label("Scene browser").rect();
+    short.hover_at(strip.center());
+    short.run_steps(2);
+    short.event(Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: vec2(0.0, -500.0),
+        modifiers: Modifiers::NONE,
+        source: egui::MouseWheelSource::Unknown,
+        phase: egui::TouchPhase::Move,
+    });
+    short.run_steps(24);
+    for label in ["Wireframe", "Bounding box"] {
+        let button = short.get_by_label(label);
+        assert!(button.rect().right() <= picture(&short).left());
+        button.click();
+        short.run_steps(4);
+    }
+    assert!(view(&short).wireframe && view(&short).bounding_box);
+}
+
+#[test]
+fn vertical_toolbar_controls_update_the_scene_and_open_their_panels() {
+    use egui::accesskit::Toggled;
+    use egui_kittest::kittest::NodeT as _;
+
+    let mut h = app_harness(vec2(1440.0, 1500.0));
+    let tap = |h: &mut Harness<'static, SnipeMaterialApp>, label| {
+        h.get_by_label(label).click();
+        h.run_steps(2);
+    };
+    tap(&mut h, "Scene browser");
+
+    assert!(h.state().view3d.scene_browser);
+
+    for label in ["Root", "Camera", "Environment", "Materials"] {
+        assert!(h.query_by_role_and_label(Role::TreeItem, label).is_some(), "{label}");
+    }
+    tap(&mut h, "Scene browser");
+
+    let camera = "Camera: drag to orbit, pan and zoom";
+    let light = "Light: drag to move Point Light 1 once created";
+    tap(&mut h, light);
+
+    assert_eq!(h.state().view3d.tool, Tool::Light);
+    tap(&mut h, camera);
+    assert_eq!(h.state().view3d.tool, Tool::Camera);
+
+    let background = view(&h).background;
+    tap(&mut h, "Show environment as background");
+
+    assert_eq!(view(&h).background, snipematerial_engine::geom::view::Background::Environment);
+    tap(&mut h, "Show environment as background");
+    assert_eq!(view(&h).background, background);
+    tap(&mut h, "Edit the Renderer properties");
+    assert!(h.query_by_role_and_label(Role::CheckBox, "Use viewport resolution").is_some());
+    tap(&mut h, "Displacement");
+    for label in ["Height scale", "Height level", "Tessellation factor"] {
+        assert!(h.query_by_role_and_label(Role::Slider, label).is_some(), "{label}");
+    }
+
+    // Each arrow press reaches the next factor instead of a value the view snaps back
+    h.get_by_role_and_label(Role::Slider, "Tessellation factor").focus();
+    h.run_steps(2);
+    let mut factors = vec![view(&h).tessellation];
+    for _ in 1..View3d::TESSELLATIONS.len() {
+        h.key_press(Key::ArrowRight);
+        h.run_steps(2);
+        factors.push(view(&h).tessellation);
+    }
+    let next = |pair: &[f32]| View3d::TESSELLATIONS.windows(2).any(|step| pair == [step[0] as f32, step[1] as f32]);
+
+    assert!(factors.windows(2).all(next), "{factors:?}");
+    assert_eq!(factors, View3d::TESSELLATIONS.map(|factor| factor as f32), "each key press advances exactly one stop");
+    h.key_press(Key::Escape);
+    h.run_steps(2);
+
+    assert!(h.get_by_label("Enable path tracer").accesskit_node().data().is_disabled());
+    type Switch = (&'static str, fn(&View3d) -> bool);
+    let switches: &[Switch] = &[
+        ("Enable shadows", |v| v.shadows),
+        ("Enable ground plane", |v| v.ground_plane),
+        ("Wireframe", |v| v.wireframe),
+        ("Bounding box", |v| v.bounding_box),
+        ("Backface culling", |v| v.backface_culling),
+        ("Grid", |v| v.show_grid),
+        ("Axis", |v| v.show_axis),
+        ("Scene stats", |v| v.scene_stats),
+    ];
+    for &(label, state) in switches {
+        let before = state(view(&h));
+        tap(&mut h, label);
+        let after = state(view(&h));
+
+        assert_ne!(before, after, "{label}");
+        assert_eq!(h.get_by_label(label).accesskit_node().data().toggled(), Some(if after { Toggled::True } else { Toggled::False }));
+    }
+    choose(&mut h, &["Display"]);
+    for &(label, state) in &switches[2..] {
+        let item = h.get_by_role_and_label(Role::MenuItemCheckBox, label);
+        assert_eq!(item.accesskit_node().data().toggled(), Some(if state(view(&h)) { Toggled::True } else { Toggled::False }), "{label}");
+    }
+}
+
+fn view_title_action(harness: &Harness<'static, SnipeMaterialApp>, action: &str) -> Option<String> {
+    use egui_kittest::kittest::NodeT as _;
+    let prefix = format!("{action} ");
+    harness
+        .query_all_by_role(Role::Button)
+        .filter_map(|node| node.accesskit_node().label())
+        .find(|label| label.starts_with(&prefix) && label.ends_with("3D View"))
+}
+
+fn click_view_title(harness: &mut Harness<'static, SnipeMaterialApp>, action: &str) {
+    let label = view_title_action(harness, action).unwrap_or_else(|| panic!("missing {action} button for the 3D view"));
+    click(harness, Role::Button, &label);
+}
+
+#[test]
+fn the_title_buttons_maximize_float_and_close_the_view() {
+    use snipematerial_ui_egui::docking::Panel;
+
+    let mut harness = app_harness(vec2(1440.0, 900.0));
+    let docked = picture(&harness).width();
+    click_view_title(&mut harness, "Maximize");
+    assert!(picture(&harness).width() > docked);
+    click_view_title(&mut harness, "Restore");
+    assert_eq!(picture(&harness).width(), docked);
+
+    click_view_title(&mut harness, "Undock");
+    let floating = &harness.state().ui.dock.workspace().layout().floating;
+    assert!(floating.iter().any(|window| window.column.panels().any(|panel| *panel == Panel::View3d)));
+
+    let mut harness = app_harness(vec2(1440.0, 900.0));
+    click_view_title(&mut harness, "Close");
+    assert!(!harness.state().ui.dock.is_open(Panel::View3d));
+}
+
+#[test]
+fn a_maximized_floating_view_can_be_restored_from_its_title() {
+    use snipematerial_ui_egui::docking::Panel;
+
+    let mut harness = app_harness(vec2(1440.0, 900.0));
+    click_view_title(&mut harness, "Undock");
+    let floating = harness.state().ui.dock.workspace().layout().floating.iter().any(|window| window.column.panels().any(|panel| *panel == Panel::View3d));
+    assert!(floating);
+    assert!(view_title_action(&harness, "Undock").is_none());
+
+    let floated_picture = picture(&harness);
+    harness.hover_at(floated_picture.center());
+    harness.run_steps(2);
+    harness.key_press_modifiers(Modifiers::SHIFT, Key::Space);
+    harness.run_steps(4);
+    let maximized_width = picture(&harness).width();
+    assert!(maximized_width > floated_picture.width());
+    click_view_title(&mut harness, "Restore");
+
+    let floating = harness.state().ui.dock.workspace().layout().floating.iter().any(|window| window.column.panels().any(|panel| *panel == Panel::View3d));
+    assert!(floating);
+    assert!(picture(&harness).width() < maximized_width);
+    assert!(view_title_action(&harness, "Restore").is_none());
+}
+
 fn view<'harness>(harness: &'harness Harness<'static, SnipeMaterialApp>) -> &'harness View3d {
     &harness.state().session.view3d
 }
@@ -66,11 +460,6 @@ fn view<'harness>(harness: &'harness Harness<'static, SnipeMaterialApp>) -> &'ha
 fn click(harness: &mut Harness<'static, SnipeMaterialApp>, role: Role, label: &str) {
     harness.get_by_role_and_label(role, label).click();
     harness.run_steps(4);
-}
-
-/// Pick a part of the view in the subject `Segmented` of the Properties panel
-fn show_part(harness: &mut Harness<'static, SnipeMaterialApp>, label: &str) {
-    click(harness, Role::RadioButton, label);
 }
 
 /// Open a menu of the view's menu bar and click through to an item: the bar's titles are menu items too
@@ -90,7 +479,7 @@ fn press(harness: &mut Harness<'static, SnipeMaterialApp>, button: PointerButton
 }
 
 /// Press `button` at `from`, move to `to` in steps and release there, with `modifiers` held
-fn drag(harness: &mut Harness<'static, SnipeMaterialApp>, button: PointerButton, modifiers: Modifiers, from: Pos2, to: Pos2) {
+pub(super) fn drag(harness: &mut Harness<'static, SnipeMaterialApp>, button: PointerButton, modifiers: Modifiers, from: Pos2, to: Pos2) {
     harness.event(Event::ModifiersChanged(modifiers));
     harness.hover_at(from);
     harness.run_steps(2);

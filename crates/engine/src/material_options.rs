@@ -1,7 +1,8 @@
 use craft_texture::Image;
-use snipematerial_core::{BaseParameter, Graph, OutputFormat, SizeMode, Value};
-use snipematerial_eval::{Cooked, Options};
+use snipematerial_core::{BaseParameter, Graph, GraphIndex, NodeId, OutputFormat, SizeMode, Value};
+use snipematerial_eval::Cooked;
 use snipematerial_nodes::BitmapColorSpace;
+use snipematerial_nodes::image_storage::ImageStorage;
 use serde_json::Value as J;
 use std::{borrow::Cow, collections::BTreeMap};
 
@@ -128,9 +129,26 @@ impl MaterialOptions {
         options.bitmap_formats.clone_from(&self.input_formats);
         options.overrides.clone_from(&self.values);
 
-        let cooked = snipematerial_eval::cook(&package, index, &options, &session.cache);
-        if let Some((id, error)) = cooked.nodes.iter().find_map(|(id, r)| Some((id, r.error.as_ref()?))) {
-            return Err(bad("material.cook", format!("graph `{}`, node {}: {error}", graph.sbs_path(), id.0)));
+        let mut cooked = snipematerial_eval::cook(&package, index, &options, &session.cache);
+        let mut failed = Vec::new();
+        for (id, result) in &cooked.nodes {
+            let Some(error) = &result.error else { continue };
+            if required.as_ref().is_none_or(|nodes| nodes.contains(id)) {
+                return Err(bad("material.cook", format!("graph `{}`, node {}: {error}", graph.sbs_path(), id.0)));
+            }
+
+            failed.push(*id);
+        }
+
+        // Failed siblings may hold placeholders that cannot be exported separately
+        if !failed.is_empty() {
+            let index = GraphIndex::new(graph);
+            for &probe in probes {
+                let inputs = index.required_nodes(&[probe]);
+                if failed.iter().any(|id| inputs.contains(id)) {
+                    cooked.nodes.remove(&probe);
+                }
+            }
         }
 
         Ok(cooked)
