@@ -26,7 +26,7 @@
 //!   is the original key, the same base64 as `base64`).
 //! - `ui.resize {width, height}`: the window's inner size in points.
 //!
-//! Requests from agents (the ArtCraft Launcher's switch, [`crate::agents`]) also have
+//! Requests from agents (the Snipe Hub's switch, [`crate::agents`]) also have
 //! `agent.folders` and the file tools' methods (`package.open`, `package.save`, `bitmap.import`,
 //! `outputs.export`, `material.export`), which open and save files only below the agent folders;
 //! host paths, menu items that write the package's own file and UI state that names files are

@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use craft_nightly::AppProfileSpec;
 
-/// Canonical lowercase app identifier shared with ArtCraft Launcher.
+/// Canonical lowercase app identifier shared with Snipe Hub.
 pub const APP_ID: &str = "snipematerial";
 
 /// The private recovery folder inside the nightly profile (the same name the stable app's autosave
@@ -48,12 +48,12 @@ fn add_windows_install_roots(roots: &mut Vec<PathBuf>, env: &impl Fn(&str) -> Op
     for key in ["ProgramW6432", "ProgramFiles", "ProgramFiles(x86)"] {
         if let Some(program_files) = non_empty_abs(env, key) {
             roots.push(program_files.join("SnipeMaterial"));
-            roots.push(program_files.join("ArtCraft").join("SnipeMaterial"));
+            roots.push(program_files.join("SnipeMaterial"));
         }
     }
 
     if let Some(local_app_data) = non_empty_abs(env, "LOCALAPPDATA") {
-        roots.push(local_app_data.join("Programs").join("ArtCraft").join("SnipeMaterial"));
+        roots.push(local_app_data.join("Programs").join("SnipeMaterial"));
     }
 }
 

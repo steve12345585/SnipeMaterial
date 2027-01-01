@@ -9,7 +9,7 @@ use std::sync::Arc;
 use crate::SnipeMaterialApp;
 
 pub(crate) struct Runtime {
-    /// `None` in a Nightly build, whose updates belong to ArtCraft Launcher.
+    /// `None` in a Nightly build, whose updates belong to Snipe Hub.
     updater: Option<Updater>,
     /// The desktop app turns the check at start on; tests and scripted runs leave it off
     startup_check: bool,
@@ -38,7 +38,7 @@ impl SnipeMaterialApp {
         self.updates_rt.startup_check = on;
     }
 
-    /// Whether this build installs its own updates (a Nightly is managed by ArtCraft Launcher).
+    /// Whether this build installs its own updates (a Nightly is managed by Snipe Hub).
     pub fn updates_enabled(&self) -> bool {
         self.updates_rt.updater.is_some()
     }
@@ -47,7 +47,7 @@ impl SnipeMaterialApp {
 /// Help > Check for updates: the next frame starts a check whose outcome the result dialog shows
 pub(crate) fn check(app: &mut SnipeMaterialApp) {
     if app.updates_rt.updater.is_none() {
-        app.toast(crate::i18n::tr("Updates are managed by ArtCraft Launcher"), false);
+        app.toast(crate::i18n::tr("Updates are managed by Snipe Hub"), false);
         return;
     }
     app.updates_rt.check_requested = true;

@@ -175,8 +175,8 @@ fn nightly_refuses_stable_windows_install_folders() {
 
     let machine_bases = [program_files_64, program_files_native, program_files_32];
     let legacy_roots = machine_bases.iter().map(|base| base.join("SnipeMaterial"));
-    let suite_roots = machine_bases.iter().map(|base| base.join("ArtCraft").join("SnipeMaterial"));
-    let user_root = local_app_data.join("Programs").join("ArtCraft").join("SnipeMaterial");
+    let suite_roots = machine_bases.iter().map(|base| base.join("SnipeMaterial"));
+    let user_root = local_app_data.join("Programs").join("SnipeMaterial");
     let mut admitted_paths = Vec::new();
 
     for stable_root in legacy_roots.chain(suite_roots).chain([user_root]) {

@@ -79,8 +79,8 @@ fn about(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     };
 
     let mut links = vec![
-        AboutLink::new("getartcraft.com/apps/snipematerial", "https://getartcraft.com/apps/snipematerial"),
-        AboutLink::new("discord.gg/artcraft", "https://discord.gg/artcraft"),
+        AboutLink::new("snipebrowser.com", "https://snipebrowser.com"),
+        AboutLink::new("discord.gg/vs3eh5YhX", "https://discord.gg/vs3eh5YhX"),
     ];
     if nightly {
         // Opening the issue form leaves diagnostics and documents local
@@ -88,7 +88,7 @@ fn about(app: &mut SnipeMaterialApp, ui: &mut Ui) {
     }
 
     let blurb =
-        format!("{} {}", tr("Node-based procedural materials, built in pure Rust."), tr("An open-source Crafting App by the ArtCraft team and community."));
+        format!("{} {}", tr("Node-based procedural materials, built in pure Rust."), tr("An open-source Crafting App by the Snipe team and community."));
     let info = AboutInfo::new(crate::os_window::name_for(identity), blurb, version).links(links).built_with("MIT OR Apache-2.0");
 
     let mut open = true;
