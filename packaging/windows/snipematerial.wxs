@@ -1,30 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  SnipeMaterial MSI (WiX Toolset v5: `dotnet tool install -g wix`). Built by package.ps1:
-
-    wix build snipematerial.wxs -arch x64 -d Version=1.2.3 -d BinDir=... -d DocsDir=... -d IconPath=... -o out.msi
-
-  Per-machine install into Program Files, a Start Menu shortcut, `.snipematerial` owned by SnipeMaterial,
-  and SnipeMaterial offered under "Open with" for the mesh formats it opens (without taking over
-  the user's default app for them).
-
-  UpgradeCode is SnipeMaterial's for good: generated once (2026-10-14), never change it, or new
-  versions install beside old ones instead of replacing them.
--->
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package
-      Name="SnipeMaterial"
-      Manufacturer="Snipe Group Limited"
-      Version="$(var.Version)"
-      UpgradeCode="89DE105E-B6C8-4261-ADBE-25BCFA3A0C91"
-      Scope="perMachine"
-      Compressed="yes"
-      Language="1033">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="SnipeMaterial" Manufacturer="Snipe Group Limited" Version="$(var.Version)" UpgradeCode="89DE105E-B6C8-4261-ADBE-25BCFA3A0C91" Scope="perUserOrMachine" Compressed="yes" Language="1033">
     <SummaryInformation Description="SnipeMaterial procedural material designer" Manufacturer="Snipe Group Limited" />
+    <?include $(sys.SOURCEFILEDIR)install-policy.wxi?>
     <!-- Same-version upgrades let successive pre-releases of one X.Y.Z replace each other
          (MSI versions are numeric, so 1.2.3-rc.1 and 1.2.3-rc.2 are both 1.2.3). -->
-    <MajorUpgrade AllowSameVersionUpgrades="yes"
-        DowngradeErrorMessage="A newer version of SnipeMaterial is already installed." />
+    <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of SnipeMaterial is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
     <!-- MSI caches this icon using its Id as the filename. Advertised shortcuts to an
@@ -36,7 +17,9 @@
     <Property Id="ARPHELPLINK" Value="https://discord.gg/vs3eh5YhX" />
 
     <StandardDirectory Id="ProgramFiles6432Folder">
-      <Directory Id="INSTALLFOLDER" Name="SnipeMaterial" />
+      <Directory Id="CraftSuiteFolder" Name="Snipe">
+        <Directory Id="INSTALLFOLDER" Name="SnipeMaterial" />
+      </Directory>
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder" />
 
@@ -44,6 +27,11 @@
       <ComponentGroupRef Id="SnipeMaterialFiles" />
       <ComponentGroupRef Id="SnipeMaterialDocumentation" />
     </Feature>
+  <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UI>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="2" Condition="NOT Installed" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2" Condition="NOT Installed" />
+    </UI>
   </Package>
 
   <Fragment>
@@ -51,7 +39,7 @@
       <Files Include="$(var.DocsDir)\**" />
     </ComponentGroup>
     <ComponentGroup Id="SnipeMaterialFiles" Directory="INSTALLFOLDER">
-      <Component Id="SnipeMaterialApp">
+      <Component Id="SnipeMaterialApp" Guid="8B577EC5-2CD5-5CDE-9D8D-24FB1FABB2A7">
         <File Id="SnipeMaterialExe" Source="$(var.BinDir)\snipematerial.exe" KeyPath="yes">
           <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="SnipeMaterial"
               Description="SnipeMaterial procedural material designer" WorkingDirectory="INSTALLFOLDER" Advertise="yes"
@@ -60,21 +48,20 @@
 
         <!-- .snipematerial: SnipeMaterial's own package format; SnipeMaterial is its default app.
              Legacy .mcraft packages stay openable via SupportedTypes below. -->
-        <ProgId Id="SnipeMaterial.Package" Description="SnipeMaterial Package" Icon="SnipeMaterialExe" IconIndex="0">
-          <Extension Id="snipematerial" ContentType="application/x-snipematerial">
-            <Verb Id="open" Command="Open" TargetFile="SnipeMaterialExe" Argument="&quot;%1&quot;" />
-          </Extension>
-        </ProgId>
+        <RegistryValue Root="HKMU" Key="Software\Classes\.snipematerial" Value="SnipeMaterial.Package" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\SnipeMaterial.Package" Value="SnipeMaterial Package" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\SnipeMaterial.Package\shell\open\command" Value="&quot;[#SnipeMaterialExe]&quot; &quot;%1&quot;" Type="string" />
 
         <!-- "Open with" app list and the Run dialog (Win+R "snipematerial"). -->
-        <RegistryValue Root="HKLM" Key="Software\Classes\Applications\snipematerial.exe" Name="FriendlyAppName" Value="SnipeMaterial" Type="string" />
-        <RegistryValue Root="HKLM" Key="Software\Classes\Applications\snipematerial.exe\shell\open\command" Value="&quot;[#SnipeMaterialExe]&quot; &quot;%1&quot;" Type="string" />
-        <RegistryValue Root="HKLM" Key="Software\Classes\Applications\snipematerial.exe\SupportedTypes" Name=".snipematerial" Value="" Type="string" />
-        <RegistryValue Root="HKLM" Key="Software\Classes\Applications\snipematerial.exe\SupportedTypes" Name=".mcraft" Value="" Type="string" />
-        <RegistryValue Root="HKLM" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\snipematerial.exe" Value="[#SnipeMaterialExe]" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\snipematerial.exe" Name="FriendlyAppName" Value="SnipeMaterial" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\snipematerial.exe\shell\open\command" Value="&quot;[#SnipeMaterialExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\snipematerial.exe\SupportedTypes" Name=".snipematerial" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\snipematerial.exe\SupportedTypes" Name=".mcraft" Value="" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\snipematerial.exe" Value="[#SnipeMaterialExe]" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\SnipeMaterial" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
       </Component>
 
-      <Component Id="SnipeMaterialCli">
+      <Component Id="SnipeMaterialCli" Guid="16C48BE4-7183-5A92-853B-72A4C2DD92DE">
         <File Id="SnipeMaterialCliExe" Source="$(var.BinDir)\snipematerial-cli.exe" KeyPath="yes" />
       </Component>
     </ComponentGroup>

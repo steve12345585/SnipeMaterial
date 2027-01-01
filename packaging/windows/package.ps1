@@ -141,8 +141,9 @@ if ($env:CRAFT_FONTS_DIR) {
 
 # ---- MSI ---------------------------------------------------------------------------------------
 $Msi = Join-Path $Dist "snipematerial-$Version-windows-$Arch.msi"
+Invoke-Native 'WiX UI extension' { wix extension add -g WixToolset.UI.wixext/5.0.2 }
 Invoke-Native 'wix build' {
-  wix build (Join-Path $PSScriptRoot 'snipematerial.wxs') -arch $Arch `
+  wix build (Join-Path $PSScriptRoot 'snipematerial.wxs') -arch $Arch -ext WixToolset.UI.wixext `
     -d "Version=$MsiVersion" -d "BinDir=$Stage" -d "IconPath=$(Join-Path $Root 'assets\app-icon\snipematerial.ico')" `
     -d "DocsDir=$DocumentationDirectory" -o $Msi
 }
