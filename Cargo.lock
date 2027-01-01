@@ -6623,7 +6623,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "craft-atomic",
  "craft-automation",
@@ -6651,7 +6651,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial-automation"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "base64 0.22.1",
  "cap-std",
@@ -6674,7 +6674,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial-cli"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "clap",
  "clap_complete",
@@ -6690,7 +6690,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial-core"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "serde",
  "serde_json",
@@ -6699,7 +6699,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial-engine"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "craft-materialx",
  "craft-texture",
@@ -6721,7 +6721,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial-eval"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "craft-texture",
  "half",
@@ -6735,7 +6735,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial-formats"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "base64 0.22.1",
  "craft-atomic",
@@ -6767,7 +6767,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial-geom"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "glam 0.30.10",
  "mikktspace",
@@ -6779,7 +6779,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial-nodes"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "craft-font-catalog",
  "craft-material-graph",
@@ -6798,7 +6798,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial-render"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "bytemuck",
  "craft-gpu-device",
@@ -6816,7 +6816,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial-ui-egui"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "base64 0.22.1",
  "craft-atomic",
@@ -6865,7 +6865,7 @@ dependencies = [
 
 [[package]]
 name = "snipematerial-web"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "eframe",
  "js-sys",
@@ -8536,7 +8536,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.5.3"
+version = "0.5.4"
 dependencies = [
  "serde_json",
 ]
